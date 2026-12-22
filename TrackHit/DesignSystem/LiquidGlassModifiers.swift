@@ -349,7 +349,7 @@ extension View {
     func trackHitPinnedHeading<Trailing: View>(
         _ title: String,
         palette: ResolvedPalette,
-        @ViewBuilder trailing: () -> Trailing
+        @ViewBuilder trailing: @escaping () -> Trailing
     ) -> some View {
         modifier(TrackHitPinnedHeadingModifier(title: title, palette: palette, trailing: trailing))
     }
