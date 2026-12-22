@@ -248,6 +248,36 @@ struct ScrollEdgeFadeOverlay: View {
     }
 }
 
+/// Covers the full system status bar safe area on root tabs with a hidden navigation bar
+/// and tapers smoothly into the scroll canvas so scrolled cards/swatches never collide with the clock.
+struct StatusBarScrimOverlay: View {
+    let color: Color
+    var fadeHeight: CGFloat = 14
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .frame(height: 1)
+                .background(
+                    ZStack {
+                        Rectangle()
+                            .fill(.ultraThinMaterial)
+                        color.opacity(0.94)
+                    }
+                    .ignoresSafeArea(edges: .top)
+                )
+            LinearGradient(
+                colors: [color.opacity(0.94), color.opacity(0.0)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: fadeHeight)
+        }
+        .frame(maxWidth: .infinity)
+        .allowsHitTesting(false)
+    }
+}
+
 extension View {
     func trackHitGlass<S: InsettableShape>(
         in shape: S = Capsule(),

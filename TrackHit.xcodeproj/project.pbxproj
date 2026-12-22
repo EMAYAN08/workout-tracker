@@ -25,6 +25,7 @@
 		392BFB3AC4092374532EBF10 /* WorkoutDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0856D4025DF37EC52DC5F6F0 /* WorkoutDetailView.swift */; };
 		429B15F7EDD8F4535513AF60 /* TrackHitSetActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1529993E49FD9B1BEB37A34F /* TrackHitSetActionIntent.swift */; };
 		4B82B0F0F8ACBBD9F629E488 /* TactilePlateDialSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D75C62BD437697CA2952FE /* TactilePlateDialSheet.swift */; };
+		4D387091B1965B0B8671D190 /* PerformanceAndEdgeCaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A1515665026B10FA84E652 /* PerformanceAndEdgeCaseTests.swift */; };
 		4D5B41516273356C0C5DF460 /* ColorPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B447420B030F49827F02CB6 /* ColorPickerSheet.swift */; };
 		5045341AF6C543D9C178F194 /* WidgetSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60FD9407552A1F4F8EF1A323 /* WidgetSyncService.swift */; };
 		543F15973E841E8A856DE962 /* TrackHitWorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D762651CB20370EBD38267 /* TrackHitWorkoutAttributes.swift */; };
@@ -217,6 +218,7 @@
 		9F77904F039B1EC91AB8A116 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitLiveActivity.swift; sourceTree = "<group>"; };
 		BE15F5AEED41A51E4CB2D18D /* ConsistencyMapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsistencyMapCard.swift; sourceTree = "<group>"; };
+		C1A1515665026B10FA84E652 /* PerformanceAndEdgeCaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceAndEdgeCaseTests.swift; sourceTree = "<group>"; };
 		C3D75C62BD437697CA2952FE /* TactilePlateDialSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TactilePlateDialSheet.swift; sourceTree = "<group>"; };
 		C5A51EFCD587FCF29660C709 /* PlateAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlateAudioEngine.swift; sourceTree = "<group>"; };
 		CE705708F534EA253C557C38 /* BackupAndMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupAndMigrationTests.swift; sourceTree = "<group>"; };
@@ -380,6 +382,7 @@
 				39295C0A3F53FC2EB604A022 /* CalculationsTests.swift */,
 				471D09E16BC6DBA12587532D /* CatalogThemeAndMockTests.swift */,
 				82CA34EF856781A07F2A755F /* LiveActivityAndWidgetTests.swift */,
+				C1A1515665026B10FA84E652 /* PerformanceAndEdgeCaseTests.swift */,
 				EB5B678436F1A2F4F665F2E1 /* RoutineColorsAndChartTests.swift */,
 			);
 			path = TrackHitTests;
@@ -607,19 +610,24 @@
 				TargetAttributes = {
 					9B7E14A3762B0273C5BB39E0 = {
 						DevelopmentTeam = 8863T44X4L;
+						ProvisioningStyle = Automatic;
 					};
 					A596FC707A70CF858424F894 = {
 						DevelopmentTeam = 8863T44X4L;
+						ProvisioningStyle = Automatic;
 						TestTargetID = AC40D5DCD3FF7F3577E94ED8;
 					};
 					AC40D5DCD3FF7F3577E94ED8 = {
 						DevelopmentTeam = 8863T44X4L;
+						ProvisioningStyle = Automatic;
 					};
 					D1CB5187C129977B34795425 = {
 						DevelopmentTeam = 8863T44X4L;
+						ProvisioningStyle = Automatic;
 					};
 					F11672419F9EDB28AB36D409 = {
 						DevelopmentTeam = 8863T44X4L;
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -728,6 +736,7 @@
 				17C2C44904123654610339A3 /* CalculationsTests.swift in Sources */,
 				75B70C69FE560036D83CA888 /* CatalogThemeAndMockTests.swift in Sources */,
 				0F75F9223289DBC1E87C033A /* LiveActivityAndWidgetTests.swift in Sources */,
+				4D387091B1965B0B8671D190 /* PerformanceAndEdgeCaseTests.swift in Sources */,
 				C13140051713EEF79E3055BC /* RoutineColorsAndChartTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -898,6 +907,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
@@ -1052,6 +1062,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = dwarf;

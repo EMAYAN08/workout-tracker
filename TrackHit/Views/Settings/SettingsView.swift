@@ -443,13 +443,12 @@ struct SettingsView: View {
                         .padding(.vertical, 16)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 6)
+                    .padding(.top, 0)
                     .padding(.bottom, 136)
                 }
                 .scrollIndicators(.hidden)
-                .overlay(alignment: .top) {
-                    ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 14)
-                        .ignoresSafeArea(edges: .top)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    StatusBarScrimOverlay(color: palette.backgroundColor)
                 }
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 48)

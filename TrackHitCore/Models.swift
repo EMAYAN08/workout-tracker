@@ -107,12 +107,18 @@ public enum DateParsing {
         }
     }
 
+    private enum FastParseResult {
+        case parsed(Date)
+        case invalid
+        case unrecognized
+    }
+
     /// Zero-allocation ASCII fast path for standard ISO-8601 (`YYYY-MM-DDTHH:mm:ss(.fff)?(Z|±HH:MM|±HHMM)`),
     /// naive local datetime (`YYYY-MM-DDTHH:mm:ss`), and date-only (`YYYY-MM-DD`).
-    private static func parseASCIIFast(_ raw: String) -> Date? {
+    private static func parseASCIIFast(_ raw: String) -> FastParseResult {
         let bytes = Array(raw.utf8)
         let n = bytes.count
-        guard n >= 10 else { return nil }
+        guard n >= 10 else { return .unrecognized }
 
         @inline(__always)
         func parseDigits(_ start: Int, _ count: Int) -> Int? {
@@ -130,10 +136,13 @@ public enum DateParsing {
         guard bytes[4] == 45, bytes[7] == 45,
               let year = parseDigits(0, 4),
               let month = parseDigits(5, 2),
-              let day = parseDigits(8, 2),
-              month >= 1, month <= 12,
+              let day = parseDigits(8, 2) else {
+            return .unrecognized
+        }
+
+        guard month >= 1, month <= 12,
               day >= 1, day <= maxDayInMonth(year: year, month: month) else {
-            return nil
+            return .invalid
         }
 
         // Date-only "YYYY-MM-DD" in local timezone (matches DateFormatter behavior)
@@ -142,7 +151,7 @@ public enum DateParsing {
             comps.year = year
             comps.month = month
             comps.day = day
-            return Calendar.current.date(from: comps)
+            return Calendar.current.date(from: comps).map { .parsed($0) } ?? .invalid
         }
 
         // Expect 'T' (84) or 't' (116) or space (32) followed by HH:mm:ss
@@ -151,9 +160,12 @@ public enum DateParsing {
               bytes[13] == 58, bytes[16] == 58,
               let hour = parseDigits(11, 2),
               let minute = parseDigits(14, 2),
-              let second = parseDigits(17, 2),
-              hour <= 23, minute <= 59, second <= 59 else {
-            return nil
+              let second = parseDigits(17, 2) else {
+            return .unrecognized
+        }
+
+        guard hour <= 23, minute <= 59, second <= 59 else {
+            return .invalid
         }
 
         // Naive local datetime "YYYY-MM-DDTHH:mm:ss"
@@ -165,7 +177,7 @@ public enum DateParsing {
             comps.hour = hour
             comps.minute = minute
             comps.second = second
-            return Calendar.current.date(from: comps)
+            return Calendar.current.date(from: comps).map { .parsed($0) } ?? .invalid
         }
 
         var idx = 19
@@ -184,7 +196,7 @@ public enum DateParsing {
                 digitCount += 1
                 idx += 1
             }
-            guard digitCount > 0 else { return nil }
+            guard digitCount > 0 else { return .invalid }
         }
 
         guard idx < n else {
@@ -196,15 +208,15 @@ public enum DateParsing {
             comps.hour = hour
             comps.minute = minute
             comps.second = second
-            guard let base = Calendar.current.date(from: comps) else { return nil }
-            return base.addingTimeInterval(fractionalSeconds)
+            guard let base = Calendar.current.date(from: comps) else { return .invalid }
+            return .parsed(base.addingTimeInterval(fractionalSeconds))
         }
 
         // Timezone specifier: 'Z'/'z' or ±HH:MM / ±HHMM
         let tzOffsetSec: Int
         let tzByte = bytes[idx]
         if tzByte == 90 || tzByte == 122 { // 'Z' or 'z'
-            guard idx + 1 == n else { return nil }
+            guard idx + 1 == n else { return .invalid }
             tzOffsetSec = 0
         } else if tzByte == 43 || tzByte == 45 { // '+' or '-'
             let sign = tzByte == 43 ? 1 : -1
@@ -213,33 +225,38 @@ public enum DateParsing {
             let tzHour: Int
             let tzMin: Int
             if remaining == 5 && bytes[idx + 2] == 58 { // HH:MM
-                guard let h = parseDigits(idx, 2), let m = parseDigits(idx + 3, 2) else { return nil }
+                guard let h = parseDigits(idx, 2), let m = parseDigits(idx + 3, 2) else { return .invalid }
                 tzHour = h
                 tzMin = m
             } else if remaining == 4 { // HHMM
-                guard let h = parseDigits(idx, 2), let m = parseDigits(idx + 2, 2) else { return nil }
+                guard let h = parseDigits(idx, 2), let m = parseDigits(idx + 2, 2) else { return .invalid }
                 tzHour = h
                 tzMin = m
             } else {
-                return nil
+                return .unrecognized
             }
-            guard tzHour <= 23, tzMin <= 59 else { return nil }
+            guard tzHour <= 23, tzMin <= 59 else { return .invalid }
             tzOffsetSec = sign * (tzHour * 3600 + tzMin * 60)
         } else {
-            return nil
+            return .unrecognized
         }
 
         let days = daysFromCivil(year: year, month: month, day: day)
         let wholeSeconds = days * 86_400 + Int64(hour * 3600 + minute * 60 + second) - Int64(tzOffsetSec)
-        return Date(timeIntervalSince1970: Double(wholeSeconds) + fractionalSeconds)
+        return .parsed(Date(timeIntervalSince1970: Double(wholeSeconds) + fractionalSeconds))
     }
 
     public static func parseDate(_ value: String?) -> Date? {
         guard let raw = value?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return nil
         }
-        if let fast = parseASCIIFast(raw) {
-            return fast
+        switch parseASCIIFast(raw) {
+        case .parsed(let date):
+            return date
+        case .invalid:
+            return nil
+        case .unrecognized:
+            break
         }
 
         // Fallback only for rare non-standard date strings
