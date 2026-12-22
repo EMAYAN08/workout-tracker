@@ -111,13 +111,8 @@ struct DashboardView: View {
                 }
                 .scrollIndicators(.hidden)
                 .trackHitHideHardTopEdge()
-                .trackHitHideHardBottomEdge()
+                .trackHitSoftBottomEdge()
                 .trackHitReportScrollOffset()
-                .overlay(alignment: .bottom) {
-                    SoftBottomBlur(tint: palette.backgroundColor)
-                        .frame(height: 104)
-                        .ignoresSafeArea(edges: .bottom)
-                }
                 .accessibilityIdentifier("dashboard.scroll")
                 .onChange(of: scrollToTopToken) { _, _ in
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
@@ -125,6 +120,8 @@ struct DashboardView: View {
                     }
                 }
             }
+
+            SoftBottomBlur(tint: palette.backgroundColor)
         }
         .navigationTitle("Profile")
         .trackHitPinnedHeading("Profile", palette: palette)

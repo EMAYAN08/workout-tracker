@@ -251,91 +251,90 @@ struct TrackHitCardModifier: ViewModifier {
 struct ScrollEdgeFadeOverlay: View {
     let edge: VerticalEdge
     let color: Color
-    var height: CGFloat = 52
+    var height: CGFloat = 56
 
     var body: some View {
-        LinearGradient(
-            colors: edge == .top
-                ? [color.opacity(0.92), color.opacity(0.45), Color.clear]
-                : [Color.clear, color.opacity(0.48), color.opacity(0.94)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: height)
+        VStack(spacing: 0) {
+            if edge == .bottom {
+                Spacer(minLength: 0)
+            }
+            LinearGradient(
+                stops: edge == .top
+                    ? [
+                        .init(color: color.opacity(0.96), location: 0.00),
+                        .init(color: color.opacity(0.62), location: 0.42),
+                        .init(color: color.opacity(0.18), location: 0.76),
+                        .init(color: color.opacity(0.00), location: 1.00),
+                    ]
+                    : [
+                        .init(color: color.opacity(0.00), location: 0.00),
+                        .init(color: color.opacity(0.18), location: 0.28),
+                        .init(color: color.opacity(0.68), location: 0.66),
+                        .init(color: color.opacity(0.98), location: 1.00),
+                    ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: height)
+            if edge == .top {
+                Spacer(minLength: 0)
+            }
+        }
+        .ignoresSafeArea(edges: edge == .bottom ? .bottom : .top)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-/// Soft top veil. Scrolled content dissolves cleanly under a pinned heading and status bar.
+/// Soft top veil. Scrolled content dissolves seamlessly into the canvas under
+/// a pinned heading and status bar with zero hard line or grey material haze.
 struct SoftTopBlur: View {
     let tint: Color
 
     var body: some View {
-        ZStack {
-            Rectangle()
-                .fill(.ultraThinMaterial)
-            LinearGradient(
-                stops: [
-                    .init(color: tint.opacity(0.90), location: 0.0),
-                    .init(color: tint.opacity(0.78), location: 0.34),
-                    .init(color: tint.opacity(0.32), location: 0.62),
-                    .init(color: tint.opacity(0.0), location: 1.0),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        .mask(
-            LinearGradient(
-                stops: [
-                    .init(color: .black, location: 0.0),
-                    .init(color: .black, location: 0.36),
-                    .init(color: .black.opacity(0.72), location: 0.56),
-                    .init(color: .black.opacity(0.30), location: 0.76),
-                    .init(color: .black.opacity(0.08), location: 0.90),
-                    .init(color: .clear, location: 1.0),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+        LinearGradient(
+            stops: [
+                .init(color: tint.opacity(0.98), location: 0.00),
+                .init(color: tint.opacity(0.92), location: 0.34),
+                .init(color: tint.opacity(0.70), location: 0.54),
+                .init(color: tint.opacity(0.34), location: 0.72),
+                .init(color: tint.opacity(0.10), location: 0.87),
+                .init(color: tint.opacity(0.00), location: 1.00),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
         )
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// Bottom frost veil so scrolled cards dissolve smoothly beneath the floating tab bar.
+/// Seamless bottom scrim anchored flush to the physical bottom edge of the display.
+/// Paired with iOS 26's native `.scrollEdgeEffectStyle(.soft, for: .bottom)`, cards
+/// stay 100% crisp above the floating Liquid Glass tab bar, softly breathe through
+/// the glass capsule, and dissolve completely before the home-indicator strip.
 struct SoftBottomBlur: View {
     let tint: Color
+    var height: CGFloat = 144
 
     var body: some View {
-        ZStack {
-            Rectangle()
-                .fill(.ultraThinMaterial)
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
             LinearGradient(
                 stops: [
-                    .init(color: tint.opacity(0.0), location: 0.0),
-                    .init(color: tint.opacity(0.18), location: 0.35),
-                    .init(color: tint.opacity(0.72), location: 0.72),
-                    .init(color: tint.opacity(0.92), location: 1.0),
+                    .init(color: tint.opacity(0.00), location: 0.00),
+                    .init(color: tint.opacity(0.05), location: 0.20),
+                    .init(color: tint.opacity(0.24), location: 0.42),
+                    .init(color: tint.opacity(0.64), location: 0.65),
+                    .init(color: tint.opacity(0.92), location: 0.85),
+                    .init(color: tint.opacity(1.00), location: 1.00),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
+            .frame(height: height)
         }
-        .mask(
-            LinearGradient(
-                stops: [
-                    .init(color: .clear, location: 0.0),
-                    .init(color: .clear, location: 0.16),
-                    .init(color: .black.opacity(0.35), location: 0.45),
-                    .init(color: .black.opacity(0.80), location: 0.74),
-                    .init(color: .black, location: 1.0),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .ignoresSafeArea(edges: .bottom)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -482,11 +481,12 @@ extension View {
         }
     }
 
-    /// The tab bar draws its own glass. Hide the hard system cut so the custom frost is the only edge.
+    /// Native iOS 26 progressive soft variable blur at the bottom edge so scrolling
+    /// transitions seamlessly behind the floating Liquid Glass tab bar.
     @ViewBuilder
-    func trackHitHideHardBottomEdge() -> some View {
+    func trackHitSoftBottomEdge() -> some View {
         if #available(iOS 26.0, *) {
-            self.scrollEdgeEffectHidden(true, for: .bottom)
+            self.scrollEdgeEffectStyle(.soft, for: .bottom)
         } else {
             self
         }

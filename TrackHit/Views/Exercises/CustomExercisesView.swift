@@ -131,19 +131,16 @@ struct CustomExercisesView: View {
                 }
                 .scrollIndicators(.hidden)
                 .trackHitHideHardTopEdge()
-                .trackHitHideHardBottomEdge()
+                .trackHitSoftBottomEdge()
                 .trackHitReportScrollOffset()
-                .overlay(alignment: .bottom) {
-                    SoftBottomBlur(tint: palette.backgroundColor)
-                        .frame(height: 104)
-                        .ignoresSafeArea(edges: .bottom)
-                }
                 .onChange(of: scrollToTopToken) { _, _ in
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
                         proxy.scrollTo("exercises.top", anchor: .top)
                     }
                 }
             }
+
+            SoftBottomBlur(tint: palette.backgroundColor)
         }
         .trackHitPinnedHeading("Exercises", palette: palette) {
             Button {

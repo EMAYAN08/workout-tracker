@@ -206,13 +206,12 @@ struct ActiveWorkoutView: View {
                             .allowsHitTesting(false)
                         }
                     }
-                    .overlay(alignment: .bottom) {
-                        if !showDial {
-                            ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 42)
-                                .ignoresSafeArea(edges: .bottom)
-                        }
-                    }
+                    .trackHitSoftBottomEdge()
                 }
+            }
+
+            if !showDial {
+                ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 64)
             }
 
             if showDial,
