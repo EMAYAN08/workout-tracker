@@ -45,6 +45,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func requestPermissionIfNeeded() async -> Bool {
+        if ProcessInfo.processInfo.arguments.contains("-UITesting") {
+            return false
+        }
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {

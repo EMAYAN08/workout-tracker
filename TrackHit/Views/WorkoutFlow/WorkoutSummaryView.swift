@@ -193,12 +193,12 @@ struct WorkoutSummaryView: View {
                             .kerning(1.0)
                             .foregroundStyle(palette.textSubtleColor)
 
-                        FlowWrapLayout(spacing: 6) {
+                        FlowWrapLayout(spacing: 6, alignment: .center) {
                             ForEach(s.muscleGroups, id: \.self) { group in
                                 MuscleTagPill(group: group, isDark: isDark)
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .center)
+                        .frame(maxWidth: .infinity)
                     }
                 }
             }

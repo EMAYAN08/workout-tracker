@@ -219,7 +219,7 @@ struct ConsistencyMapCard: View {
                     ForEach(0..<w.monthColumns.count, id: \.self) { ci in
                         let week = w.monthColumns[ci]
                         VStack(spacing: 5) {
-                            Text(monthLabel(for: w.monthColumns, index: ci))
+                            Text(monthLabel(for: w.monthColumns, index: ci, windowEnd: w.end))
                                 .font(.system(size: 9, weight: .semibold, design: .rounded))
                                 .foregroundStyle(palette.textMutedColor)
                                 .frame(height: 11)
@@ -270,13 +270,20 @@ struct ConsistencyMapCard: View {
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 
-    /// Draw a month label only on the column containing the 1st of that month
-    /// (suppresses leading partial-month labels).
-    private func monthLabel(for cols: [[Date]], index: Int) -> String {
+    /// Draw a month label only on the column containing the 1st of a month
+    /// within the displayed 2-month window (suppresses leading partial and trailing future months).
+    private func monthLabel(for cols: [[Date]], index: Int, windowEnd: Date) -> String {
         guard index < cols.count else { return "" }
         let cal = calendar
         guard let firstOfMonth = cols[index].first(where: { cal.component(.day, from: $0) == 1 }) else {
             return ""
+        }
+        let fYM = cal.dateComponents([.year, .month], from: firstOfMonth)
+        let eYM = cal.dateComponents([.year, .month], from: windowEnd)
+        if let fy = fYM.year, let fm = fYM.month, let ey = eYM.year, let em = eYM.month {
+            if fy > ey || (fy == ey && fm > em) {
+                return ""
+            }
         }
         let f = DateFormatter()
         f.dateFormat = "MMM"

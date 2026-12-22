@@ -105,7 +105,7 @@ struct CustomNumpadOverlay: View {
                             actionKey(
                                 label: activeField == .weight ? "+2.5" : "+1",
                                 id: "numpad.key.+",
-                                tint: palette.surface3Color,
+                                tint: isDark ? Color.white.opacity(0.14) : palette.surface3Color,
                                 fg: palette.accentColor
                             ) {
                                 stepValue(delta: stepAmount)
@@ -118,7 +118,7 @@ struct CustomNumpadOverlay: View {
                             actionKey(
                                 label: activeField == .weight ? "-2.5" : "-1",
                                 id: "numpad.key.-",
-                                tint: palette.surface3Color,
+                                tint: isDark ? Color.white.opacity(0.14) : palette.surface3Color,
                                 fg: palette.accentColor
                             ) {
                                 stepValue(delta: -stepAmount)
@@ -131,7 +131,7 @@ struct CustomNumpadOverlay: View {
                             symbolKey(
                                 systemName: "delete.left.fill",
                                 id: "numpad.key.delete",
-                                tint: palette.surface3Color,
+                                tint: isDark ? Color.white.opacity(0.14) : palette.surface3Color,
                                 fg: palette.textColor
                             ) {
                                 backspace()
@@ -143,7 +143,7 @@ struct CustomNumpadOverlay: View {
                             symbolKey(
                                 systemName: "chevron.down",
                                 id: "numpad.key.dismiss",
-                                tint: palette.surface3Color,
+                                tint: isDark ? Color.white.opacity(0.14) : palette.surface3Color,
                                 fg: palette.textMutedColor
                             ) {
                                 dismissOverlay()
@@ -286,7 +286,7 @@ struct CustomNumpadOverlay: View {
                 .frame(height: 54)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(palette.surface2Color)
+                        .fill(isDark ? Color.white.opacity(0.09) : palette.surface2Color)
                 )
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.94))
@@ -307,7 +307,7 @@ struct CustomNumpadOverlay: View {
                 .frame(height: 54)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(palette.surface2Color.opacity(disabled ? 0.45 : 1.0))
+                        .fill((isDark ? Color.white.opacity(0.09) : palette.surface2Color).opacity(disabled ? 0.45 : 1.0))
                 )
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.94))

@@ -99,6 +99,7 @@ struct CustomExercisesView: View {
                                     .buttonStyle(.plain)
                                 }
                             }
+                            .padding(.vertical, 2)
                         }
                         .contentMargins(.horizontal, 16, for: .scrollContent)
 

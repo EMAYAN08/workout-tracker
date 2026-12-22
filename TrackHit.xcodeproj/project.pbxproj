@@ -1,0 +1,1162 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		00428C652D0E2B8B435F1921 /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7BE1951990EE269CCA51112 /* ThemeStore.swift */; };
+		0839FBAD056D57AAB7A4B5AD /* ExerciseSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A978DEC2892ED6F3D1A9767 /* ExerciseSearchSheet.swift */; };
+		0F75F9223289DBC1E87C033A /* LiveActivityAndWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82CA34EF856781A07F2A755F /* LiveActivityAndWidgetTests.swift */; };
+		103BD1EE0E44374411B6B9D6 /* BackupAndMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE705708F534EA253C557C38 /* BackupAndMigrationTests.swift */; };
+		112ECDCF0211703EFB347303 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6DA15B4E7BCFCA1D3CB6415F /* Assets.xcassets */; };
+		1375E3FB6410FD937E345863 /* TrackHitCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */; };
+		1510ECC37CDAA521FF8CAA9F /* LiquidGlassModifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B2299AE75D6EAE63C280286 /* LiquidGlassModifiers.swift */; };
+		154F608B283E537E301D7909 /* TrackHitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D071B0C53B460944736AD0A /* TrackHitApp.swift */; };
+		17C2C44904123654610339A3 /* CalculationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39295C0A3F53FC2EB604A022 /* CalculationsTests.swift */; };
+		190BD3BDDDD7E2818CBE3DCD /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6537AFBE5D304D7CF13D9DBE /* Models.swift */; };
+		1C3E851D15654C2CC59A76C4 /* TrackHitSnapshotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF56032E84A418F499BC963 /* TrackHitSnapshotUITests.swift */; };
+		1D8B958A9B49FAC091D5519B /* LegacyAsyncStorageMigrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9128FE62E6F645325F0B31CE /* LegacyAsyncStorageMigrator.swift */; };
+		289164B70DAA58A89861361F /* Calculations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870ED69F26D93A701D82FD2D /* Calculations.swift */; };
+		2D5F102695955A40716F21B5 /* ChartRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 278C83E6F63551A686301EE4 /* ChartRange.swift */; };
+		320C066B5DF278981A2DEBBC /* HapticEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4889436359794F29C0BCBC6E /* HapticEngine.swift */; };
+		392BFB3AC4092374532EBF10 /* WorkoutDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0856D4025DF37EC52DC5F6F0 /* WorkoutDetailView.swift */; };
+		429B15F7EDD8F4535513AF60 /* TrackHitSetActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1529993E49FD9B1BEB37A34F /* TrackHitSetActionIntent.swift */; };
+		4D5B41516273356C0C5DF460 /* ColorPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B447420B030F49827F02CB6 /* ColorPickerSheet.swift */; };
+		5045341AF6C543D9C178F194 /* WidgetSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60FD9407552A1F4F8EF1A323 /* WidgetSyncService.swift */; };
+		543F15973E841E8A856DE962 /* TrackHitWorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D762651CB20370EBD38267 /* TrackHitWorkoutAttributes.swift */; };
+		560FF8A68661045C9CCEF3A4 /* TrackHitConsistencyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C93E87CC6ED2D9C58E14609 /* TrackHitConsistencyWidget.swift */; };
+		59A797DB75C159E380D0B705 /* CustomExerciseEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1782F9373BF300FA5E6FFB27 /* CustomExerciseEditorView.swift */; };
+		59B959F837E56D2A73DE862D /* TrackHitWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 07CF6D90CC3E0C0F6BE6AC8A /* TrackHitWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5B2B71C8DCF27D5200E10E2F /* RoutineColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D8544CA6CCC7BE28174D959 /* RoutineColors.swift */; };
+		5F9CA84CAA8221E218E00C98 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1F90A48C27D3FEEE320B3926 /* WidgetKit.framework */; };
+		604C4E036ED106A9BA296786 /* ConsistencyMapCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE15F5AEED41A51E4CB2D18D /* ConsistencyMapCard.swift */; };
+		631C992DF7D0351D518E848E /* WidgetSnapshotBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ABDBA8677026102BFF98CC1 /* WidgetSnapshotBuilder.swift */; };
+		670F78CF300E1AA3128E2A61 /* VioletSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7B24ECB1E54352C7BC902E14 /* VioletSans-Regular.ttf */; };
+		691765B753554ED762DB8001 /* TrackHitLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */; };
+		752D027E0C86420CC63D8127 /* CustomExercisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6332BD52FC1CEAF879F428ED /* CustomExercisesView.swift */; };
+		75B70C69FE560036D83CA888 /* CatalogThemeAndMockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471D09E16BC6DBA12587532D /* CatalogThemeAndMockTests.swift */; };
+		75C9CEEEB14EE81EFC27D745 /* ActiveWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C458D793F5D829B8747319 /* ActiveWorkoutView.swift */; };
+		78975CD32E607FD5D4261115 /* LiveActivityLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EA0E7688FE376EAB160D5AC /* LiveActivityLogic.swift */; };
+		796B937C9F6023132F7E54AB /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F0ECFBCEE849ABC0BD3A1D /* CalendarView.swift */; };
+		7B460CB78B44B3192E4808AB /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F77904F039B1EC91AB8A116 /* DashboardView.swift */; };
+		7B7BA79E6E97A35138C58F1E /* TrackHitCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */; };
+		7E769E96FED745E142A6EC0F /* ShareRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ED8320672EF09E696E2178E /* ShareRenderer.swift */; };
+		80A4567B85CABA90B6EF26D2 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 31C248F8457255DCE6B08361 /* ActivityKit.framework */; };
+		82D4FFBEBA68F6A36AFCFC5C /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2A50A893F75841176706D2E2 /* SwiftUI.framework */; };
+		8BD60CA81725F1CB502C4181 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99ABA9C2DD9C68965A560E0E /* SettingsView.swift */; };
+		8D6F6133D8B4D1B4AC45359C /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A574C55E66D7B82073ECD44 /* AppIntents.framework */; };
+		8E9761DE92D058C64BC83739 /* BackupSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD608F4FCD8B01E89C9C8635 /* BackupSchema.swift */; };
+		90136BCF725F92120A668319 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D994E61968CF21E7CE2392D9 /* OFL.txt */; };
+		94C7653DABB53687B7DCA6A2 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A702599CF2603E0D933FE8B /* NotificationService.swift */; };
+		9A1D1EF7C17E4AE9190D232C /* PersistenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108AB4862BA2D35455B2B46E /* PersistenceStore.swift */; };
+		A2074847009EAAF5FEA2CEB5 /* RoutineBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D8EB19C94C2B5F2342859E7 /* RoutineBuilderView.swift */; };
+		A21AFFDB47FBADE797E60AA5 /* TrackHitCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		AB5F4D9C42A46C077A4249F6 /* CustomNumpadOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C17E5E2448AF233BA5FCFA6F /* CustomNumpadOverlay.swift */; };
+		AD64F061F9D367B719DECD40 /* ExerciseCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048F4875D965918AE9230EDF /* ExerciseCatalog.swift */; };
+		B1EE5C61EDBB04266A0BB042 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2523AC0D57712BC0CBB41A23 /* PrivacyInfo.xcprivacy */; };
+		B4E91D15A399D9F0AB30EE1C /* WelcomePhrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34F429BDA478C7DE8C1DD57B /* WelcomePhrases.swift */; };
+		B5E6B68AEA6B389296C332D5 /* MockDataGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 426FA20C2A13CD3D78E3FD60 /* MockDataGenerator.swift */; };
+		B6865B9758743DC4C6CF4E2D /* ThemeTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BBB0F937E6C3B56520948C3 /* ThemeTokens.swift */; };
+		B78EEBC27CBBFB8F0ED84C1B /* PRCelebrationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 670A4A6FED0CFD8CE9B90A3F /* PRCelebrationOverlay.swift */; };
+		BB8715712F439BEC28850B0A /* WorkoutDurationChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03AA644A017624544CC37205 /* WorkoutDurationChartCard.swift */; };
+		BD4E2004D14DAC519B3207EB /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84956EE60F0DFFAEEFF493C1 /* Color+Hex.swift */; };
+		C13140051713EEF79E3055BC /* RoutineColorsAndChartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5B678436F1A2F4F665F2E1 /* RoutineColorsAndChartTests.swift */; };
+		C7FF3E6EE754C094648CF9F1 /* WelcomeSplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9146D741299F6DAE3A62B143 /* WelcomeSplashView.swift */; };
+		D6F3CA0FCC9D6A3FED0D5376 /* TrackHitWorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D762651CB20370EBD38267 /* TrackHitWorkoutAttributes.swift */; };
+		D7FD95FE637AEEB982D12C36 /* TrackHitCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		D8D8EF890C2219D8B8F3C6D6 /* StrengthRadarCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC322E304210C0285D26D743 /* StrengthRadarCard.swift */; };
+		E2CEBE4FCCDDBFBF28A8B313 /* WorkoutSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9B21F53896F500DE5220A6D /* WorkoutSummaryView.swift */; };
+		E69CFDA18F359C593AC0A91E /* WorkoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D6DC5C2DB40D7859A015DA5 /* WorkoutStore.swift */; };
+		E80A5E2CF83C9AABF686880A /* RoutinesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C9BF170EA7C295DDBA3E53 /* RoutinesListView.swift */; };
+		F2EB414E07534BED66A1FE1F /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235ACBADC3A7A64409329561 /* RootTabView.swift */; };
+		F7B567ACD755A060A598EAA3 /* TrackHitCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */; };
+		F823871A1700844E71117A62 /* ProgressionCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1799D0FCA8F8C74643B6B565 /* ProgressionCharts.swift */; };
+		FB8AFAE377B634AC45ADC829 /* TrackHitSetActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1529993E49FD9B1BEB37A34F /* TrackHitSetActionIntent.swift */; };
+		FEBC63508052DE95909DE8AF /* LiveActivityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FAAD54EA728FA215FEE79C1 /* LiveActivityService.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3330109445DD21FC0FD079C0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF334E10009697128E167EC9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AC40D5DCD3FF7F3577E94ED8;
+			remoteInfo = TrackHit;
+		};
+		3C9F73818FD05142D09B9F52 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF334E10009697128E167EC9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D1CB5187C129977B34795425;
+			remoteInfo = TrackHitCore;
+		};
+		41C7827A7576FC50D4E7E09C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF334E10009697128E167EC9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D1CB5187C129977B34795425;
+			remoteInfo = TrackHitCore;
+		};
+		C82EC97DF505BF996C482941 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF334E10009697128E167EC9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F11672419F9EDB28AB36D409;
+			remoteInfo = TrackHitWidget;
+		};
+		DFBFC911208A9460559A746E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF334E10009697128E167EC9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D1CB5187C129977B34795425;
+			remoteInfo = TrackHitCore;
+		};
+		EDF56369999319347CCA4051 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BF334E10009697128E167EC9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AC40D5DCD3FF7F3577E94ED8;
+			remoteInfo = TrackHit;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		3D17606F67ABC09D3C7F917B /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				A21AFFDB47FBADE797E60AA5 /* TrackHitCore.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BE62DA4D360807DCFCC16B88 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				D7FD95FE637AEEB982D12C36 /* TrackHitCore.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4E0A236BE0AC2F3FD888348 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				59B959F837E56D2A73DE862D /* TrackHitWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		03AA644A017624544CC37205 /* WorkoutDurationChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDurationChartCard.swift; sourceTree = "<group>"; };
+		048F4875D965918AE9230EDF /* ExerciseCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseCatalog.swift; sourceTree = "<group>"; };
+		07CF6D90CC3E0C0F6BE6AC8A /* TrackHitWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TrackHitWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0856D4025DF37EC52DC5F6F0 /* WorkoutDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDetailView.swift; sourceTree = "<group>"; };
+		0D8EB19C94C2B5F2342859E7 /* RoutineBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineBuilderView.swift; sourceTree = "<group>"; };
+		108AB4862BA2D35455B2B46E /* PersistenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceStore.swift; sourceTree = "<group>"; };
+		1529993E49FD9B1BEB37A34F /* TrackHitSetActionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitSetActionIntent.swift; sourceTree = "<group>"; };
+		1782F9373BF300FA5E6FFB27 /* CustomExerciseEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomExerciseEditorView.swift; sourceTree = "<group>"; };
+		1799D0FCA8F8C74643B6B565 /* ProgressionCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressionCharts.swift; sourceTree = "<group>"; };
+		1A574C55E66D7B82073ECD44 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
+		1A978DEC2892ED6F3D1A9767 /* ExerciseSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSearchSheet.swift; sourceTree = "<group>"; };
+		1C93E87CC6ED2D9C58E14609 /* TrackHitConsistencyWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitConsistencyWidget.swift; sourceTree = "<group>"; };
+		1EA0E7688FE376EAB160D5AC /* LiveActivityLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityLogic.swift; sourceTree = "<group>"; };
+		1F0F5EBA0F7D296FA2833B2A /* TrackHitUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TrackHitUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F90A48C27D3FEEE320B3926 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		235ACBADC3A7A64409329561 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		2523AC0D57712BC0CBB41A23 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		278C83E6F63551A686301EE4 /* ChartRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartRange.swift; sourceTree = "<group>"; };
+		2A50A893F75841176706D2E2 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		2A702599CF2603E0D933FE8B /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		2B447420B030F49827F02CB6 /* ColorPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPickerSheet.swift; sourceTree = "<group>"; };
+		2D8544CA6CCC7BE28174D959 /* RoutineColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineColors.swift; sourceTree = "<group>"; };
+		2F24E151CEC9C0FACAE2A47E /* TrackHitTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TrackHitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		31C248F8457255DCE6B08361 /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = System/Library/Frameworks/ActivityKit.framework; sourceTree = SDKROOT; };
+		34F429BDA478C7DE8C1DD57B /* WelcomePhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomePhrases.swift; sourceTree = "<group>"; };
+		39295C0A3F53FC2EB604A022 /* CalculationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculationsTests.swift; sourceTree = "<group>"; };
+		426FA20C2A13CD3D78E3FD60 /* MockDataGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDataGenerator.swift; sourceTree = "<group>"; };
+		471D09E16BC6DBA12587532D /* CatalogThemeAndMockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogThemeAndMockTests.swift; sourceTree = "<group>"; };
+		4889436359794F29C0BCBC6E /* HapticEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticEngine.swift; sourceTree = "<group>"; };
+		4D071B0C53B460944736AD0A /* TrackHitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitApp.swift; sourceTree = "<group>"; };
+		4FAAD54EA728FA215FEE79C1 /* LiveActivityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityService.swift; sourceTree = "<group>"; };
+		51D762651CB20370EBD38267 /* TrackHitWorkoutAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitWorkoutAttributes.swift; sourceTree = "<group>"; };
+		58F0ECFBCEE849ABC0BD3A1D /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
+		5B2299AE75D6EAE63C280286 /* LiquidGlassModifiers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassModifiers.swift; sourceTree = "<group>"; };
+		60FD9407552A1F4F8EF1A323 /* WidgetSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSyncService.swift; sourceTree = "<group>"; };
+		6332BD52FC1CEAF879F428ED /* CustomExercisesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomExercisesView.swift; sourceTree = "<group>"; };
+		6537AFBE5D304D7CF13D9DBE /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		670A4A6FED0CFD8CE9B90A3F /* PRCelebrationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PRCelebrationOverlay.swift; sourceTree = "<group>"; };
+		67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = TrackHitCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		6BBB0F937E6C3B56520948C3 /* ThemeTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTokens.swift; sourceTree = "<group>"; };
+		6DA15B4E7BCFCA1D3CB6415F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7ABDBA8677026102BFF98CC1 /* WidgetSnapshotBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotBuilder.swift; sourceTree = "<group>"; };
+		7B24ECB1E54352C7BC902E14 /* VioletSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "VioletSans-Regular.ttf"; sourceTree = "<group>"; };
+		7BF56032E84A418F499BC963 /* TrackHitSnapshotUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitSnapshotUITests.swift; sourceTree = "<group>"; };
+		82CA34EF856781A07F2A755F /* LiveActivityAndWidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityAndWidgetTests.swift; sourceTree = "<group>"; };
+		84956EE60F0DFFAEEFF493C1 /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
+		870ED69F26D93A701D82FD2D /* Calculations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Calculations.swift; sourceTree = "<group>"; };
+		8ED8320672EF09E696E2178E /* ShareRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareRenderer.swift; sourceTree = "<group>"; };
+		9128FE62E6F645325F0B31CE /* LegacyAsyncStorageMigrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyAsyncStorageMigrator.swift; sourceTree = "<group>"; };
+		9146D741299F6DAE3A62B143 /* WelcomeSplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeSplashView.swift; sourceTree = "<group>"; };
+		94C9BF170EA7C295DDBA3E53 /* RoutinesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutinesListView.swift; sourceTree = "<group>"; };
+		99ABA9C2DD9C68965A560E0E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		9D6DC5C2DB40D7859A015DA5 /* WorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStore.swift; sourceTree = "<group>"; };
+		9F77904F039B1EC91AB8A116 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitLiveActivity.swift; sourceTree = "<group>"; };
+		BE15F5AEED41A51E4CB2D18D /* ConsistencyMapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsistencyMapCard.swift; sourceTree = "<group>"; };
+		C17E5E2448AF233BA5FCFA6F /* CustomNumpadOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomNumpadOverlay.swift; sourceTree = "<group>"; };
+		CE705708F534EA253C557C38 /* BackupAndMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupAndMigrationTests.swift; sourceTree = "<group>"; };
+		D240214112920FCFFD45CC52 /* TrackHit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TrackHit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7C458D793F5D829B8747319 /* ActiveWorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveWorkoutView.swift; sourceTree = "<group>"; };
+		D994E61968CF21E7CE2392D9 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
+		D9B21F53896F500DE5220A6D /* WorkoutSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSummaryView.swift; sourceTree = "<group>"; };
+		EB5B678436F1A2F4F665F2E1 /* RoutineColorsAndChartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineColorsAndChartTests.swift; sourceTree = "<group>"; };
+		F7BE1951990EE269CCA51112 /* ThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeStore.swift; sourceTree = "<group>"; };
+		FC322E304210C0285D26D743 /* StrengthRadarCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrengthRadarCard.swift; sourceTree = "<group>"; };
+		FD608F4FCD8B01E89C9C8635 /* BackupSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSchema.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		588CB8252BD2F9736103B290 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F7B567ACD755A060A598EAA3 /* TrackHitCore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		70E7741CE5A378B4163889BE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1375E3FB6410FD937E345863 /* TrackHitCore.framework in Frameworks */,
+				82D4FFBEBA68F6A36AFCFC5C /* SwiftUI.framework in Frameworks */,
+				5F9CA84CAA8221E218E00C98 /* WidgetKit.framework in Frameworks */,
+				80A4567B85CABA90B6EF26D2 /* ActivityKit.framework in Frameworks */,
+				8D6F6133D8B4D1B4AC45359C /* AppIntents.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F35A117D0AFFBB0F467F91B3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B7BA79E6E97A35138C58F1E /* TrackHitCore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0DFF03CE6C8D05DE0C966126 /* Profile */ = {
+			isa = PBXGroup;
+			children = (
+				BE15F5AEED41A51E4CB2D18D /* ConsistencyMapCard.swift */,
+				9F77904F039B1EC91AB8A116 /* DashboardView.swift */,
+				1799D0FCA8F8C74643B6B565 /* ProgressionCharts.swift */,
+				FC322E304210C0285D26D743 /* StrengthRadarCard.swift */,
+				03AA644A017624544CC37205 /* WorkoutDurationChartCard.swift */,
+			);
+			path = Profile;
+			sourceTree = "<group>";
+		};
+		151351A96EACBC06D3885D2A /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				84956EE60F0DFFAEEFF493C1 /* Color+Hex.swift */,
+				4889436359794F29C0BCBC6E /* HapticEngine.swift */,
+				5B2299AE75D6EAE63C280286 /* LiquidGlassModifiers.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		170A9FCAD29060884AE65700 /* TrackHit */ = {
+			isa = PBXGroup;
+			children = (
+				6DA15B4E7BCFCA1D3CB6415F /* Assets.xcassets */,
+				2523AC0D57712BC0CBB41A23 /* PrivacyInfo.xcprivacy */,
+				4D071B0C53B460944736AD0A /* TrackHitApp.swift */,
+				151351A96EACBC06D3885D2A /* DesignSystem */,
+				F890E97A96E52A1D003423AD /* Resources */,
+				B3CBC943F93CF79007BF8843 /* Services */,
+				D892762267C6928258C42572 /* State */,
+				49DED0E7E531B3F12940BD2B /* Views */,
+			);
+			path = TrackHit;
+			sourceTree = "<group>";
+		};
+		27B4E722144472D7D6BC5297 /* TrackHitCore */ = {
+			isa = PBXGroup;
+			children = (
+				FD608F4FCD8B01E89C9C8635 /* BackupSchema.swift */,
+				870ED69F26D93A701D82FD2D /* Calculations.swift */,
+				278C83E6F63551A686301EE4 /* ChartRange.swift */,
+				048F4875D965918AE9230EDF /* ExerciseCatalog.swift */,
+				9128FE62E6F645325F0B31CE /* LegacyAsyncStorageMigrator.swift */,
+				1EA0E7688FE376EAB160D5AC /* LiveActivityLogic.swift */,
+				426FA20C2A13CD3D78E3FD60 /* MockDataGenerator.swift */,
+				6537AFBE5D304D7CF13D9DBE /* Models.swift */,
+				108AB4862BA2D35455B2B46E /* PersistenceStore.swift */,
+				2D8544CA6CCC7BE28174D959 /* RoutineColors.swift */,
+				6BBB0F937E6C3B56520948C3 /* ThemeTokens.swift */,
+				34F429BDA478C7DE8C1DD57B /* WelcomePhrases.swift */,
+				7ABDBA8677026102BFF98CC1 /* WidgetSnapshotBuilder.swift */,
+			);
+			path = TrackHitCore;
+			sourceTree = "<group>";
+		};
+		4585C3489E97F03672C8EA53 /* History */ = {
+			isa = PBXGroup;
+			children = (
+				58F0ECFBCEE849ABC0BD3A1D /* CalendarView.swift */,
+				0856D4025DF37EC52DC5F6F0 /* WorkoutDetailView.swift */,
+			);
+			path = History;
+			sourceTree = "<group>";
+		};
+		49DED0E7E531B3F12940BD2B /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				235ACBADC3A7A64409329561 /* RootTabView.swift */,
+				9146D741299F6DAE3A62B143 /* WelcomeSplashView.swift */,
+				BD5CA0CD598D8994E36EF0A8 /* Exercises */,
+				4585C3489E97F03672C8EA53 /* History */,
+				0DFF03CE6C8D05DE0C966126 /* Profile */,
+				6CE25C2644BF4653D73F2244 /* Routines */,
+				DEE7F00ABBCD7FE0BAA478BD /* Settings */,
+				4ED4AB5CD7FDAAE80317BBF7 /* WorkoutFlow */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		49EEED4ACC7F5F797C08A15A /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				D994E61968CF21E7CE2392D9 /* OFL.txt */,
+				7B24ECB1E54352C7BC902E14 /* VioletSans-Regular.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		4ED4AB5CD7FDAAE80317BBF7 /* WorkoutFlow */ = {
+			isa = PBXGroup;
+			children = (
+				D7C458D793F5D829B8747319 /* ActiveWorkoutView.swift */,
+				C17E5E2448AF233BA5FCFA6F /* CustomNumpadOverlay.swift */,
+				670A4A6FED0CFD8CE9B90A3F /* PRCelebrationOverlay.swift */,
+				D9B21F53896F500DE5220A6D /* WorkoutSummaryView.swift */,
+			);
+			path = WorkoutFlow;
+			sourceTree = "<group>";
+		};
+		5E9948897EF7A17DD8D9F468 /* TrackHitWidget */ = {
+			isa = PBXGroup;
+			children = (
+				1C93E87CC6ED2D9C58E14609 /* TrackHitConsistencyWidget.swift */,
+				A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */,
+			);
+			path = TrackHitWidget;
+			sourceTree = "<group>";
+		};
+		69BB9747719A57A9BE3F5E0E /* TrackHitTests */ = {
+			isa = PBXGroup;
+			children = (
+				CE705708F534EA253C557C38 /* BackupAndMigrationTests.swift */,
+				39295C0A3F53FC2EB604A022 /* CalculationsTests.swift */,
+				471D09E16BC6DBA12587532D /* CatalogThemeAndMockTests.swift */,
+				82CA34EF856781A07F2A755F /* LiveActivityAndWidgetTests.swift */,
+				EB5B678436F1A2F4F665F2E1 /* RoutineColorsAndChartTests.swift */,
+			);
+			path = TrackHitTests;
+			sourceTree = "<group>";
+		};
+		6CE25C2644BF4653D73F2244 /* Routines */ = {
+			isa = PBXGroup;
+			children = (
+				1A978DEC2892ED6F3D1A9767 /* ExerciseSearchSheet.swift */,
+				0D8EB19C94C2B5F2342859E7 /* RoutineBuilderView.swift */,
+				94C9BF170EA7C295DDBA3E53 /* RoutinesListView.swift */,
+			);
+			path = Routines;
+			sourceTree = "<group>";
+		};
+		A1921636991934725AF55FB7 = {
+			isa = PBXGroup;
+			children = (
+				BE28F4459DFC15FDBDB85854 /* Shared */,
+				170A9FCAD29060884AE65700 /* TrackHit */,
+				27B4E722144472D7D6BC5297 /* TrackHitCore */,
+				69BB9747719A57A9BE3F5E0E /* TrackHitTests */,
+				D9C03077ADF2BCC305ED2EDC /* TrackHitUITests */,
+				5E9948897EF7A17DD8D9F468 /* TrackHitWidget */,
+				F23071B7EFD8F0FEB9C4132D /* Frameworks */,
+				A7BA5EA8C44E451C3B3F7140 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A7BA5EA8C44E451C3B3F7140 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D240214112920FCFFD45CC52 /* TrackHit.app */,
+				67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */,
+				2F24E151CEC9C0FACAE2A47E /* TrackHitTests.xctest */,
+				1F0F5EBA0F7D296FA2833B2A /* TrackHitUITests.xctest */,
+				07CF6D90CC3E0C0F6BE6AC8A /* TrackHitWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B3CBC943F93CF79007BF8843 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				4FAAD54EA728FA215FEE79C1 /* LiveActivityService.swift */,
+				2A702599CF2603E0D933FE8B /* NotificationService.swift */,
+				8ED8320672EF09E696E2178E /* ShareRenderer.swift */,
+				60FD9407552A1F4F8EF1A323 /* WidgetSyncService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		BD5CA0CD598D8994E36EF0A8 /* Exercises */ = {
+			isa = PBXGroup;
+			children = (
+				1782F9373BF300FA5E6FFB27 /* CustomExerciseEditorView.swift */,
+				6332BD52FC1CEAF879F428ED /* CustomExercisesView.swift */,
+			);
+			path = Exercises;
+			sourceTree = "<group>";
+		};
+		BE28F4459DFC15FDBDB85854 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				1529993E49FD9B1BEB37A34F /* TrackHitSetActionIntent.swift */,
+				51D762651CB20370EBD38267 /* TrackHitWorkoutAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		D892762267C6928258C42572 /* State */ = {
+			isa = PBXGroup;
+			children = (
+				F7BE1951990EE269CCA51112 /* ThemeStore.swift */,
+				9D6DC5C2DB40D7859A015DA5 /* WorkoutStore.swift */,
+			);
+			path = State;
+			sourceTree = "<group>";
+		};
+		D9C03077ADF2BCC305ED2EDC /* TrackHitUITests */ = {
+			isa = PBXGroup;
+			children = (
+				7BF56032E84A418F499BC963 /* TrackHitSnapshotUITests.swift */,
+			);
+			path = TrackHitUITests;
+			sourceTree = "<group>";
+		};
+		DEE7F00ABBCD7FE0BAA478BD /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				2B447420B030F49827F02CB6 /* ColorPickerSheet.swift */,
+				99ABA9C2DD9C68965A560E0E /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		F23071B7EFD8F0FEB9C4132D /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				31C248F8457255DCE6B08361 /* ActivityKit.framework */,
+				1A574C55E66D7B82073ECD44 /* AppIntents.framework */,
+				2A50A893F75841176706D2E2 /* SwiftUI.framework */,
+				1F90A48C27D3FEEE320B3926 /* WidgetKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		F890E97A96E52A1D003423AD /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				49EEED4ACC7F5F797C08A15A /* Fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9B7E14A3762B0273C5BB39E0 /* TrackHitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2C824950BB3548C08B078E50 /* Build configuration list for PBXNativeTarget "TrackHitTests" */;
+			buildPhases = (
+				84D67E10258BA98FB7C972A5 /* Sources */,
+				F35A117D0AFFBB0F467F91B3 /* Frameworks */,
+				3D17606F67ABC09D3C7F917B /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				360ECAE1C52BC4231B79BD97 /* PBXTargetDependency */,
+				C2D99007676233C3E62AE2A9 /* PBXTargetDependency */,
+			);
+			name = TrackHitTests;
+			packageProductDependencies = (
+			);
+			productName = TrackHitTests;
+			productReference = 2F24E151CEC9C0FACAE2A47E /* TrackHitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A596FC707A70CF858424F894 /* TrackHitUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 27E10DC8EABCF6A15E4479BE /* Build configuration list for PBXNativeTarget "TrackHitUITests" */;
+			buildPhases = (
+				0508E7AE70941E7DA943A9A5 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AD80DAF795A09D77B781A41F /* PBXTargetDependency */,
+			);
+			name = TrackHitUITests;
+			packageProductDependencies = (
+			);
+			productName = TrackHitUITests;
+			productReference = 1F0F5EBA0F7D296FA2833B2A /* TrackHitUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		AC40D5DCD3FF7F3577E94ED8 /* TrackHit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 29C63EA94F19B4E062FA8972 /* Build configuration list for PBXNativeTarget "TrackHit" */;
+			buildPhases = (
+				78A4546C1B8D108F341B65DB /* Sources */,
+				CCE2B114D29AD9A2A4434750 /* Resources */,
+				588CB8252BD2F9736103B290 /* Frameworks */,
+				C4E0A236BE0AC2F3FD888348 /* Embed Foundation Extensions */,
+				BE62DA4D360807DCFCC16B88 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				17E86FE6DC2791A7938F128F /* PBXTargetDependency */,
+				33513754F17B0C19AC7EF49B /* PBXTargetDependency */,
+			);
+			name = TrackHit;
+			packageProductDependencies = (
+			);
+			productName = TrackHit;
+			productReference = D240214112920FCFFD45CC52 /* TrackHit.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D1CB5187C129977B34795425 /* TrackHitCore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 916554411461764DCA90B1A8 /* Build configuration list for PBXNativeTarget "TrackHitCore" */;
+			buildPhases = (
+				A7BC6FF2FCC272AFC91AB122 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TrackHitCore;
+			packageProductDependencies = (
+			);
+			productName = TrackHitCore;
+			productReference = 67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		F11672419F9EDB28AB36D409 /* TrackHitWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A09EAFAF7148BA48298708A4 /* Build configuration list for PBXNativeTarget "TrackHitWidget" */;
+			buildPhases = (
+				180F2B0456145B4288B8D942 /* Sources */,
+				70E7741CE5A378B4163889BE /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C75BF9BD8F24510647286E8A /* PBXTargetDependency */,
+			);
+			name = TrackHitWidget;
+			packageProductDependencies = (
+			);
+			productName = TrackHitWidget;
+			productReference = 07CF6D90CC3E0C0F6BE6AC8A /* TrackHitWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BF334E10009697128E167EC9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					9B7E14A3762B0273C5BB39E0 = {
+						DevelopmentTeam = 8863T44X4L;
+					};
+					A596FC707A70CF858424F894 = {
+						DevelopmentTeam = 8863T44X4L;
+						TestTargetID = AC40D5DCD3FF7F3577E94ED8;
+					};
+					AC40D5DCD3FF7F3577E94ED8 = {
+						DevelopmentTeam = 8863T44X4L;
+					};
+					D1CB5187C129977B34795425 = {
+						DevelopmentTeam = 8863T44X4L;
+					};
+					F11672419F9EDB28AB36D409 = {
+						DevelopmentTeam = 8863T44X4L;
+					};
+				};
+			};
+			buildConfigurationList = B1FC09B36C8F860919A87E71 /* Build configuration list for PBXProject "TrackHit" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A1921636991934725AF55FB7;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A7BA5EA8C44E451C3B3F7140 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D1CB5187C129977B34795425 /* TrackHitCore */,
+				AC40D5DCD3FF7F3577E94ED8 /* TrackHit */,
+				F11672419F9EDB28AB36D409 /* TrackHitWidget */,
+				9B7E14A3762B0273C5BB39E0 /* TrackHitTests */,
+				A596FC707A70CF858424F894 /* TrackHitUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CCE2B114D29AD9A2A4434750 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				112ECDCF0211703EFB347303 /* Assets.xcassets in Resources */,
+				90136BCF725F92120A668319 /* OFL.txt in Resources */,
+				B1EE5C61EDBB04266A0BB042 /* PrivacyInfo.xcprivacy in Resources */,
+				670F78CF300E1AA3128E2A61 /* VioletSans-Regular.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0508E7AE70941E7DA943A9A5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1C3E851D15654C2CC59A76C4 /* TrackHitSnapshotUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		180F2B0456145B4288B8D942 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				560FF8A68661045C9CCEF3A4 /* TrackHitConsistencyWidget.swift in Sources */,
+				691765B753554ED762DB8001 /* TrackHitLiveActivity.swift in Sources */,
+				FB8AFAE377B634AC45ADC829 /* TrackHitSetActionIntent.swift in Sources */,
+				D6F3CA0FCC9D6A3FED0D5376 /* TrackHitWorkoutAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		78A4546C1B8D108F341B65DB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				75C9CEEEB14EE81EFC27D745 /* ActiveWorkoutView.swift in Sources */,
+				796B937C9F6023132F7E54AB /* CalendarView.swift in Sources */,
+				BD4E2004D14DAC519B3207EB /* Color+Hex.swift in Sources */,
+				4D5B41516273356C0C5DF460 /* ColorPickerSheet.swift in Sources */,
+				604C4E036ED106A9BA296786 /* ConsistencyMapCard.swift in Sources */,
+				59A797DB75C159E380D0B705 /* CustomExerciseEditorView.swift in Sources */,
+				752D027E0C86420CC63D8127 /* CustomExercisesView.swift in Sources */,
+				AB5F4D9C42A46C077A4249F6 /* CustomNumpadOverlay.swift in Sources */,
+				7B460CB78B44B3192E4808AB /* DashboardView.swift in Sources */,
+				0839FBAD056D57AAB7A4B5AD /* ExerciseSearchSheet.swift in Sources */,
+				320C066B5DF278981A2DEBBC /* HapticEngine.swift in Sources */,
+				1510ECC37CDAA521FF8CAA9F /* LiquidGlassModifiers.swift in Sources */,
+				FEBC63508052DE95909DE8AF /* LiveActivityService.swift in Sources */,
+				94C7653DABB53687B7DCA6A2 /* NotificationService.swift in Sources */,
+				B78EEBC27CBBFB8F0ED84C1B /* PRCelebrationOverlay.swift in Sources */,
+				F823871A1700844E71117A62 /* ProgressionCharts.swift in Sources */,
+				F2EB414E07534BED66A1FE1F /* RootTabView.swift in Sources */,
+				A2074847009EAAF5FEA2CEB5 /* RoutineBuilderView.swift in Sources */,
+				E80A5E2CF83C9AABF686880A /* RoutinesListView.swift in Sources */,
+				8BD60CA81725F1CB502C4181 /* SettingsView.swift in Sources */,
+				7E769E96FED745E142A6EC0F /* ShareRenderer.swift in Sources */,
+				D8D8EF890C2219D8B8F3C6D6 /* StrengthRadarCard.swift in Sources */,
+				00428C652D0E2B8B435F1921 /* ThemeStore.swift in Sources */,
+				154F608B283E537E301D7909 /* TrackHitApp.swift in Sources */,
+				429B15F7EDD8F4535513AF60 /* TrackHitSetActionIntent.swift in Sources */,
+				543F15973E841E8A856DE962 /* TrackHitWorkoutAttributes.swift in Sources */,
+				C7FF3E6EE754C094648CF9F1 /* WelcomeSplashView.swift in Sources */,
+				5045341AF6C543D9C178F194 /* WidgetSyncService.swift in Sources */,
+				392BFB3AC4092374532EBF10 /* WorkoutDetailView.swift in Sources */,
+				BB8715712F439BEC28850B0A /* WorkoutDurationChartCard.swift in Sources */,
+				E69CFDA18F359C593AC0A91E /* WorkoutStore.swift in Sources */,
+				E2CEBE4FCCDDBFBF28A8B313 /* WorkoutSummaryView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84D67E10258BA98FB7C972A5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				103BD1EE0E44374411B6B9D6 /* BackupAndMigrationTests.swift in Sources */,
+				17C2C44904123654610339A3 /* CalculationsTests.swift in Sources */,
+				75B70C69FE560036D83CA888 /* CatalogThemeAndMockTests.swift in Sources */,
+				0F75F9223289DBC1E87C033A /* LiveActivityAndWidgetTests.swift in Sources */,
+				C13140051713EEF79E3055BC /* RoutineColorsAndChartTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A7BC6FF2FCC272AFC91AB122 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8E9761DE92D058C64BC83739 /* BackupSchema.swift in Sources */,
+				289164B70DAA58A89861361F /* Calculations.swift in Sources */,
+				2D5F102695955A40716F21B5 /* ChartRange.swift in Sources */,
+				AD64F061F9D367B719DECD40 /* ExerciseCatalog.swift in Sources */,
+				1D8B958A9B49FAC091D5519B /* LegacyAsyncStorageMigrator.swift in Sources */,
+				78975CD32E607FD5D4261115 /* LiveActivityLogic.swift in Sources */,
+				B5E6B68AEA6B389296C332D5 /* MockDataGenerator.swift in Sources */,
+				190BD3BDDDD7E2818CBE3DCD /* Models.swift in Sources */,
+				9A1D1EF7C17E4AE9190D232C /* PersistenceStore.swift in Sources */,
+				5B2B71C8DCF27D5200E10E2F /* RoutineColors.swift in Sources */,
+				B6865B9758743DC4C6CF4E2D /* ThemeTokens.swift in Sources */,
+				B4E91D15A399D9F0AB30EE1C /* WelcomePhrases.swift in Sources */,
+				631C992DF7D0351D518E848E /* WidgetSnapshotBuilder.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		17E86FE6DC2791A7938F128F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D1CB5187C129977B34795425 /* TrackHitCore */;
+			targetProxy = 41C7827A7576FC50D4E7E09C /* PBXContainerItemProxy */;
+		};
+		33513754F17B0C19AC7EF49B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F11672419F9EDB28AB36D409 /* TrackHitWidget */;
+			targetProxy = C82EC97DF505BF996C482941 /* PBXContainerItemProxy */;
+		};
+		360ECAE1C52BC4231B79BD97 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D1CB5187C129977B34795425 /* TrackHitCore */;
+			targetProxy = DFBFC911208A9460559A746E /* PBXContainerItemProxy */;
+		};
+		AD80DAF795A09D77B781A41F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AC40D5DCD3FF7F3577E94ED8 /* TrackHit */;
+			targetProxy = 3330109445DD21FC0FD079C0 /* PBXContainerItemProxy */;
+		};
+		C2D99007676233C3E62AE2A9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AC40D5DCD3FF7F3577E94ED8 /* TrackHit */;
+			targetProxy = EDF56369999319347CCA4051 /* PBXContainerItemProxy */;
+		};
+		C75BF9BD8F24510647286E8A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D1CB5187C129977B34795425 /* TrackHitCore */;
+			targetProxy = 3C9F73818FD05142D09B9F52 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		07E12B11E65D3371CA054D0B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TrackHitWidget/TrackHitWidget.entitlements;
+				INFOPLIST_FILE = TrackHitWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		136C7048023E8BA8752B4AB0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = TrackHit;
+			};
+			name = Release;
+		};
+		25DD53466CC7DFEE704F3E2C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app.core;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
+		};
+		30C54D694C13836C62CB966D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = TrackHit/TrackHit.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = TrackHit/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		405E399540DF56C7EDB072AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 8;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 8863T44X4L;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 2.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		5F424000D5CDC12D85BC70EF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app.core;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
+		};
+		7810D801D103BC94B2FFC4EB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = TrackHitWidget/TrackHitWidget.entitlements;
+				INFOPLIST_FILE = TrackHitWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7D2FACEAFF4E5E390D82256E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = TrackHit/TrackHit.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = TrackHit/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7FCA69F82CCA61C42732334F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = TrackHit;
+			};
+			name = Debug;
+		};
+		E10F304529D0A6D425B47A08 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TrackHit.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TrackHit";
+			};
+			name = Release;
+		};
+		ED24307A90A361A406E2E2F7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 8;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 8863T44X4L;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 2.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		FFB9EBE5F7707F51CF753D80 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackhit.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TrackHit.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TrackHit";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		27E10DC8EABCF6A15E4479BE /* Build configuration list for PBXNativeTarget "TrackHitUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7FCA69F82CCA61C42732334F /* Debug */,
+				136C7048023E8BA8752B4AB0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		29C63EA94F19B4E062FA8972 /* Build configuration list for PBXNativeTarget "TrackHit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				30C54D694C13836C62CB966D /* Debug */,
+				7D2FACEAFF4E5E390D82256E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2C824950BB3548C08B078E50 /* Build configuration list for PBXNativeTarget "TrackHitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FFB9EBE5F7707F51CF753D80 /* Debug */,
+				E10F304529D0A6D425B47A08 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		916554411461764DCA90B1A8 /* Build configuration list for PBXNativeTarget "TrackHitCore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5F424000D5CDC12D85BC70EF /* Debug */,
+				25DD53466CC7DFEE704F3E2C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A09EAFAF7148BA48298708A4 /* Build configuration list for PBXNativeTarget "TrackHitWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7810D801D103BC94B2FFC4EB /* Debug */,
+				07E12B11E65D3371CA054D0B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B1FC09B36C8F860919A87E71 /* Build configuration list for PBXProject "TrackHit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ED24307A90A361A406E2E2F7 /* Debug */,
+				405E399540DF56C7EDB072AF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BF334E10009697128E167EC9 /* Project object */;
+}

@@ -421,19 +421,16 @@ struct MaxWeightChartCard: View {
 // MARK: - Shared Chart Helpers
 
 func chartThinnedKeys(_ data: [ChartBucket], maxLabels: Int = 5) -> [String] {
-    guard data.count > maxLabels else { return data.map(\.key) }
-    let step = max(1, Int((Double(data.count - 1) / Double(maxLabels - 1)).rounded(.up)))
+    let n = data.count
+    guard n > 0 else { return [] }
+    let target = min(maxLabels, n)
+    guard target > 1 else { return [data[0].key] }
+    var seen = Set<Int>()
     var out: [String] = []
-    var i = 0
-    while i < data.count {
-        out.append(data[i].key)
-        i += step
-    }
-    if let last = data.last?.key, out.last != last {
-        if out.count >= maxLabels {
-            out[out.count - 1] = last
-        } else {
-            out.append(last)
+    for i in 0..<target {
+        let idx = Int((Double(i) * Double(n - 1) / Double(target - 1)).rounded())
+        if seen.insert(idx).inserted {
+            out.append(data[idx].key)
         }
     }
     return out
