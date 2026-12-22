@@ -9,13 +9,13 @@ on:
       runner:
         description: "GitHub-hosted macOS runner label"
         required: false
-        default: "macos-15"
+        default: "macos-26-intel"
         type: choice
         options:
-          - macos-15
           - macos-26-intel
-          - xcode-27
           - macos-26
+          - macos-15
+          - xcode-27
       run_tests:
         description: "Run TrackHitTests and TrackHitUITests (skipped by default for faster builds)"
         required: false
@@ -31,8 +31,8 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Build & Test (Xcode 26 / iOS 26 Simulator)
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    name: Build (macOS 26 Intel)
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 45
 
     steps:
