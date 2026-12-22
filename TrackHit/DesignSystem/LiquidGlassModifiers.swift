@@ -304,7 +304,8 @@ struct SoftTopBlur: View {
     }
 }
 
-/// Same feather as the top veil, flipped so content dissolves under the tab bar.
+/// A whisper of the top veil, flipped. Only the last stretch above the tab bar
+/// picks up frost, so cards are not sitting under a dark slab.
 struct SoftBottomBlur: View {
     let tint: Color
 
@@ -315,8 +316,8 @@ struct SoftBottomBlur: View {
             LinearGradient(
                 stops: [
                     .init(color: tint.opacity(0.0), location: 0.0),
-                    .init(color: tint.opacity(0.16), location: 0.55),
-                    .init(color: tint.opacity(0.42), location: 1.0),
+                    .init(color: tint.opacity(0.04), location: 0.72),
+                    .init(color: tint.opacity(0.10), location: 1.0),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -326,11 +327,10 @@ struct SoftBottomBlur: View {
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0.0),
-                    .init(color: .black.opacity(0.06), location: 0.16),
-                    .init(color: .black.opacity(0.22), location: 0.32),
-                    .init(color: .black.opacity(0.62), location: 0.52),
-                    .init(color: .black, location: 0.72),
-                    .init(color: .black, location: 1.0),
+                    .init(color: .clear, location: 0.42),
+                    .init(color: .black.opacity(0.04), location: 0.62),
+                    .init(color: .black.opacity(0.10), location: 0.80),
+                    .init(color: .black.opacity(0.18), location: 1.0),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -341,9 +341,14 @@ struct SoftBottomBlur: View {
     }
 }
 
+private struct TrackHitScrollMetrics: Equatable {
+    var offset: CGFloat = 0
+    var limit: CGFloat = 0
+}
+
 private struct TrackHitScrollOffsetKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+    static var defaultValue = TrackHitScrollMetrics()
+    static func reduce(value: inout TrackHitScrollMetrics, nextValue: () -> TrackHitScrollMetrics) {
         value = nextValue()
     }
 }
@@ -356,18 +361,24 @@ private struct HeadingTitleWidthKey: PreferenceKey {
 }
 
 private struct TrackHitScrollOffsetReporter: ViewModifier {
-    @State private var offset: CGFloat = 0
+    @State private var metrics = TrackHitScrollMetrics()
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: CGFloat.self) { geo in
-                max(0, geo.contentOffset.y + geo.contentInsets.top)
+            .onScrollGeometryChange(for: TrackHitScrollMetrics.self) { geo in
+                let offset = max(0, geo.contentOffset.y + geo.contentInsets.top)
+                let viewport = geo.containerSize.height > 1 ? geo.containerSize.height : geo.bounds.height
+                let limit = max(
+                    0,
+                    geo.contentSize.height + geo.contentInsets.top + geo.contentInsets.bottom - viewport
+                )
+                return TrackHitScrollMetrics(offset: offset, limit: limit)
             } action: { _, new in
-                if abs(new - offset) > 0.5 {
-                    offset = new
+                if abs(new.offset - metrics.offset) > 0.5 || abs(new.limit - metrics.limit) > 0.5 {
+                    metrics = new
                 }
             }
-            .preference(key: TrackHitScrollOffsetKey.self, value: offset)
+            .preference(key: TrackHitScrollOffsetKey.self, value: metrics)
     }
 }
 
@@ -379,10 +390,16 @@ struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
     @ViewBuilder var trailing: () -> Trailing
 
     @State private var scrollOffset: CGFloat = 0
+    @State private var scrollLimit: CGFloat = 0
     @State private var titleWidth: CGFloat = 140
 
+    /// Full centering takes 64pt on long pages. On short pages it finishes at the
+    /// end of whatever scroll is actually available, so Routines and Exercises
+    /// still land in the center.
     private var collapse: CGFloat {
-        let t = min(1, max(0, scrollOffset / 64))
+        let travel = min(64, max(scrollLimit, 0))
+        guard travel > 0.5 else { return 0 }
+        let t = min(1, max(0, scrollOffset / travel))
         return t * t * (3 - 2 * t)
     }
 
@@ -391,7 +408,10 @@ struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
         let fontSize = 34 - 14 * progress
 
         content
-            .onPreferenceChange(TrackHitScrollOffsetKey.self) { scrollOffset = $0 }
+            .onPreferenceChange(TrackHitScrollOffsetKey.self) { metrics in
+                scrollOffset = metrics.offset
+                scrollLimit = metrics.limit
+            }
             .overlay(alignment: .top) {
                 ZStack(alignment: .top) {
                     SoftTopBlur(tint: palette.backgroundColor)
@@ -399,11 +419,11 @@ struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
                         .ignoresSafeArea(edges: .top)
 
                     GeometryReader { geo in
-                        let centered = max(20, (geo.size.width - titleWidth) / 2)
-                        let maxLead = max(20, geo.size.width - 68 - titleWidth)
-                        let lead = 20 + (min(centered, maxLead) - 20) * progress
+                        let half = max(titleWidth, 1) / 2
+                        let restingShift = -(geo.size.width / 2 - 20 - half)
+                        let shift = (1 - progress) * restingShift
 
-                        ZStack(alignment: .topLeading) {
+                        ZStack(alignment: .top) {
                             Text(title)
                                 .font(TrackHitTypography.display(size: fontSize))
                                 .kerning(-0.8 + 0.35 * progress)
@@ -421,7 +441,8 @@ struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
                                         )
                                     }
                                 }
-                                .padding(.leading, lead)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .offset(x: shift)
                                 .padding(.top, 4 - 2 * progress)
                                 .accessibilityAddTraits(.isHeader)
 

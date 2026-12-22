@@ -124,7 +124,7 @@ struct CustomExercisesView: View {
                 .trackHitReportScrollOffset()
                 .overlay(alignment: .bottom) {
                     SoftBottomBlur(tint: palette.backgroundColor)
-                        .frame(height: 148)
+                        .frame(height: 88)
                         .ignoresSafeArea(edges: .bottom)
                 }
                 .onChange(of: scrollToTopToken) { _, _ in
