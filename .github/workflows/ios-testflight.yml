@@ -1,6 +1,9 @@
 name: iOS TestFlight Upload
 
 on:
+  push:
+    tags:
+      - "testflight-*"
   workflow_dispatch:
     inputs:
       runner:
