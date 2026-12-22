@@ -115,7 +115,11 @@ struct CustomExercisesView: View {
                         }
                     }
                     .padding(.top, 8)
-                    .padding(.bottom, 100)
+                    .padding(.bottom, 120)
+                }
+                .overlay(alignment: .bottom) {
+                    ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 44)
+                        .ignoresSafeArea(edges: .bottom)
                 }
                 .onChange(of: scrollToTopToken) { _, _ in
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
@@ -170,10 +174,11 @@ struct CustomExercisesView: View {
     private func exerciseCard(_ exercise: ExerciseTemplate, palette: ResolvedPalette, isDark: Bool) -> some View {
         let isExpanded = expandedIds.contains(exercise.id)
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(exercise.name)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(TrackHitTypography.cardTitle(size: 18))
+                        .kerning(-0.2)
                         .foregroundStyle(palette.textColor)
                     HStack(spacing: 8) {
                         MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
@@ -182,34 +187,33 @@ struct CustomExercisesView: View {
                             .foregroundStyle(palette.textMutedColor)
                     }
                 }
-                Spacer()
-                HStack(spacing: 0) {
+
+                Spacer(minLength: 4)
+
+                Menu {
                     Button {
                         HapticEngine.light()
                         editorContext = EditorContext(exercise: exercise)
                     } label: {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(palette.textMutedColor)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                        Label("Edit Exercise", systemImage: "pencil")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Edit \(exercise.name)")
-
-                    Button {
+                    Divider()
+                    Button(role: .destructive) {
                         HapticEngine.light()
                         exerciseToDelete = exercise
                     } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(palette.dangerColor)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                        Label("Delete Exercise", systemImage: "trash")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Delete \(exercise.name)")
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.textMutedColor)
+                        .frame(width: 34, height: 30)
+                        .background(Capsule().fill(palette.surface2Color.opacity(isDark ? 0.75 : 0.9)))
+                        .frame(width: 42, height: 42)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("Actions for \(exercise.name)")
 
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
@@ -266,6 +270,18 @@ struct CustomExercisesView: View {
         }
         .padding(16)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+        .contextMenu {
+            Button {
+                editorContext = EditorContext(exercise: exercise)
+            } label: {
+                Label("Edit Exercise", systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                exerciseToDelete = exercise
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("exercises.card.\(exercise.id)")
     }
@@ -277,7 +293,7 @@ struct CustomExercisesView: View {
                 .font(.system(size: 36, weight: .light))
                 .foregroundStyle(palette.textSubtleColor)
             Text(hasFilter ? "No matching exercises" : "No custom exercises")
-                .font(.system(size: 18, weight: .semibold))
+                .font(TrackHitTypography.cardTitle(size: 20))
                 .foregroundStyle(palette.textColor)
             Text(hasFilter ? "Try clearing your search or switching muscle group." : "Create custom movements with default weights and reps that sync into routines.")
                 .font(.subheadline)

@@ -49,7 +49,6 @@ struct WorkoutDurationChartCard: View {
         VStack(alignment: .leading, spacing: 14) {
             SectionInfoHeader(
                 title: "Workout Duration",
-                infoText: "Total time spent training per day, week, or month. Rest days with zero duration never lower your session average.",
                 palette: palette
             )
 
@@ -98,8 +97,9 @@ struct WorkoutDurationChartCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         AnimatedStatNumber(
                             text: avg.valueText,
-                            font: TrackHitTypography.kpi(size: 22),
-                            color: palette.textColor
+                            font: TrackHitTypography.kpi(size: 24),
+                            color: palette.textColor,
+                            monospaced: false
                         )
                         Text("Avg per session · \(avg.sessions) \(avg.sessions == 1 ? "session" : "sessions")")
                             .font(.system(size: 11, weight: .medium))

@@ -17,7 +17,7 @@ struct StrengthRadarCard: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .frequency: return "Workout Frequency"
+            case .frequency: return "Frequency"
             case .load: return "Muscular Load"
             case .volume: return "Total Volume"
             }
@@ -122,6 +122,16 @@ struct StrengthRadarCard: View {
         }
     }
 
+    private func balanceInsight(from data: [ComputedSector]) -> String? {
+        let active = data.filter { $0.rawValue > 0 }
+        guard let top = active.max(by: { $0.rawValue < $1.rawValue }),
+              let low = data.min(by: { $0.rawValue < $1.rawValue }),
+              top.id != low.id else {
+            return nil
+        }
+        return "Top focus: \(top.label) · Room to grow: \(low.label)"
+    }
+
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
@@ -129,49 +139,45 @@ struct StrengthRadarCard: View {
         let ringColors = palette.chartRingColors
 
         VStack(alignment: .leading, spacing: 14) {
-            SectionInfoHeader(
-                title: "Strength",
-                infoText: "6-sector × 5-ring polar heatmap showing relative training focus across major muscle groups.",
-                palette: palette
-            )
+            // Tight Single-Row Header: Editorial Title + Compact Metric Selector
+            HStack(alignment: .center) {
+                SectionInfoHeader(title: "Strength", palette: palette)
 
-            VStack(spacing: 14) {
-                HStack {
-                    Menu {
-                        ForEach(RadarMetric.allCases) { m in
-                            Button {
-                                HapticEngine.selection()
-                                metric = m
-                            } label: {
-                                if metric == m {
-                                    Label(m.label, systemImage: "checkmark")
-                                } else {
-                                    Text(m.label)
-                                }
+                Menu {
+                    ForEach(RadarMetric.allCases) { m in
+                        Button {
+                            HapticEngine.selection()
+                            metric = m
+                        } label: {
+                            if metric == m {
+                                Label(m.label, systemImage: "checkmark")
+                            } else {
+                                Text(m.label)
                             }
                         }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(metric.label)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(palette.textColor)
-                            Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(palette.textMutedColor)
-                        }
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 34)
-                        .background(Capsule(style: .continuous).fill(palette.surface2Color))
-                        .overlay(
-                            Capsule(style: .continuous)
-                                .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
-                        )
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                     }
-                    Spacer()
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(metric.label)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(palette.textColor)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(palette.textMutedColor)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(Capsule(style: .continuous).fill(palette.surfaceColor))
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
+                    )
+                    .frame(minHeight: 40)
+                    .contentShape(Capsule())
                 }
+            }
 
+            VStack(spacing: 12) {
                 RangePillsControl(selection: $range, palette: palette, isDark: isDark)
 
                 // Polar Heatmap Canvas with interactive sector labels
@@ -237,13 +243,13 @@ struct StrengthRadarCard: View {
                         }
                     }
                 }
-                .frame(height: 290)
+                .frame(height: 282)
 
                 if let sid = selectedSectorId, let match = data.first(where: { $0.id == sid }) {
                     let unitHint = metric == .frequency ? "sessions" : (metric == .volume ? workoutStore.unit.rawValue : "share of volume")
                     HStack {
                         Text(match.label)
-                            .font(.system(size: 14, weight: .bold))
+                            .font(TrackHitTypography.cardTitle(size: 15))
                             .foregroundStyle(palette.textColor)
                         Spacer()
                         Text("\(match.formattedValue) \(unitHint)")
@@ -254,6 +260,21 @@ struct StrengthRadarCard: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
+                } else if let insight = balanceInsight(from: data) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "chart.pie.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(palette.chartAccentColor)
+                        Text(insight)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(palette.textMutedColor)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color.opacity(0.8)))
                 }
             }
             .padding(16)

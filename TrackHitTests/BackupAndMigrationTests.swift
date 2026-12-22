@@ -382,4 +382,36 @@ final class BackupAndMigrationTests: XCTestCase {
         try store.clearSession()
         XCTAssertEqual(store.loadSession(), .empty)
     }
+
+    func testPersistedSettingsBackwardCompatibleDecoding() throws {
+        // Legacy JSON missing plateSoundEnabled and hapticsEnabled should default both to true
+        let legacyJSON = #"{"unit":"kgs","restTargetSec":120,"useMock":true}"#
+        let decodedLegacy = try JSONDecoder().decode(PersistedSettings.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decodedLegacy.unit, .kgs)
+        XCTAssertEqual(decodedLegacy.restTargetSec, 120)
+        XCTAssertEqual(decodedLegacy.useMock, true)
+        XCTAssertTrue(decodedLegacy.plateSoundEnabled)
+        XCTAssertTrue(decodedLegacy.hapticsEnabled)
+
+        // Minimal empty object also gets defaults cleanly
+        let decodedEmpty = try JSONDecoder().decode(PersistedSettings.self, from: Data("{}".utf8))
+        XCTAssertEqual(decodedEmpty, .defaultSettings)
+        XCTAssertTrue(decodedEmpty.plateSoundEnabled)
+        XCTAssertTrue(decodedEmpty.hapticsEnabled)
+
+        // Explicit false values round-trip cleanly
+        let disabled = PersistedSettings(
+            themeSettings: ThemeSettings(scheme: .light, accentId: "steel", chartId: "olive"),
+            unit: .lbs,
+            restTargetSec: 60,
+            useMock: false,
+            plateSoundEnabled: false,
+            hapticsEnabled: false
+        )
+        let encoded = try JSONEncoder().encode(disabled)
+        let decodedDisabled = try JSONDecoder().decode(PersistedSettings.self, from: encoded)
+        XCTAssertEqual(decodedDisabled, disabled)
+        XCTAssertFalse(decodedDisabled.plateSoundEnabled)
+        XCTAssertFalse(decodedDisabled.hapticsEnabled)
+    }
 }

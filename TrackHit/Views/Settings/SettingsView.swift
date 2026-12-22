@@ -229,20 +229,89 @@ struct SettingsView: View {
                             }
                         }
 
-                        // Rest Timer
-                        settingsGroup(title: "REST TIMER", palette: palette, isDark: isDark) {
-                            HStack(spacing: 8) {
-                                ForEach(restOptions, id: \.self) { sec in
-                                    let label = sec >= 120 ? "\(sec / 60)m" : "\(sec)s"
-                                    optionPill(
-                                        title: label,
-                                        selected: workoutStore.restTargetSec == sec,
-                                        id: "settings.rest.\(sec)",
-                                        palette: palette,
-                                        expand: true
-                                    ) {
-                                        HapticEngine.selection()
-                                        workoutStore.setRestTargetSec(sec)
+                        // Workout Feedback & Rest Timer
+                        settingsGroup(title: "WORKOUT FEEDBACK", palette: palette, isDark: isDark) {
+                            VStack(alignment: .leading, spacing: 14) {
+                                Toggle(isOn: Binding(
+                                    get: { workoutStore.plateSoundEnabled },
+                                    set: { workoutStore.setPlateSoundEnabled($0) }
+                                )) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Plate Sound Effects")
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .foregroundStyle(palette.textColor)
+                                        Text("Cast-iron ticks & barbell clinks — never interrupts your music")
+                                            .font(.caption)
+                                            .foregroundStyle(palette.textMutedColor)
+                                    }
+                                }
+                                .tint(palette.accentColor)
+                                .accessibilityIdentifier("settings.plateSoundToggle")
+
+                                Divider().overlay(palette.borderColor)
+
+                                Toggle(isOn: Binding(
+                                    get: { workoutStore.hapticsEnabled },
+                                    set: { workoutStore.setHapticsEnabled($0) }
+                                )) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Haptic Feedback")
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .foregroundStyle(palette.textColor)
+                                        Text("Precision tactile clicks on the vernier dial & set logging")
+                                            .font(.caption)
+                                            .foregroundStyle(palette.textMutedColor)
+                                    }
+                                }
+                                .tint(palette.accentColor)
+                                .accessibilityIdentifier("settings.hapticsToggle")
+
+                                HStack {
+                                    Text("Preview tactile feel")
+                                        .font(.system(size: 13, weight: .medium))
+                                        .foregroundStyle(palette.textMutedColor)
+                                    Spacer()
+                                    Button {
+                                        HapticEngine.plateClink(heavy: true)
+                                        PlateAudioEngine.shared.playPlateClink(heavy: true)
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "waveform")
+                                                .font(.system(size: 12, weight: .bold))
+                                            Text("Test Plate Clink")
+                                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                        }
+                                        .foregroundStyle(palette.accentColor)
+                                        .padding(.horizontal, 12)
+                                        .frame(height: 34)
+                                        .background(Capsule().fill(palette.accentSoftFillColor))
+                                        .frame(minHeight: 40)
+                                        .contentShape(Capsule())
+                                    }
+                                    .buttonStyle(PressScaleButtonStyle())
+                                    .accessibilityIdentifier("settings.testPlateClink")
+                                }
+
+                                Divider().overlay(palette.borderColor)
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Default Rest Timer")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(palette.textColor)
+                                    HStack(spacing: 8) {
+                                        ForEach(restOptions, id: \.self) { sec in
+                                            let label = sec >= 120 ? "\(sec / 60)m" : "\(sec)s"
+                                            optionPill(
+                                                title: label,
+                                                selected: workoutStore.restTargetSec == sec,
+                                                id: "settings.rest.\(sec)",
+                                                palette: palette,
+                                                expand: true
+                                            ) {
+                                                HapticEngine.selection()
+                                                workoutStore.setRestTargetSec(sec)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -339,7 +408,11 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
-                    .padding(.bottom, 108)
+                    .padding(.bottom, 136)
+                }
+                .overlay(alignment: .bottom) {
+                    ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 48)
+                        .ignoresSafeArea(edges: .bottom)
                 }
                 .accessibilityIdentifier("settings.scroll")
                 .onChange(of: scrollToTopToken) { _, _ in

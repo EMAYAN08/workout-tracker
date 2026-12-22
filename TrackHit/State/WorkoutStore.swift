@@ -22,6 +22,8 @@ final class WorkoutStore {
     var unit: WeightUnit = .lbs
     var restTargetSec: Int = 90
     var useMock = false
+    var plateSoundEnabled = true
+    var hapticsEnabled = true
 
     var workoutHistory: [WorkoutSession] = []
     var customExercises: [ExerciseTemplate] = []
@@ -32,6 +34,7 @@ final class WorkoutStore {
     var workoutDuration: Int = 0
     var lastSetCompletedAtMs: Double?
     var restTimer: Int = 0
+    var restOverrideTargetSec: Int?
     var playingSet: PlayingSetState?
     var setTimer: Int = 0
 
@@ -83,9 +86,13 @@ final class WorkoutStore {
         lastSetCompletedAtMs != nil && playingSet == nil
     }
 
+    var activeRestTargetSec: Int {
+        restOverrideTargetSec ?? restTargetSec
+    }
+
     var restRemaining: Int {
         guard isResting else { return 0 }
-        return max(0, restTargetSec - restTimer)
+        return max(0, activeRestTargetSec - restTimer)
     }
 
     var isRestSession: Bool {
@@ -93,8 +100,9 @@ final class WorkoutStore {
     }
 
     var restProgress: Double {
-        guard restTargetSec > 0 else { return 0 }
-        return min(1.0, max(0.0, Double(restTimer) / Double(restTargetSec)))
+        let target = activeRestTargetSec
+        guard target > 0 else { return 0 }
+        return min(1.0, max(0.0, Double(restTimer) / Double(target)))
     }
 
     // MARK: - Lifecycle & Hydration
@@ -107,6 +115,10 @@ final class WorkoutStore {
         restTargetSec = max(15, snapshot.settings.restTargetSec)
         isDemoLaunch = demoMode
         useMock = demoMode || snapshot.settings.useMock
+        plateSoundEnabled = snapshot.settings.plateSoundEnabled
+        hapticsEnabled = snapshot.settings.hapticsEnabled
+        PlateAudioEngine.shared.isEnabled = plateSoundEnabled
+        HapticEngine.isEnabled = hapticsEnabled
 
         workoutHistory = Calculations.sortWorkouts(snapshot.appData.workouts)
         routines = snapshot.appData.routines
@@ -210,8 +222,27 @@ final class WorkoutStore {
 
     func setRestTargetSec(_ seconds: Int) {
         restTargetSec = max(15, seconds)
+        restOverrideTargetSec = nil
         persistSettings()
         pushLiveActivity()
+    }
+
+    func setPlateSoundEnabled(_ enabled: Bool) {
+        plateSoundEnabled = enabled
+        PlateAudioEngine.shared.isEnabled = enabled
+        persistSettings()
+        if enabled {
+            PlateAudioEngine.shared.playPlateClink(heavy: false)
+        }
+    }
+
+    func setHapticsEnabled(_ enabled: Bool) {
+        hapticsEnabled = enabled
+        HapticEngine.isEnabled = enabled
+        persistSettings()
+        if enabled {
+            HapticEngine.selection()
+        }
     }
 
     func toggleMock(_ on: Bool) {
@@ -243,6 +274,7 @@ final class WorkoutStore {
         workoutDuration = 0
         lastSetCompletedAtMs = nil
         restTimer = 0
+        restOverrideTargetSec = nil
         playingSet = nil
         setTimer = 0
         prEvent = nil
@@ -250,6 +282,30 @@ final class WorkoutStore {
         startTickerIfNeeded()
         persistSessionNow()
         pushLiveActivity(force: true)
+    }
+
+    /// Directly logs a Rest Day session for today and presents the Workout Summary celebration.
+    func logRestDay() {
+        let now = Date()
+        let finished = WorkoutSession(
+            id: "rest_\(Int(now.timeIntervalSince1970 * 1000.0))",
+            timestamp: DateParsing.isoString(from: now),
+            startTime: DateParsing.isoString(from: now),
+            endTime: DateParsing.isoString(from: now),
+            duration: 0,
+            unitSaved: unit,
+            routineId: nil,
+            routineName: "Rest Day",
+            autoFinished: nil,
+            exercises: []
+        )
+        if !useMock {
+            workoutHistory = Calculations.sortWorkouts([finished] + workoutHistory.filter { $0.id != finished.id })
+            persistAppDataNow()
+        }
+        completedWorkout = finished
+        syncWidget(force: true)
+        HapticEngine.success()
     }
 
     func startWorkoutFromRoutine(_ routine: Routine) {
@@ -289,6 +345,7 @@ final class WorkoutStore {
         workoutDuration = 0
         lastSetCompletedAtMs = nil
         restTimer = 0
+        restOverrideTargetSec = nil
         playingSet = nil
         setTimer = 0
         prEvent = nil
@@ -329,6 +386,7 @@ final class WorkoutStore {
         lastSetCompletedAtMs = nil
         workoutDuration = 0
         restTimer = 0
+        restOverrideTargetSec = nil
         setTimer = 0
         workoutDocked = false
         prEvent = nil
@@ -348,6 +406,7 @@ final class WorkoutStore {
         lastSetCompletedAtMs = nil
         workoutDuration = 0
         restTimer = 0
+        restOverrideTargetSec = nil
         setTimer = 0
         workoutDocked = false
         prEvent = nil
@@ -515,8 +574,10 @@ final class WorkoutStore {
         setTimer = 0
         lastSetCompletedAtMs = nil
         restTimer = 0
+        restOverrideTargetSec = nil
         NotificationService.shared.cancelRest()
         HapticEngine.medium()
+        PlateAudioEngine.shared.playPlateClink(heavy: false)
         persistSessionNow()
         pushLiveActivity(force: true)
     }
@@ -562,16 +623,19 @@ final class WorkoutStore {
         setTimer = 0
         lastSetCompletedAtMs = nowMs
         restTimer = 0
+        restOverrideTargetSec = nil
 
         if let pr = pr {
             prEvent = pr
-            HapticEngine.success()
+            HapticEngine.prCelebration()
+            PlateAudioEngine.shared.playPRChime()
         } else {
-            HapticEngine.medium()
+            HapticEngine.setLogged()
+            PlateAudioEngine.shared.playPlateRack()
         }
 
         if let next = LiveActivityLogic.findNextIncompleteSet(in: active) {
-            let targetSec = restTargetSec
+            let targetSec = activeRestTargetSec
             Task {
                 await NotificationService.shared.scheduleRestDone(
                     seconds: targetSec,
@@ -599,9 +663,30 @@ final class WorkoutStore {
         pushLiveActivity()
     }
 
+    func adjustRestTimer(deltaSeconds: Int) {
+        guard isResting else { return }
+        let nextRemaining = max(0, min(600, restRemaining + deltaSeconds))
+        restOverrideTargetSec = restTimer + nextRemaining
+        HapticEngine.selection()
+        if nextRemaining > 0, let active = activeWorkout, let next = LiveActivityLogic.findNextIncompleteSet(in: active) {
+            Task {
+                await NotificationService.shared.scheduleRestDone(
+                    seconds: nextRemaining,
+                    exerciseName: next.name,
+                    setLabel: next.setLabel
+                )
+            }
+        } else {
+            NotificationService.shared.cancelRest()
+        }
+        persistSessionNow()
+        pushLiveActivity(force: true)
+    }
+
     func stopRestTimer() {
         lastSetCompletedAtMs = nil
         restTimer = 0
+        restOverrideTargetSec = nil
         NotificationService.shared.cancelRest()
         HapticEngine.light()
         persistSessionNow()
@@ -861,7 +946,7 @@ final class WorkoutStore {
         if let last = lastSetCompletedAtMs, playingSet == nil {
             let elapsedRest = max(0, Int((nowMs - last) / 1000.0))
             restTimer = elapsedRest
-            if elapsedRest >= restTargetSec,
+            if elapsedRest >= activeRestTargetSec,
                let next = LiveActivityLogic.findNextIncompleteSet(in: active) {
                 Task {
                     await NotificationService.shared.presentRestDoneFallback(
@@ -890,7 +975,7 @@ final class WorkoutStore {
     private func pushLiveActivity(force: Bool = false) {
         let active = activeWorkout
         let last = lastSetCompletedAtMs
-        let target = restTargetSec
+        let target = activeRestTargetSec
         let playing = playingSet
         let u = unit
         Task {
@@ -927,7 +1012,9 @@ final class WorkoutStore {
             themeSettings: themeStore.settings,
             unit: unit,
             restTargetSec: restTargetSec,
-            useMock: isDemoLaunch ? false : useMock
+            useMock: isDemoLaunch ? false : useMock,
+            plateSoundEnabled: plateSoundEnabled,
+            hapticsEnabled: hapticsEnabled
         )
         try? persistence.saveSettings(payload)
     }

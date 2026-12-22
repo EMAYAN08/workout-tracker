@@ -85,7 +85,7 @@ struct PRCelebrationOverlay: View {
 
                     VStack(spacing: 4) {
                         Text(event.name)
-                            .font(.system(size: 20, weight: .bold))
+                            .font(TrackHitTypography.cardTitle(size: 22))
                             .foregroundStyle(.white)
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
@@ -104,8 +104,7 @@ struct PRCelebrationOverlay: View {
                     HStack(spacing: 14) {
                         VStack(spacing: 2) {
                             Text("\(Calculations.formatWeight(event.weight, unit: event.unit)) \(event.unit.rawValue)")
-                                .font(.system(size: 26, weight: .bold, design: .rounded))
-                                .monospacedDigit()
+                                .font(TrackHitTypography.kpi(size: 26))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -122,8 +121,7 @@ struct PRCelebrationOverlay: View {
 
                         VStack(spacing: 2) {
                             Text("\(Calculations.formatWeight(event.e1rm, unit: event.unit)) \(event.unit.rawValue)")
-                                .font(.system(size: 26, weight: .bold, design: .rounded))
-                                .monospacedDigit()
+                                .font(TrackHitTypography.kpi(size: 26))
                                 .foregroundStyle(gold)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)

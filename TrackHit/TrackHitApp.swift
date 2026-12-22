@@ -1,5 +1,7 @@
+import CoreText
 import SwiftUI
 import TrackHitCore
+import UIKit
 
 @main
 struct TrackHitApp: App {
@@ -13,6 +15,9 @@ struct TrackHitApp: App {
     private let forcedScheme: AppColorScheme?
 
     init() {
+        Self.ensureBrandFontRegistered()
+        Self.configureNavigationBarTypography()
+
         let args = ProcessInfo.processInfo.arguments
         let uiTesting = args.contains("-UITesting")
         let demoMode = args.contains("-DemoMode")
@@ -77,5 +82,43 @@ struct TrackHitApp: App {
                 }
             }
         }
+    }
+
+    // MARK: - Font Registration & Editorial Navigation Bar Typography
+
+    private static func ensureBrandFontRegistered() {
+        if UIFont(name: ThemeTokens.fontName, size: 17) != nil {
+            return
+        }
+        let candidates: [URL?] = [
+            Bundle.main.url(forResource: "VioletSans-Regular", withExtension: "ttf"),
+            Bundle.main.url(forResource: "VioletSans-Regular", withExtension: "ttf", subdirectory: "Fonts"),
+            Bundle.main.url(forResource: "VioletSans-Regular", withExtension: "ttf", subdirectory: "Resources/Fonts"),
+        ]
+        for candidate in candidates {
+            if let url = candidate {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+                if UIFont(name: ThemeTokens.fontName, size: 17) != nil {
+                    return
+                }
+            }
+        }
+    }
+
+    private static func configureNavigationBarTypography() {
+        let largeFont = UIFont(name: ThemeTokens.fontName, size: 34)
+            ?? UIFont.systemFont(ofSize: 34, weight: .bold)
+        let inlineFont = UIFont(name: ThemeTokens.fontName, size: 18)
+            ?? UIFont.systemFont(ofSize: 18, weight: .semibold)
+
+        let navBar = UINavigationBar.appearance()
+        navBar.largeTitleTextAttributes = [
+            .font: largeFont,
+            .kern: -0.6,
+        ]
+        navBar.titleTextAttributes = [
+            .font: inlineFont,
+            .kern: -0.2,
+        ]
     }
 }

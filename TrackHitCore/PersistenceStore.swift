@@ -5,24 +5,51 @@ public struct PersistedSettings: Codable, Sendable, Equatable {
     public var unit: WeightUnit
     public var restTargetSec: Int
     public var useMock: Bool
+    public var plateSoundEnabled: Bool
+    public var hapticsEnabled: Bool
 
     public static let defaultSettings = PersistedSettings(
         themeSettings: .defaultSettings,
         unit: .lbs,
         restTargetSec: 90,
-        useMock: false
+        useMock: false,
+        plateSoundEnabled: true,
+        hapticsEnabled: true
     )
 
     public init(
         themeSettings: ThemeSettings = .defaultSettings,
         unit: WeightUnit = .lbs,
         restTargetSec: Int = 90,
-        useMock: Bool = false
+        useMock: Bool = false,
+        plateSoundEnabled: Bool = true,
+        hapticsEnabled: Bool = true
     ) {
         self.themeSettings = themeSettings
         self.unit = unit
         self.restTargetSec = restTargetSec
         self.useMock = useMock
+        self.plateSoundEnabled = plateSoundEnabled
+        self.hapticsEnabled = hapticsEnabled
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case themeSettings
+        case unit
+        case restTargetSec
+        case useMock
+        case plateSoundEnabled
+        case hapticsEnabled
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        themeSettings = try c.decodeIfPresent(ThemeSettings.self, forKey: .themeSettings) ?? .defaultSettings
+        unit = try c.decodeIfPresent(WeightUnit.self, forKey: .unit) ?? .lbs
+        restTargetSec = try c.decodeIfPresent(Int.self, forKey: .restTargetSec) ?? 90
+        useMock = try c.decodeIfPresent(Bool.self, forKey: .useMock) ?? false
+        plateSoundEnabled = try c.decodeIfPresent(Bool.self, forKey: .plateSoundEnabled) ?? true
+        hapticsEnabled = try c.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
     }
 }
 

@@ -133,6 +133,36 @@ final class TrackHitSnapshotUITests: XCTestCase {
         return false
     }
 
+    private func openAndCaptureTactileDial(in app: XCUIApplication, weightCell: XCUIElement, screenshotName: String) {
+        guard weightCell.exists else {
+            XCTFail("Cannot open Tactile Plate Dial: workout.set.weight.0.0 missing (\(screenshotName))")
+            return
+        }
+        weightCell.tap()
+
+        let dialSheet = findElement(in: app, identifier: "dial.sheet", timeout: 6)
+        let dialDone = findElement(in: app, identifier: "dial.done", fallbackLabels: ["Done"], timeout: 6)
+        XCTAssertTrue(dialSheet.exists || dialDone.exists, "Expected Tactile Vernier Plate Dial sheet (\(screenshotName))")
+
+        let plusFive = app.buttons["dial.delta.+5"].firstMatch
+        let plusTwoHalf = app.buttons["dial.delta.+2.5"].firstMatch
+        if plusFive.waitForExistence(timeout: 3) {
+            plusFive.tap()
+        } else if plusTwoHalf.waitForExistence(timeout: 2) {
+            plusTwoHalf.tap()
+        } else {
+            XCTFail("Expected plate delta chip dial.delta.+5 (or +2.5) in Tactile Plate Dial (\(screenshotName))")
+        }
+
+        settle(0.8)
+        capture(screenshotName)
+
+        if dialDone.exists {
+            dialDone.tap()
+        }
+        settle(0.8)
+    }
+
     private func findDashboardScroll(in app: XCUIApplication) -> XCUIElement {
         let scrollById = app.scrollViews["dashboard.scroll"].firstMatch
         if scrollById.waitForExistence(timeout: 6) {
@@ -195,6 +225,39 @@ final class TrackHitSnapshotUITests: XCTestCase {
         }
     }
 
+    private func captureSettingsAndFeedback(in app: XCUIApplication, suffix: String) {
+        XCTAssertTrue(
+            tapTab(in: app, identifier: "tab.settings", fallbackLabels: ["Settings"]),
+            "Expected Settings tab (\(suffix))"
+        )
+        settle(1.0)
+        capture("12_settings_\(suffix)")
+
+        let settingsScroll = app.scrollViews["settings.scroll"].firstMatch.waitForExistence(timeout: 4)
+            ? app.scrollViews["settings.scroll"].firstMatch
+            : app.scrollViews.firstMatch
+
+        for _ in 0..<2 {
+            let testClink = app.buttons["settings.testPlateClink"].firstMatch
+            if testClink.exists && testClink.isHittable { break }
+            if settingsScroll.exists {
+                settingsScroll.swipeUp()
+            } else {
+                app.swipeUp()
+            }
+            settle(0.6)
+        }
+
+        let soundToggle = findElement(in: app, identifier: "settings.plateSoundToggle", timeout: 4)
+        let hapticsToggle = findElement(in: app, identifier: "settings.hapticsToggle", timeout: 4)
+        let testClink = findElement(in: app, identifier: "settings.testPlateClink", fallbackLabels: ["Test Plate Clink"], timeout: 4)
+        XCTAssertTrue(soundToggle.exists, "Expected settings.plateSoundToggle (\(suffix))")
+        XCTAssertTrue(hapticsToggle.exists, "Expected settings.hapticsToggle (\(suffix))")
+        XCTAssertTrue(testClink.exists, "Expected settings.testPlateClink (\(suffix))")
+        settle(0.6)
+        capture("12b_settings_feedback_\(suffix)")
+    }
+
     // MARK: - Tests
 
     func testDarkModeFullFlowScreenshots() {
@@ -215,7 +278,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
         let addRoutine = findElement(
             in: app,
             identifier: "routines.addButton",
-            fallbackLabels: ["Add Routine", "New Routine", "Add"],
+            fallbackLabels: ["Create routine", "Add Routine", "New Routine", "Add"],
             timeout: 6
         )
         XCTAssertTrue(addRoutine.exists, "Expected routines.addButton")
@@ -256,61 +319,43 @@ final class TrackHitSnapshotUITests: XCTestCase {
 
         let firstWeight = findElement(
             in: app,
-            identifier: "activeWorkout.weight.0.0",
+            identifier: "workout.set.weight.0.0",
             timeout: 8
         )
-        XCTAssertTrue(firstWeight.exists, "Expected populated Push Day set row (activeWorkout.weight.0.0)")
+        XCTAssertTrue(firstWeight.exists, "Expected populated Push Day set row (workout.set.weight.0.0)")
         settle(1.0)
         capture("03_active_workout_dark")
 
-        // 04: Custom Numpad (capture while Set 1 is idle and clean)
-        if firstWeight.exists {
-            firstWeight.tap()
-            let numpadOverlay = findElement(
-                in: app,
-                identifier: "numpad.overlay",
-                timeout: 6
-            )
-            let dismissKey = findElement(
-                in: app,
-                identifier: "numpad.key.dismiss",
-                fallbackLabels: ["Done", "Dismiss", "Hide"],
-                timeout: 6
-            )
-            XCTAssertTrue(numpadOverlay.exists || dismissKey.exists, "Expected custom numpad overlay")
-            settle(0.8)
-            capture("04_custom_numpad_dark")
+        // 04: Tactile Vernier Plate Dial (tap weight cell -> tap +5 delta -> capture -> dismiss)
+        openAndCaptureTactileDial(in: app, weightCell: firstWeight, screenshotName: "04_tactile_dial_dark")
 
-            if dismissKey.exists {
-                dismissKey.tap()
-            }
-            settle(0.8)
-        }
-
-        // 03b: Active Workout — In-Set HUD (play Set 1)
-        let playSet0 = findElement(
+        // 03b: Active Workout — Live Red IN SET HUD
+        let hudStart = findElement(
             in: app,
-            identifier: "activeWorkout.play.0.0",
-            fallbackLabels: ["Start set 1"],
+            identifier: "workout.hud.startSet",
+            fallbackLabels: ["Start Set 1", "Start set 1"],
             timeout: 6
         )
-        if playSet0.exists {
-            playSet0.tap()
+        if hudStart.exists {
+            hudStart.tap()
             settle(1.2)
             capture("03b_active_workout_inset_dark")
         } else {
-            print("Note: activeWorkout.play.0.0 not found; skipping 03b_active_workout_inset_dark.")
+            print("Note: workout.hud.startSet not found; skipping 03b_active_workout_inset_dark.")
         }
 
-        // 03c: Active Workout — Resting HUD (complete Set 1)
-        let completeSet0 = findElement(
+        // 03c: Active Workout — Frosted Rest HUD (-15s / +15s / Skip)
+        let hudComplete = findElement(
             in: app,
-            identifier: "activeWorkout.complete.0.0",
-            fallbackLabels: ["Complete set 1"],
-            timeout: 6
+            identifier: "workout.hud.completeSet",
+            fallbackLabels: ["Complete set 1", "Complete"],
+            timeout: 4
         )
-        if completeSet0.exists {
-            completeSet0.tap()
+        let setCompleteFallback = hudComplete.exists
+            ? hudComplete
+            : findElement(in: app, identifier: "workout.set.complete.0.0", fallbackLabels: ["Complete set 1"], timeout: 5)
+        if setCompleteFallback.exists {
+            setCompleteFallback.tap()
             settle(1.0)
 
             // If completing Set 1 triggers PR Celebration, capture & dismiss it before resting shot.
@@ -321,12 +366,12 @@ final class TrackHitSnapshotUITests: XCTestCase {
                 settle(0.6)
             }
 
-            let skipRest = app.buttons["activeWorkout.skipRest"].firstMatch
-            _ = skipRest.waitForExistence(timeout: 4)
+            let skipRest = app.buttons["workout.rest.skip"].firstMatch
+            XCTAssertTrue(skipRest.waitForExistence(timeout: 5), "Expected workout.rest.skip on frosted Rest HUD")
             settle(0.8)
             capture("03c_active_workout_resting_dark")
         } else {
-            print("Note: activeWorkout.complete.0.0 not found; skipping 03c_active_workout_resting_dark.")
+            print("Note: neither workout.hud.completeSet nor workout.set.complete.0.0 found; skipping 03c_active_workout_resting_dark.")
         }
 
         // 05: Mini Workout Docked
@@ -405,7 +450,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
         let addExercise = findElement(
             in: app,
             identifier: "exercises.addButton",
-            fallbackLabels: ["Add Exercise", "New Exercise", "Add"],
+            fallbackLabels: ["Add custom exercise", "Add Exercise", "New Exercise", "Add"],
             timeout: 8
         )
         XCTAssertTrue(addExercise.exists, "Expected exercises.addButton")
@@ -421,7 +466,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.8)
         capture("08_profile_dashboard_dark")
 
-        // 09 & 09b: Profile Charts & Duration
+        // 09 & 09b: Strength Radar -> Unified Progression -> Workout Duration
         if dashboardScroll.exists {
             dashboardScroll.swipeUp()
         } else {
@@ -441,13 +486,8 @@ final class TrackHitSnapshotUITests: XCTestCase {
         // 10 & 11: History Calendar & Workout Detail
         openHistoryAndDetail(in: app, dashboardScroll: dashboardScroll, suffix: "dark")
 
-        // 12: Settings
-        XCTAssertTrue(
-            tapTab(in: app, identifier: "tab.settings", fallbackLabels: ["Settings"]),
-            "Expected Settings tab"
-        )
-        settle(1.0)
-        capture("12_settings_dark")
+        // 12 & 12b: Settings & Workout Feedback section
+        captureSettingsAndFeedback(in: app, suffix: "dark")
     }
 
     func testLightModeScreenshots() {
@@ -476,15 +516,10 @@ final class TrackHitSnapshotUITests: XCTestCase {
         // 10 & 11: History Calendar & Workout Detail (Light)
         openHistoryAndDetail(in: app, dashboardScroll: dashboardScroll, suffix: "light")
 
-        // 12: Settings (Light)
-        XCTAssertTrue(
-            tapTab(in: app, identifier: "tab.settings", fallbackLabels: ["Settings"]),
-            "Expected Settings tab in Light Mode"
-        )
-        settle(1.0)
-        capture("12_settings_light")
+        // 12 & 12b: Settings & Workout Feedback section (Light)
+        captureSettingsAndFeedback(in: app, suffix: "light")
 
-        // 03: Active Workout (Light, populated Push Day)
+        // 03 & 04: Active Workout & Tactile Plate Dial (Light, populated Push Day)
         XCTAssertTrue(
             tapTab(in: app, identifier: "tab.routines", fallbackLabels: ["Routines", "Workouts", "Train"]),
             "Expected Routines tab in Light Mode"
@@ -500,11 +535,13 @@ final class TrackHitSnapshotUITests: XCTestCase {
         XCTAssertTrue(finishButton.exists, "Expected activeWorkout.finish in Light Mode")
         let firstWeight = findElement(
             in: app,
-            identifier: "activeWorkout.weight.0.0",
+            identifier: "workout.set.weight.0.0",
             timeout: 8
         )
-        XCTAssertTrue(firstWeight.exists, "Expected populated Push Day set row (activeWorkout.weight.0.0) in Light Mode")
+        XCTAssertTrue(firstWeight.exists, "Expected populated Push Day set row (workout.set.weight.0.0) in Light Mode")
         settle(1.0)
         capture("03_active_workout_light")
+
+        openAndCaptureTactileDial(in: app, weightCell: firstWeight, screenshotName: "04_tactile_dial_light")
     }
 }

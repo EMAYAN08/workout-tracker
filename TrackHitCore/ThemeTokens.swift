@@ -313,20 +313,20 @@ public enum ThemeTokens {
         let chartFg = hexLuminance(chartAccent) > 0.62 ? "#141414" : "#F4F4F2"
 
         if scheme == .light {
-            let bg = "#F2F1EE"
+            let bg = "#F4F2EC"
             let surface = "#FFFFFF"
             let restMix = 0.5
             return ResolvedPalette(
                 background: bg,
                 surface: surface,
-                surface2: "#EBEAE6",
-                surface3: "#E2E0DB",
-                surfaceLight: "#EBEAE6",
+                surface2: "#ECEAE4",
+                surface3: "#E3E0D9",
+                surfaceLight: "#ECEAE4",
                 text: "#141414",
-                textMuted: "#5C5C5C",
-                textSubtle: "#8A8A8A",
-                border: "#D4D2CD",
-                borderStrong: "#B8B6B1",
+                textMuted: "#5A5A58",
+                textSubtle: "#868580",
+                border: "#D8D5CE",
+                borderStrong: "#BEBBAE",
                 accent: accent,
                 accentBorder: accent,
                 accentFg: accentFg,

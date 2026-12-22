@@ -174,6 +174,73 @@ public enum Calculations {
         )
     }
 
+    /// Returns the per-set list from the most recent logged session containing `exerciseId`,
+    /// with weights converted into `currentUnit`.
+    public static func getPreviousSets(
+        exerciseId: String,
+        history: [WorkoutSession],
+        currentUnit: WeightUnit = .lbs
+    ) -> [WorkoutSet] {
+        guard !history.isEmpty else { return [] }
+        let sortedHistory = history.sorted { a, b in
+            (a.resolvedDate ?? .distantPast) > (b.resolvedDate ?? .distantPast)
+        }
+        for workout in sortedHistory {
+            guard let foundExercise = workout.exercises.first(where: { $0.id == exerciseId }),
+                  !foundExercise.sets.isEmpty else {
+                continue
+            }
+            return foundExercise.sets.map { s in
+                WorkoutSet(
+                    type: s.type,
+                    reps: s.reps,
+                    weight: convertWeight(s.weight, from: workout.unitSaved, to: currentUnit),
+                    completedAt: s.completedAt,
+                    restTimeTaken: s.restTimeTaken
+                )
+            }
+        }
+        return []
+    }
+
+    /// Returns the most recent date a routine was logged, matching by routine ID or normalized name.
+    public static func lastDoneDate(
+        forRoutine routine: Routine,
+        history: [WorkoutSession]
+    ) -> Date? {
+        let normalizedTarget = RoutineColors.normalizeRoutineName(routine.name)
+        var latest: Date?
+        for wk in history {
+            guard let date = wk.resolvedDate else { continue }
+            let idMatch = !routine.id.isEmpty && wk.routineId == routine.id
+            let nameMatch = !normalizedTarget.isEmpty &&
+                RoutineColors.normalizeRoutineName(wk.routineName) == normalizedTarget
+            guard idMatch || nameMatch else { continue }
+            if latest == nil || date > latest! {
+                latest = date
+            }
+        }
+        return latest
+    }
+
+    /// Formats a concise relative label such as "Today", "Yesterday", "3d ago", or "2w ago".
+    public static func relativeDaysLabel(
+        since date: Date,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> String {
+        let start = calendar.startOfDay(for: date)
+        let today = calendar.startOfDay(for: now)
+        let days = calendar.dateComponents([.day], from: start, to: today).day ?? 0
+        if days <= 0 { return "Today" }
+        if days == 1 { return "Yesterday" }
+        if days < 14 { return "\(days)d ago" }
+        let weeks = days / 7
+        if weeks < 8 { return "\(weeks)w ago" }
+        let months = max(1, days / 30)
+        return "\(months)mo ago"
+    }
+
     public static func detectPersonalRecord(
         exercise: WorkoutExercise,
         set: WorkoutSet,

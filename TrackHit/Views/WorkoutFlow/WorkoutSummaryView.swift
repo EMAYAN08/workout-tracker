@@ -8,6 +8,7 @@ struct WorkoutSummaryView: View {
     let onClose: () -> Void
 
     @State private var shareItem: ShareItem?
+    @State private var badgeAppeared = false
 
     private var stats: (isRest: Bool, totalSets: Int, totalVolume: Double, muscleGroups: [String]) {
         let exercises = workout.exercises
@@ -61,7 +62,7 @@ struct WorkoutSummaryView: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(palette.textColor)
-                            .frame(width: 44, height: 44)
+                            .frame(width: 42, height: 42)
                             .contentShape(Circle())
                     }
                     .trackHitGlass(in: Circle(), interactive: true)
@@ -120,6 +121,11 @@ struct WorkoutSummaryView: View {
         .sheet(item: $shareItem) { item in
             ShareSheet(items: item.items)
         }
+        .onAppear {
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.72)) {
+                badgeAppeared = true
+            }
+        }
     }
 
     private func summaryCard(palette: ResolvedPalette, isDark: Bool) -> some View {
@@ -128,20 +134,48 @@ struct WorkoutSummaryView: View {
         let formattedVol = NumberFormatter.localizedString(from: NSNumber(value: volInt), number: .decimal)
 
         return VStack(spacing: 22) {
-            // Hero icon
+            // Hero Trophy Medallion with Ambient Radial Glow
             ZStack {
                 Circle()
-                    .fill(palette.accentColor.opacity(0.18))
-                    .frame(width: 84, height: 84)
-                Image(systemName: s.isRest ? "moon.zzz.fill" : "checkmark.seal.fill")
-                    .font(.system(size: 40, weight: .bold))
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                palette.accentColor.opacity(isDark ? 0.36 : 0.22),
+                                palette.accentColor.opacity(0.0),
+                            ],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 68
+                        )
+                    )
+                    .frame(width: 136, height: 136)
+
+                Circle()
+                    .fill(palette.accentColor.opacity(isDark ? 0.18 : 0.14))
+                    .frame(width: 86, height: 86)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [palette.accentColor.opacity(0.8), palette.accentColor.opacity(0.15)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                ),
+                                lineWidth: 1.4
+                            )
+                    )
+
+                Image(systemName: s.isRest ? "moon.zzz.fill" : "trophy.fill")
+                    .font(.system(size: 36, weight: .bold))
                     .foregroundStyle(palette.accentColor)
+                    .symbolEffect(.bounce, value: badgeAppeared)
             }
-            .padding(.top, 6)
+            .padding(.top, 2)
 
             VStack(spacing: 6) {
                 Text(s.isRest ? "Rest Day Logged" : "Workout Complete")
-                    .font(.system(size: 28, weight: .bold))
+                    .font(TrackHitTypography.display(size: 30))
+                    .kerning(-0.5)
                     .foregroundStyle(palette.textColor)
                 Text(workout.routineName ?? (s.isRest ? "Active Recovery" : "Workout"))
                     .font(.system(size: 16, weight: .semibold))
@@ -160,7 +194,7 @@ struct WorkoutSummaryView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
             } else {
-                // 3 Telemetry Stat Cards
+                // 3 Frosted Telemetry Stat Cards
                 HStack(spacing: 10) {
                     statTile(
                         title: "TIME",
@@ -218,7 +252,7 @@ struct WorkoutSummaryView: View {
             }
         }
         .padding(24)
-        .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 26)
+        .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 28)
     }
 
     private func statTile(
@@ -231,9 +265,14 @@ struct WorkoutSummaryView: View {
     ) -> some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(palette.accentColor)
-            AnimatedStatNumber(text: value, font: TrackHitTypography.kpi(size: 20), color: palette.textColor)
+            AnimatedStatNumber(
+                text: value,
+                font: TrackHitTypography.kpi(size: 22),
+                color: palette.textColor,
+                monospaced: false
+            )
             Text(subtitle.map { "\(title) (\($0.uppercased()))" } ?? title)
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .kerning(0.6)

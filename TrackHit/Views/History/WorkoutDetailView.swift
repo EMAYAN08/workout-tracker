@@ -57,11 +57,12 @@ struct WorkoutDetailView: View {
                 detailContent(palette: palette, isDark: isDark)
                     .padding(.horizontal, 16)
                     .padding(.top, 10)
-                    .padding(.bottom, 100)
+                    .padding(.bottom, 48)
             }
         }
         .navigationTitle(compactDisplayDate)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -118,7 +119,12 @@ struct WorkoutDetailView: View {
 
     private func kpiTile(value: String, label: String, palette: ResolvedPalette, isDark: Bool) -> some View {
         VStack(spacing: 3) {
-            AnimatedStatNumber(text: value, font: TrackHitTypography.kpi(size: 20), color: palette.textColor)
+            AnimatedStatNumber(
+                text: value,
+                font: TrackHitTypography.kpi(size: 22),
+                color: palette.textColor,
+                monospaced: false
+            )
             Text(label)
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .kerning(0.7)
@@ -152,7 +158,8 @@ struct WorkoutDetailView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(workout.isRestDay ? "Rest Day" : (workout.routineName ?? "Workout \(index + 1)"))
-                        .font(.system(size: 19, weight: .bold))
+                        .font(TrackHitTypography.cardTitle(size: 20))
+                        .kerning(-0.2)
                         .foregroundStyle(palette.textColor)
                     Text(timeStr)
                         .font(.caption.weight(.medium))
@@ -160,8 +167,8 @@ struct WorkoutDetailView: View {
                 }
                 Spacer()
                 if !workout.isRestDay && workout.exercises.count > 0 {
-                    Text("\(workout.exercises.count) \(workout.exercises.count == 1 ? "ex" : "exs")")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                    Text("\(workout.exercises.count) \(workout.exercises.count == 1 ? "exercise" : "exercises")")
+                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
                         .foregroundStyle(palette.accentColor)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -176,7 +183,7 @@ struct WorkoutDetailView: View {
                         .foregroundStyle(palette.accentColor)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Active Recovery Logged")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(TrackHitTypography.cardTitle(size: 16))
                             .foregroundStyle(palette.textColor)
                         Text("Rest day logged so your consistency map stays honest.")
                             .font(.caption)
@@ -188,22 +195,22 @@ struct WorkoutDetailView: View {
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.surface2Color))
             } else {
                 ForEach(workout.exercises) { exercise in
+                    let peakSetIdx = peakSetIndex(for: exercise, workoutUnit: workout.unitSaved)
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text(exercise.name)
-                                .font(.system(size: 15, weight: .bold))
+                                .font(TrackHitTypography.cardTitle(size: 16))
                                 .foregroundStyle(palette.textColor)
                             Spacer()
                             MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
                         }
 
-                        VStack(spacing: 4) {
+                        VStack(spacing: 5) {
                             HStack(spacing: 10) {
-                                Text("SET").frame(width: 32, alignment: .leading)
-                                Text("TYPE").frame(width: 66, alignment: .leading)
+                                Text("SET").frame(width: 34, alignment: .center)
                                 Spacer(minLength: 8)
-                                Text("WEIGHT").frame(width: 82, alignment: .trailing)
-                                Text("REPS").frame(width: 44, alignment: .trailing)
+                                Text("WEIGHT").frame(width: 90, alignment: .trailing)
+                                Text("REPS").frame(width: 48, alignment: .trailing)
                             }
                             .font(.system(size: 9, weight: .bold, design: .rounded))
                             .kerning(0.6)
@@ -214,27 +221,48 @@ struct WorkoutDetailView: View {
                             ForEach(Array(exercise.sets.enumerated()), id: \.offset) { sIdx, set in
                                 let w = Calculations.convertWeight(set.weight, from: workout.unitSaved, to: workoutStore.unit)
                                 let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
+                                let badge = detailSetBadge(set: set, index: sIdx, palette: palette)
+                                let isTopSet = (peakSetIdx == sIdx) && w > 0 && set.reps > 0
+
                                 HStack(spacing: 10) {
-                                    Text("\(sIdx + 1)")
-                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                    Text(badge.label)
+                                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
                                         .monospacedDigit()
-                                        .foregroundStyle(palette.textMutedColor)
-                                        .frame(width: 32, alignment: .leading)
-                                    Text(set.type)
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(palette.textSubtleColor)
-                                        .frame(width: 66, alignment: .leading)
+                                        .foregroundStyle(badge.foreground)
+                                        .frame(width: 26, height: 24)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                                .fill(badge.background)
+                                        )
+                                        .frame(width: 34, alignment: .center)
+
+                                    if isTopSet {
+                                        HStack(spacing: 3) {
+                                            Image(systemName: "trophy.fill")
+                                                .font(.system(size: 8.5, weight: .bold))
+                                            Text("TOP")
+                                                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                                                .kerning(0.4)
+                                        }
+                                        .foregroundStyle(Color(hex: "#EAB308"))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill(Color(hex: "#EAB308").opacity(0.15)))
+                                    }
+
                                     Spacer(minLength: 8)
+
                                     Text("\(Calculations.formatWeight(w, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
-                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
                                         .monospacedDigit()
                                         .foregroundStyle(palette.chartAccentColor)
-                                        .frame(width: 82, alignment: .trailing)
+                                        .frame(width: 90, alignment: .trailing)
+
                                     Text(rStr)
-                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
                                         .monospacedDigit()
                                         .foregroundStyle(palette.textColor)
-                                        .frame(width: 44, alignment: .trailing)
+                                        .frame(width: 48, alignment: .trailing)
                                 }
                                 .padding(.vertical, 2)
                             }
@@ -247,6 +275,33 @@ struct WorkoutDetailView: View {
         }
         .padding(16)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+    }
+
+    private func peakSetIndex(for exercise: WorkoutExercise, workoutUnit: WeightUnit) -> Int? {
+        var bestIdx: Int?
+        var best1RM: Double = 0
+        for (idx, set) in exercise.sets.enumerated() where set.type != SetType.warmup.rawValue {
+            let w = Calculations.convertWeight(set.weight, from: workoutUnit, to: workoutStore.unit)
+            let rm = Calculations.calculate1RM(weight: w, reps: set.reps)
+            if rm > best1RM {
+                best1RM = rm
+                bestIdx = idx
+            }
+        }
+        return bestIdx
+    }
+
+    private func detailSetBadge(set: WorkoutSet, index: Int, palette: ResolvedPalette) -> (label: String, foreground: Color, background: Color) {
+        switch set.type {
+        case SetType.warmup.rawValue:
+            return ("W", Color(hex: "#E5A032"), Color(hex: "#E5A032").opacity(0.16))
+        case SetType.drop.rawValue:
+            return ("D", Color(hex: "#A87CE0"), Color(hex: "#A87CE0").opacity(0.16))
+        case SetType.failure.rawValue:
+            return ("F", palette.dangerColor, palette.dangerColor.opacity(0.16))
+        default:
+            return ("\(index + 1)", palette.textMutedColor, palette.surface3Color)
+        }
     }
 
     private func sharePNG() {

@@ -154,6 +154,108 @@ final class CalculationsTests: XCTestCase {
         XCTAssertNil(Calculations.getPreviousPerformance(exerciseId: "squat", history: [olderHeavy], currentUnit: .lbs))
     }
 
+    // MARK: - getPreviousSets, lastDoneDate & relativeDaysLabel
+
+    func testGetPreviousSetsSelectionConversionAndEmpty() {
+        XCTAssertTrue(Calculations.getPreviousSets(exerciseId: "bench", history: [], currentUnit: .lbs).isEmpty)
+
+        let oldest = WorkoutSession(
+            id: "w_oldest",
+            timestamp: "2026-01-01T12:00:00.000Z",
+            duration: 2400,
+            unitSaved: .lbs,
+            exercises: [
+                WorkoutExercise(
+                    id: "bench",
+                    name: "Bench",
+                    muscleGroup: "chest",
+                    sets: [WorkoutSet(type: "Working", reps: 10, weight: 135)]
+                )
+            ]
+        )
+        let recent = WorkoutSession(
+            id: "w_recent",
+            timestamp: "2026-02-10T12:00:00.000Z",
+            duration: 3000,
+            unitSaved: .kgs,
+            exercises: [
+                WorkoutExercise(
+                    id: "bench",
+                    name: "Bench",
+                    muscleGroup: "chest",
+                    sets: [
+                        WorkoutSet(type: "Warmup", reps: 10, weight: 40, completedAt: 1000, restTimeTaken: 60),
+                        WorkoutSet(type: "Working", reps: 5, weight: 100, completedAt: 2000, restTimeTaken: 120),
+                    ]
+                )
+            ]
+        )
+        let newestEmptySets = WorkoutSession(
+            id: "w_empty",
+            timestamp: "2026-03-01T12:00:00.000Z",
+            duration: 1200,
+            unitSaved: .lbs,
+            exercises: [WorkoutExercise(id: "bench", name: "Bench", muscleGroup: "chest", sets: [])]
+        )
+
+        let sets = Calculations.getPreviousSets(
+            exerciseId: "bench",
+            history: [oldest, newestEmptySets, recent],
+            currentUnit: .lbs
+        )
+        XCTAssertEqual(sets.count, 2)
+        XCTAssertEqual(sets[0].type, "Warmup")
+        XCTAssertEqual(sets[0].reps, 10)
+        XCTAssertEqual(sets[0].weight, 88.2, accuracy: 0.1)
+        XCTAssertEqual(sets[0].restTimeTaken, 60)
+        XCTAssertEqual(sets[1].type, "Working")
+        XCTAssertEqual(sets[1].reps, 5)
+        XCTAssertEqual(sets[1].weight, 220.5, accuracy: 0.1)
+        XCTAssertEqual(sets[1].completedAt, 2000)
+
+        XCTAssertTrue(Calculations.getPreviousSets(exerciseId: "deadlift", history: [recent], currentUnit: .kgs).isEmpty)
+    }
+
+    func testLastDoneDateAndRelativeDaysLabel() {
+        let cal = nyCalendar()
+        let now = cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 12))!
+        let routine = Routine(id: "rt_push", name: "Push Day", exercises: [])
+
+        XCTAssertNil(Calculations.lastDoneDate(forRoutine: routine, history: []))
+
+        let olderIdMatch = makeSession(id: "old", year: 2026, month: 6, day: 1, calendar: cal)
+        var older = olderIdMatch
+        older.routineId = "rt_push"
+
+        let newerNameMatch = makeSession(id: "new", year: 2026, month: 6, day: 12, calendar: cal)
+        var newer = newerNameMatch
+        newer.routineId = nil
+        newer.routineName = "  push   day  "
+
+        let other = WorkoutSession(id: "other", timestamp: "2026-06-14T12:00:00.000Z", routineId: "rt_pull", routineName: "Pull Day")
+        let badDate = WorkoutSession(id: "bad", timestamp: "not-a-date", routineId: "rt_push")
+
+        let found = Calculations.lastDoneDate(forRoutine: routine, history: [older, other, badDate, newer])
+        XCTAssertEqual(found, newer.resolvedDate)
+        XCTAssertNil(Calculations.lastDoneDate(forRoutine: Routine(id: "rt_legs", name: "Leg Day"), history: [older, newer, other]))
+
+        let sameDay = cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 7))!
+        let yesterday = cal.date(from: DateComponents(year: 2026, month: 6, day: 14, hour: 23))!
+        let threeDays = cal.date(from: DateComponents(year: 2026, month: 6, day: 12, hour: 12))!
+        let thirteenDays = cal.date(from: DateComponents(year: 2026, month: 6, day: 2, hour: 12))!
+        let fourteenDays = cal.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 12))!
+        let ninetyDays = cal.date(byAdding: .day, value: -90, to: now)!
+        let futureDay = cal.date(from: DateComponents(year: 2026, month: 6, day: 16, hour: 12))!
+
+        XCTAssertEqual(Calculations.relativeDaysLabel(since: sameDay, now: now, calendar: cal), "Today")
+        XCTAssertEqual(Calculations.relativeDaysLabel(since: futureDay, now: now, calendar: cal), "Today")
+        XCTAssertEqual(Calculations.relativeDaysLabel(since: yesterday, now: now, calendar: cal), "Yesterday")
+        XCTAssertEqual(Calculations.relativeDaysLabel(since: threeDays, now: now, calendar: cal), "3d ago")
+        XCTAssertEqual(Calculations.relativeDaysLabel(since: thirteenDays, now: now, calendar: cal), "13d ago")
+        XCTAssertEqual(Calculations.relativeDaysLabel(since: fourteenDays, now: now, calendar: cal), "2w ago")
+        XCTAssertEqual(Calculations.relativeDaysLabel(since: ninetyDays, now: now, calendar: cal), "3mo ago")
+    }
+
     // MARK: - detectPersonalRecord
 
     func testDetectPersonalRecordWeightAndE1RMVariants() {

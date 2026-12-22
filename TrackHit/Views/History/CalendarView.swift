@@ -111,7 +111,8 @@ struct CalendarView: View {
                             Spacer()
 
                             Text(monthTitle)
-                                .font(.system(size: 18, weight: .bold))
+                                .font(TrackHitTypography.cardTitle(size: 20))
+                                .kerning(-0.2)
                                 .foregroundStyle(palette.textColor)
 
                             Spacer()
@@ -255,11 +256,12 @@ struct CalendarView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-                .padding(.bottom, 100)
+                .padding(.bottom, 48)
             }
         }
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
     }
 
     @ViewBuilder
@@ -295,14 +297,18 @@ struct CalendarView: View {
 
         let tileContent = ZStack {
             if hasWorkouts {
-                // Vertical split bands for multi-routine days
+                // Harmonized editorial fill bands for single or multi-routine days
                 HStack(spacing: 0) {
                     ForEach(entries) { entry in
-                        Color(hex: entry.color)
+                        Color(hex: entry.color).opacity(isDark ? 0.86 : 0.90)
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .opacity(matchesSpotlight ? 1.0 : 0.22)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Color.white.opacity(isDark ? 0.14 : 0.25), lineWidth: 0.6)
+                )
+                .opacity(matchesSpotlight ? 1.0 : 0.20)
             } else {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(

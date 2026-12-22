@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 import TrackHitCore
 
-// MARK: - Progression Chart (Est. 1RM / Volume)
+// MARK: - Unified Exercise Progression Chart (Est. 1RM / Max Weight / Volume)
 
 struct ProgressionChartCard: View {
     @Environment(ThemeStore.self) private var themeStore
@@ -16,10 +16,15 @@ struct ProgressionChartCard: View {
 
     private enum ProgressionMetric: String, CaseIterable, Identifiable {
         case e1rm
+        case maxWeight
         case volume
         var id: String { rawValue }
         var label: String {
-            self == .e1rm ? "Est. 1RM" : "Volume"
+            switch self {
+            case .e1rm: return "Est. 1RM"
+            case .maxWeight: return "Max Weight"
+            case .volume: return "Volume"
+            }
         }
     }
 
@@ -51,7 +56,8 @@ struct ProgressionChartCard: View {
             guard let date = wk.resolvedDate,
                   let ex = wk.exercises.first(where: { $0.id == activeExerciseId }) else { continue }
             let val: Double
-            if metric == .e1rm {
+            switch metric {
+            case .e1rm:
                 let convertedSets = ex.sets.map { s in
                     WorkoutSet(
                         type: s.type,
@@ -60,7 +66,11 @@ struct ProgressionChartCard: View {
                     )
                 }
                 val = Calculations.getBest1RM(sets: convertedSets)
-            } else {
+            case .maxWeight:
+                val = ex.sets.map {
+                    Calculations.convertWeight($0.weight, from: wk.unitSaved, to: workoutStore.unit)
+                }.max() ?? 0
+            case .volume:
                 let vol = Calculations.calculateVolume(sets: ex.sets)
                 val = Calculations.convertWeight(vol, from: wk.unitSaved, to: workoutStore.unit)
             }
@@ -71,6 +81,10 @@ struct ProgressionChartCard: View {
         return ChartRangeUtils.seriesFromWorkouts(points: points, range: range, reduce: .max)
     }
 
+    private var peakValue: Double? {
+        series.map(\.value).max()
+    }
+
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
@@ -78,18 +92,31 @@ struct ProgressionChartCard: View {
         let data = series
         let keysToShow = chartThinnedKeys(data)
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
+        let lineColor = metric == .maxWeight ? palette.accentColor : palette.chartAccentColor
 
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center) {
                 SectionInfoHeader(
                     title: "Progression",
-                    infoText: "Tracks your best Brzycki estimated 1RM or total session volume for any logged exercise.",
+                    infoText: "Tracks your Brzycki estimated 1RM, heaviest lifted weight, or total session volume for any exercise.",
                     palette: palette
                 )
-                Text("\(metric.label.uppercased()) · \(workoutStore.unit.rawValue.uppercased())")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .kerning(0.6)
-                    .foregroundStyle(palette.textSubtleColor)
+
+                if let peak = peakValue, peak > 0 {
+                    HStack(spacing: 4) {
+                        Text("PEAK")
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .kerning(0.6)
+                            .foregroundStyle(palette.textSubtleColor)
+                        Text("\(Calculations.formatWeight(peak, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
+                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(lineColor)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule(style: .continuous).fill(palette.surface2Color))
+                }
             }
 
             VStack(spacing: 12) {
@@ -108,7 +135,7 @@ struct ProgressionChartCard: View {
                     }
                 }
 
-                // Unified Capsule Metric Toggle
+                // Unified 3-Way Capsule Metric Toggle (Est. 1RM | Max Weight | Volume)
                 HStack(spacing: 4) {
                     ForEach(ProgressionMetric.allCases) { m in
                         let selected = metric == m
@@ -121,8 +148,10 @@ struct ProgressionChartCard: View {
                             }
                         } label: {
                             Text(m.label)
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .font(.system(size: 11.5, weight: .bold, design: .rounded))
                                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 30)
                                 .background {
@@ -166,8 +195,8 @@ struct ProgressionChartCard: View {
                             .foregroundStyle(
                                 LinearGradient(
                                     colors: [
-                                        palette.chartAccentColor.opacity(isDark ? 0.34 : 0.28),
-                                        palette.chartAccentColor.opacity(0.02),
+                                        lineColor.opacity(isDark ? 0.34 : 0.26),
+                                        lineColor.opacity(0.02),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
@@ -180,7 +209,7 @@ struct ProgressionChartCard: View {
                             )
                             .interpolationMethod(.catmullRom)
                             .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                            .foregroundStyle(palette.chartAccentColor)
+                            .foregroundStyle(lineColor)
 
                             if let sel = selectedBucket, sel.key == bucket.key {
                                 RuleMark(x: .value("Selected", sel.key))
@@ -190,7 +219,7 @@ struct ProgressionChartCard: View {
                                     x: .value("Date", sel.key),
                                     y: .value(metric.label, sel.value)
                                 )
-                                .foregroundStyle(palette.chartAccentColor)
+                                .foregroundStyle(lineColor)
                                 .symbolSize(80)
                             }
                         }
@@ -224,183 +253,6 @@ struct ProgressionChartCard: View {
                             }
                         }
                         .frame(height: 204)
-
-                        if let sel = selectedBucket {
-                            chartTooltip(
-                                title: sel.fullDate,
-                                value: "\(Calculations.formatWeight(sel.value, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)",
-                                palette: palette
-                            )
-                        }
-                    }
-                }
-            }
-            .padding(16)
-            .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
-        }
-    }
-}
-
-// MARK: - Max Weight Chart
-
-struct MaxWeightChartCard: View {
-    @Environment(ThemeStore.self) private var themeStore
-    @Environment(WorkoutStore.self) private var workoutStore
-
-    @State private var selectedExerciseId: String = ""
-    @State private var range: ChartRange = .m3
-    @State private var selectedBucketKey: String?
-
-    private var availableExercises: [(id: String, name: String)] {
-        var seen: [String: String] = [:]
-        for wk in workoutStore.shownHistory {
-            for ex in wk.exercises where seen[ex.id] == nil {
-                seen[ex.id] = ex.name
-            }
-        }
-        return seen.map { ($0.key, $0.value) }.sorted { $0.name < $1.name }
-    }
-
-    private var activeExerciseId: String {
-        if !selectedExerciseId.isEmpty && availableExercises.contains(where: { $0.id == selectedExerciseId }) {
-            return selectedExerciseId
-        }
-        return availableExercises.first?.id ?? ""
-    }
-
-    private var activeExerciseName: String {
-        availableExercises.first(where: { $0.id == activeExerciseId })?.name ?? "Exercise"
-    }
-
-    private var series: [ChartBucket] {
-        guard !activeExerciseId.isEmpty else { return [] }
-        var points: [ChartPoint] = []
-        for wk in workoutStore.shownHistory {
-            guard let date = wk.resolvedDate,
-                  let ex = wk.exercises.first(where: { $0.id == activeExerciseId }) else { continue }
-            let heaviest = ex.sets.map {
-                Calculations.convertWeight($0.weight, from: wk.unitSaved, to: workoutStore.unit)
-            }.max() ?? 0
-            if heaviest > 0 {
-                points.append(ChartPoint(date: date, value: heaviest))
-            }
-        }
-        return ChartRangeUtils.seriesFromWorkouts(points: points, range: range, reduce: .max)
-    }
-
-    var body: some View {
-        let palette = themeStore.palette
-        let isDark = themeStore.isDark
-        let exercises = availableExercises
-        let data = series
-        let keysToShow = chartThinnedKeys(data)
-        let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
-
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center) {
-                SectionInfoHeader(
-                    title: "Max Weight",
-                    infoText: "Heaviest single weight lifted per bucket for the selected exercise.",
-                    palette: palette
-                )
-                Text("MAX WEIGHT · \(workoutStore.unit.rawValue.uppercased())")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .kerning(0.6)
-                    .foregroundStyle(palette.textSubtleColor)
-            }
-
-            VStack(spacing: 12) {
-                if !exercises.isEmpty {
-                    HStack {
-                        chartExerciseMenu(
-                            exercises: exercises,
-                            selectedId: activeExerciseId,
-                            selectedName: activeExerciseName,
-                            palette: palette
-                        ) { nextId in
-                            selectedExerciseId = nextId
-                            selectedBucketKey = nil
-                        }
-                        Spacer()
-                    }
-                }
-
-                RangePillsControl(selection: $range, palette: palette, isDark: isDark)
-
-                if data.isEmpty {
-                    emptyChartPlaceholder(
-                        text: exercises.isEmpty ? "Log workouts to see max weights." : "No data in this range.",
-                        palette: palette
-                    )
-                } else {
-                    ZStack(alignment: .topTrailing) {
-                        Chart(data) { bucket in
-                            AreaMark(
-                                x: .value("Date", bucket.key),
-                                y: .value("Weight", bucket.value)
-                            )
-                            .interpolationMethod(.catmullRom)
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [
-                                        palette.accentColor.opacity(isDark ? 0.32 : 0.25),
-                                        palette.accentColor.opacity(0.02),
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-
-                            LineMark(
-                                x: .value("Date", bucket.key),
-                                y: .value("Weight", bucket.value)
-                            )
-                            .interpolationMethod(.catmullRom)
-                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                            .foregroundStyle(palette.accentColor)
-
-                            if let sel = selectedBucket, sel.key == bucket.key {
-                                RuleMark(x: .value("Selected", sel.key))
-                                    .foregroundStyle(palette.borderStrongColor)
-                                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                                PointMark(
-                                    x: .value("Date", sel.key),
-                                    y: .value("Weight", sel.value)
-                                )
-                                .foregroundStyle(palette.accentColor)
-                                .symbolSize(80)
-                            }
-                        }
-                        .chartXSelection(value: $selectedBucketKey)
-                        .chartPlotStyle { plot in
-                            plot.padding(.horizontal, 14)
-                        }
-                        .chartXAxis {
-                            AxisMarks(values: keysToShow) { value in
-                                if let key = value.as(String.self),
-                                   let bucket = data.first(where: { $0.key == key }) {
-                                    let anchor: UnitPoint = key == keysToShow.first
-                                        ? .topLeading
-                                        : (key == keysToShow.last ? .topTrailing : .top)
-                                    AxisValueLabel(anchor: anchor) {
-                                        Text(bucket.dateLabel)
-                                            .font(.system(size: 10, weight: .medium, design: .rounded))
-                                            .foregroundStyle(palette.chartAxisColor)
-                                            .fixedSize()
-                                    }
-                                }
-                            }
-                        }
-                        .chartYAxis {
-                            AxisMarks(position: .leading) { _ in
-                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                                    .foregroundStyle(palette.chartGridColor.opacity(0.55))
-                                AxisValueLabel()
-                                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                                    .foregroundStyle(palette.chartAxisColor)
-                            }
-                        }
-                        .frame(height: 194)
 
                         if let sel = selectedBucket {
                             chartTooltip(
@@ -474,7 +326,7 @@ private func chartExerciseMenu(
             Capsule(style: .continuous)
                 .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
         )
-        .frame(minHeight: 44)
+        .frame(minHeight: 40)
         .contentShape(Rectangle())
     }
 }

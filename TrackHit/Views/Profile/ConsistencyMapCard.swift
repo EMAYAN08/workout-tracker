@@ -148,14 +148,14 @@ struct ConsistencyMapCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 14) {
                         HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            AnimatedStatNumber(text: "\(s.score)%", font: TrackHitTypography.kpi(size: 24), color: palette.textColor)
+                            AnimatedStatNumber(text: "\(s.score)%", font: TrackHitTypography.kpi(size: 26), color: palette.textColor, monospaced: false)
                             Text("SCORE")
                                 .font(.system(size: 9, weight: .bold, design: .rounded))
                                 .kerning(0.7)
                                 .foregroundStyle(palette.textSubtleColor)
                         }
                         HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            AnimatedStatNumber(text: "\(s.activeDays)", font: TrackHitTypography.kpi(size: 24), color: palette.textColor)
+                            AnimatedStatNumber(text: "\(s.activeDays)", font: TrackHitTypography.kpi(size: 26), color: palette.textColor, monospaced: false)
                             Text("DAYS")
                                 .font(.system(size: 9, weight: .bold, design: .rounded))
                                 .kerning(0.7)

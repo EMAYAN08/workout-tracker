@@ -1,31 +1,45 @@
 import SwiftUI
 import TrackHitCore
 
-// MARK: - Typography
+// MARK: - Editorial Typography (VioletSans Display + Crisp Tabular Utility)
 
 enum TrackHitTypography {
     static func brand(size: CGFloat) -> Font {
-        .custom(ThemeTokens.fontName, size: size)
+        .custom(ThemeTokens.fontName, size: size, relativeTo: .title)
+    }
+
+    static func display(size: CGFloat = 32) -> Font {
+        .custom(ThemeTokens.fontName, size: size, relativeTo: .largeTitle)
     }
 
     static func screenTitle() -> Font {
-        .system(size: 32, weight: .bold, design: .default)
+        .custom(ThemeTokens.fontName, size: 30, relativeTo: .largeTitle)
     }
 
     static func sectionTitle() -> Font {
-        .system(size: 18, weight: .semibold, design: .default)
+        .custom(ThemeTokens.fontName, size: 21, relativeTo: .title3)
+    }
+
+    static func cardTitle(size: CGFloat = 19) -> Font {
+        .custom(ThemeTokens.fontName, size: size, relativeTo: .headline)
     }
 
     static func kpi(size: CGFloat = 28) -> Font {
-        .system(size: size, weight: .bold, design: .rounded)
+        .custom(ThemeTokens.fontName, size: size, relativeTo: .title2)
     }
 
+    static func dialValue(size: CGFloat = 44) -> Font {
+        .custom(ThemeTokens.fontName, size: size, relativeTo: .largeTitle)
+    }
+
+    /// Tabular SF Rounded for live 1Hz clocks & aligned multi-column numeric tables so ticking never jitters.
     static func timer(size: CGFloat = 20) -> Font {
         .system(size: size, weight: .semibold, design: .rounded)
     }
 
+    /// Crisp uppercase eyebrow micro-label paired against VioletSans headings for architectural contrast.
     static func label() -> Font {
-        .system(size: 11, weight: .semibold, design: .rounded)
+        .system(size: 11, weight: .semibold, design: .default)
     }
 }
 
@@ -159,7 +173,7 @@ struct TrackHitGlassGroup<Content: View>: View {
     }
 }
 
-// MARK: - Sharp Content Card (no glass-on-glass inside dense scroll content)
+// MARK: - Layered Depth Content Card (Specular Dark Rim + Dual-Layer Optical Shadows)
 
 struct TrackHitCardModifier: ViewModifier {
     let surface: Color
@@ -170,25 +184,67 @@ struct TrackHitCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
-            .background(shape.fill(surface))
+            .background(
+                ZStack {
+                    shape.fill(surface)
+                    if isDark {
+                        // Whisper-subtle vertical sheen so obsidian cards read as sculpted surfaces
+                        shape.fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.035), Color.clear],
+                                startPoint: .top,
+                                endPoint: .center
+                            )
+                        )
+                    }
+                }
+            )
             .overlay(
                 shape.strokeBorder(
                     LinearGradient(
                         colors: isDark
-                            ? [Color.white.opacity(0.14), border.opacity(0.55), Color.white.opacity(0.03)]
-                            : [Color.black.opacity(0.06), Color.black.opacity(0.05), Color.black.opacity(0.08)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                            ? [Color.white.opacity(0.18), border.opacity(0.45), Color.white.opacity(0.04)]
+                            : [Color.white.opacity(0.9), Color.black.opacity(0.05), Color.black.opacity(0.09)],
+                        startPoint: .top,
+                        endPoint: .bottom
                     ),
-                    lineWidth: isDark ? 0.75 : 0.5
+                    lineWidth: isDark ? 0.75 : 0.6
                 )
             )
+            // Tight contact shadow
             .shadow(
-                color: isDark ? Color.black.opacity(0.28) : Color.black.opacity(0.07),
-                radius: isDark ? 12 : 12,
+                color: isDark ? Color.black.opacity(0.36) : Color.black.opacity(0.04),
+                radius: 2,
                 x: 0,
-                y: isDark ? 6 : 5
+                y: 1
             )
+            // Soft ambient elevation shadow
+            .shadow(
+                color: isDark ? Color.black.opacity(0.44) : Color.black.opacity(0.075),
+                radius: isDark ? 16 : 18,
+                x: 0,
+                y: isDark ? 9 : 10
+            )
+    }
+}
+
+// MARK: - Progressive Scroll-Edge Fade
+
+struct ScrollEdgeFadeOverlay: View {
+    let edge: VerticalEdge
+    let color: Color
+    var height: CGFloat = 52
+
+    var body: some View {
+        LinearGradient(
+            colors: edge == .top
+                ? [color.opacity(0.92), color.opacity(0.45), Color.clear]
+                : [Color.clear, color.opacity(0.48), color.opacity(0.94)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: height)
+        .allowsHitTesting(false)
     }
 }
 
@@ -230,7 +286,7 @@ extension View {
     }
 }
 
-// MARK: - Ambient Backdrop
+// MARK: - Static Editorial Ambient Backdrop (Zero Battery Loop, Subtle Refraction Depth)
 
 struct AmbientBackdrop: View {
     let palette: ResolvedPalette
@@ -241,28 +297,29 @@ struct AmbientBackdrop: View {
             palette.backgroundColor
                 .ignoresSafeArea()
 
-            // Subtle top radial glow so Liquid Glass navigation bars refract real depth
-            RadialGradient(
-                colors: [
-                    palette.accentColor.opacity(isDark ? 0.14 : 0.08),
-                    palette.accentColor.opacity(isDark ? 0.04 : 0.02),
-                    Color.clear,
+            // Static 3x3 MeshGradient gives Liquid Glass bars subtle organic refraction
+            // with zero frame-loop battery impact during 90-minute gym sessions.
+            MeshGradient(
+                width: 3,
+                height: 3,
+                points: [
+                    SIMD2<Float>(0.0, 0.0), SIMD2<Float>(0.5, 0.0), SIMD2<Float>(1.0, 0.0),
+                    SIMD2<Float>(0.0, 0.5), SIMD2<Float>(0.5, 0.5), SIMD2<Float>(1.0, 0.5),
+                    SIMD2<Float>(0.0, 1.0), SIMD2<Float>(0.5, 1.0), SIMD2<Float>(1.0, 1.0),
                 ],
-                center: UnitPoint(x: 0.5, y: -0.05),
-                startRadius: 20,
-                endRadius: 420
-            )
-            .ignoresSafeArea()
+                colors: [
+                    palette.backgroundColor,
+                    palette.accentColor.opacity(isDark ? 0.14 : 0.055),
+                    palette.backgroundColor,
 
-            // Soft secondary lower-right bloom tinted by chart accent
-            RadialGradient(
-                colors: [
-                    palette.chartAccentColor.opacity(isDark ? 0.08 : 0.05),
-                    Color.clear,
-                ],
-                center: UnitPoint(x: 0.92, y: 0.88),
-                startRadius: 10,
-                endRadius: 340
+                    palette.backgroundColor,
+                    palette.backgroundColor,
+                    palette.chartAccentColor.opacity(isDark ? 0.06 : 0.03),
+
+                    palette.backgroundColor,
+                    palette.backgroundColor,
+                    palette.chartAccentColor.opacity(isDark ? 0.09 : 0.04),
+                ]
             )
             .ignoresSafeArea()
         }
@@ -344,50 +401,67 @@ struct AnimatedStatNumber: View {
     let text: String
     let font: Font
     let color: Color
+    var monospaced: Bool = true
 
     var body: some View {
-        Text(text)
-            .font(font)
-            .monospacedDigit()
-            .foregroundStyle(color)
-            .contentTransition(.numericText())
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+        Group {
+            if monospaced {
+                Text(text)
+                    .font(font)
+                    .monospacedDigit()
+            } else {
+                Text(text)
+                    .font(font)
+            }
+        }
+        .foregroundStyle(color)
+        .contentTransition(.numericText())
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
     }
 }
 
 struct SectionInfoHeader: View {
     let title: String
-    let infoText: String
+    let infoText: String?
     let palette: ResolvedPalette
     @State private var showInfo = false
+
+    init(title: String, infoText: String? = nil, palette: ResolvedPalette) {
+        self.title = title
+        self.infoText = infoText
+        self.palette = palette
+    }
 
     var body: some View {
         HStack(spacing: 2) {
             Text(title)
                 .font(TrackHitTypography.sectionTitle())
+                .kerning(-0.3)
                 .foregroundStyle(palette.textColor)
-            Button {
-                HapticEngine.selection()
-                showInfo.toggle()
-            } label: {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(palette.textSubtleColor)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.vertical, -10)
-            .padding(.leading, -6)
-            .accessibilityLabel("About \(title)")
-            .popover(isPresented: $showInfo) {
-                Text(infoText)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textColor)
-                    .padding(14)
-                    .frame(maxWidth: 260, alignment: .leading)
-                    .presentationCompactAdaptation(.popover)
+            if let infoText = infoText {
+                Button {
+                    HapticEngine.selection()
+                    showInfo.toggle()
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(palette.textSubtleColor)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -10)
+                .padding(.leading, -6)
+                .accessibilityLabel("About \(title)")
+                .popover(isPresented: $showInfo) {
+                    Text(infoText)
+                        .font(.subheadline)
+                        .foregroundStyle(palette.textColor)
+                        .padding(14)
+                        .frame(maxWidth: 260, alignment: .leading)
+                        .presentationCompactAdaptation(.popover)
+                }
             }
             Spacer(minLength: 0)
         }

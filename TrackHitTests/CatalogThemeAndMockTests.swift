@@ -91,7 +91,7 @@ final class CatalogThemeAndMockTests: XCTestCase {
         XCTAssertEqual(customWhite.chartFg, "#F4F4F2")
 
         let light = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive")
-        XCTAssertEqual(light.background, "#F2F1EE")
+        XCTAssertEqual(light.background, "#F4F2EC")
         XCTAssertEqual(light.surface, "#FFFFFF")
         XCTAssertEqual(light.chartRings.count, 5)
 

@@ -84,18 +84,18 @@ public struct RoutineColorResolver: Sendable {
 
 public enum RoutineColors {
     public static let palette: [String] = [
-        "#E5484D", // red
-        "#3E63DD", // blue
-        "#2F9E44", // green
-        "#8E4EC6", // purple
-        "#E8590C", // orange
-        "#0C8599", // teal
-        "#D6409F", // pink
-        "#A0522D", // sienna
-        "#5C940D", // olive green
-        "#B08800", // gold
-        "#1864AB", // navy
-        "#C2255C", // raspberry
+        "#B85C5C", // muted crimson
+        "#4E77A6", // editorial steel blue
+        "#5A8F6B", // sage pine
+        "#7D66A3", // dusty violet
+        "#C47B46", // burnt amber
+        "#3F868C", // slate teal
+        "#A65E82", // muted plum rose
+        "#94684B", // warm sienna
+        "#768F4A", // athletic olive
+        "#B29444", // antique gold
+        "#44628A", // deep navy slate
+        "#9C4E68", // muted berry
     ]
 
     public static let customKey = "custom"

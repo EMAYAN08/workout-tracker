@@ -8,25 +8,51 @@ struct ActiveWorkoutView: View {
     @State private var expandedIds = Set<String>()
     @State private var showSearch = false
     @State private var showCancelConfirm = false
-    @State private var showNumpad = false
-    @State private var numpadExerciseIndex = 0
-    @State private var numpadSetIndex = 0
-    @State private var numpadField: NumpadField = .weight
+    @State private var showDial = false
+    @State private var dialExerciseIndex = 0
+    @State private var dialSetIndex = 0
+    @State private var dialField: DialField = .weight
     @State private var hasInitializedExpanded = false
 
     private var activeWorkout: ActiveWorkoutState? {
         workoutStore.activeWorkout
     }
 
-    private var numpadSetsBinding: Binding<[ActiveSet]> {
+    private var dialSetsBinding: Binding<[ActiveSet]> {
         Binding(
             get: {
                 guard let exs = workoutStore.activeWorkout?.exercises,
-                      numpadExerciseIndex >= 0, numpadExerciseIndex < exs.count else { return [] }
-                return exs[numpadExerciseIndex].sets
+                      dialExerciseIndex >= 0, dialExerciseIndex < exs.count else { return [] }
+                return exs[dialExerciseIndex].sets
             },
             set: { _ in }
         )
+    }
+
+    private func sessionMetrics(for workout: ActiveWorkoutState) -> (completedSets: Int, totalSets: Int, volume: Double) {
+        var done = 0
+        var total = 0
+        var volume = 0.0
+        for ex in workout.exercises {
+            for s in ex.sets {
+                total += 1
+                if s.isCompleted {
+                    done += 1
+                    if s.type != SetType.warmup.rawValue {
+                        volume += s.weightValue * s.repsValue
+                    }
+                }
+            }
+        }
+        return (done, total, volume)
+    }
+
+    private func formatCompactVolume(_ value: Double) -> String {
+        if value >= 100_000 {
+            return String(format: "%.1fK", value / 1000.0)
+        }
+        let rounded = Int(value.rounded())
+        return NumberFormatter.localizedString(from: NSNumber(value: rounded), number: .decimal)
     }
 
     var body: some View {
@@ -40,8 +66,6 @@ struct ActiveWorkoutView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 14) {
-                            telemetryHUD(palette: palette, isDark: isDark)
-
                             if workout.exercises.isEmpty {
                                 restDayCard(palette: palette, isDark: isDark)
                             } else {
@@ -86,47 +110,88 @@ struct ActiveWorkoutView: View {
                             .padding(.top, 2)
                         }
                         .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                        .padding(.bottom, 120)
+                        .padding(.top, 10)
+                        .padding(.bottom, showDial ? 360 : 120)
                     }
                     .safeAreaInset(edge: .top, spacing: 0) {
-                        topGlassBar(workout: workout, palette: palette, isDark: isDark)
+                        VStack(spacing: 8) {
+                            topGlassBar(workout: workout, palette: palette, isDark: isDark)
+                            stickyTelemetryHUD(workout: workout, palette: palette, isDark: isDark)
+                                .padding(.horizontal, 16)
+                        }
+                        .padding(.bottom, 10)
+                        .background(
+                            LinearGradient(
+                                colors: [
+                                    palette.backgroundColor.opacity(0.95),
+                                    palette.backgroundColor.opacity(0.82),
+                                    palette.backgroundColor.opacity(0.0),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .ignoresSafeArea(edges: .top)
+                        )
+                    }
+                    .overlay(alignment: .bottom) {
+                        if !showDial {
+                            ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 42)
+                                .ignoresSafeArea(edges: .bottom)
+                        }
                     }
                 }
             }
 
-            if showNumpad,
+            if showDial,
                let exs = activeWorkout?.exercises,
-               numpadExerciseIndex < exs.count {
-                CustomNumpadOverlay(
-                    isPresented: $showNumpad,
-                    sets: numpadSetsBinding,
-                    activeSetIndex: $numpadSetIndex,
-                    activeField: $numpadField,
-                    exerciseName: exs[numpadExerciseIndex].name,
+               dialExerciseIndex < exs.count {
+                let currentEx = exs[dialExerciseIndex]
+                let prevSets = Calculations.getPreviousSets(
+                    exerciseId: currentEx.id,
+                    history: workoutStore.shownHistory,
+                    currentUnit: workoutStore.unit
+                )
+                let matchedPrev: WorkoutSet? = dialSetIndex < prevSets.count ? prevSets[dialSetIndex] : prevSets.last
+
+                TactilePlateDialSheet(
+                    isPresented: $showDial,
+                    sets: dialSetsBinding,
+                    activeSetIndex: $dialSetIndex,
+                    activeField: $dialField,
+                    exerciseName: currentEx.name,
                     unit: workoutStore.unit,
                     palette: palette,
                     isDark: isDark,
+                    isSoundEnabled: workoutStore.plateSoundEnabled,
+                    previousWeight: matchedPrev?.weight,
+                    previousReps: matchedPrev?.reps,
+                    showLogSetCTA: true,
+                    onToggleSound: {
+                        workoutStore.setPlateSoundEnabled(!workoutStore.plateSoundEnabled)
+                    },
                     onMutate: { setIdx, field, value in
                         workoutStore.updateSet(
-                            exerciseIndex: numpadExerciseIndex,
+                            exerciseIndex: dialExerciseIndex,
                             setIndex: setIdx,
                             field: field == .weight ? .weight : .reps,
                             value: value
                         )
                     },
+                    onLogSet: { setIdx in
+                        workoutStore.completeSet(exerciseIndex: dialExerciseIndex, setIndex: setIdx)
+                    },
                     onAddSet: {
-                        workoutStore.addSetToExercise(at: numpadExerciseIndex)
+                        workoutStore.addSetToExercise(at: dialExerciseIndex)
                     },
                     onRemoveSet: { setIdx in
-                        workoutStore.removeSet(exerciseIndex: numpadExerciseIndex, setIndex: setIdx)
-                        if let count = workoutStore.activeWorkout?.exercises[numpadExerciseIndex].sets.count,
-                           numpadSetIndex >= count {
-                            numpadSetIndex = max(0, count - 1)
+                        workoutStore.removeSet(exerciseIndex: dialExerciseIndex, setIndex: setIdx)
+                        if let count = workoutStore.activeWorkout?.exercises[dialExerciseIndex].sets.count,
+                           dialSetIndex >= count {
+                            dialSetIndex = max(0, count - 1)
                         }
                     }
                 )
-                .transition(.opacity)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(40)
             }
 
@@ -179,9 +244,9 @@ struct ActiveWorkoutView: View {
                     showCancelConfirm = true
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(palette.dangerColor)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 40, height: 40)
                         .contentShape(Circle())
                 }
                 .trackHitGlass(in: Circle(), interactive: true)
@@ -191,10 +256,11 @@ struct ActiveWorkoutView: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(workout.routineName ?? "Workout")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(TrackHitTypography.cardTitle(size: 18))
+                        .kerning(-0.2)
                         .foregroundStyle(palette.textColor)
                         .lineLimit(1)
-                    Text(workoutStore.isRestSession ? "Active Recovery" : "\(workout.exercises.count) exercises")
+                    Text(workoutStore.isRestSession ? "Active Recovery" : "\(workout.exercises.count) \(workout.exercises.count == 1 ? "exercise" : "exercises")")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                 }
@@ -206,9 +272,9 @@ struct ActiveWorkoutView: View {
                     workoutStore.workoutDocked = true
                 } label: {
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(palette.textColor)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 40, height: 40)
                         .contentShape(Circle())
                 }
                 .trackHitGlass(in: Circle(), interactive: true)
@@ -225,114 +291,271 @@ struct ActiveWorkoutView: View {
                         .frame(minHeight: 32)
                 }
                 .trackHitGlassButton(prominent: true, tint: palette.accentColor)
-                .frame(minHeight: 44)
+                .frame(minHeight: 40)
                 .accessibilityIdentifier("activeWorkout.finish")
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.top, 6)
         }
     }
 
-    // MARK: - Telemetry HUD
+    // MARK: - Morphing Sticky Frosted Telemetry HUD
 
-    private func telemetryHUD(palette: ResolvedPalette, isDark: Bool) -> some View {
+    private func stickyTelemetryHUD(workout: ActiveWorkoutState, palette: ResolvedPalette, isDark: Bool) -> some View {
         let inSet = workoutStore.playingSet != nil
         let resting = workoutStore.isResting
         let restOver = resting && workoutStore.restRemaining == 0
+        let metrics = sessionMetrics(for: workout)
+        let progressRatio: Double = metrics.totalSets > 0
+            ? Double(metrics.completedSets) / Double(metrics.totalSets)
+            : 0
 
         let phaseColor: Color = inSet
             ? Color(hex: "#FF453A")
             : (restOver ? Color(hex: "#32D74B") : (resting ? Color(hex: "#389EFF") : palette.accentColor))
 
-        return TrackHitGlassGroup(spacing: 10) {
-            HStack(spacing: 12) {
-                // Workout Elapsed Clock
-                HStack(spacing: 7) {
-                    Image(systemName: "clock.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(palette.textMutedColor)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("SESSION")
+        let nextIncomplete = LiveActivityLogic.findNextIncompleteSet(in: workout)
+
+        return VStack(spacing: 0) {
+            if inSet, let playing = workoutStore.playingSet {
+                // LIVE IN-SET MODE
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(phaseColor)
+                        .frame(width: 8, height: 8)
+                        .shadow(color: phaseColor.opacity(0.75), radius: 5)
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("IN SET · S\(playing.setIndex + 1)")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .kerning(0.7)
-                            .foregroundStyle(palette.textSubtleColor)
+                            .kerning(0.8)
+                            .foregroundStyle(phaseColor)
                         AnimatedStatNumber(
-                            text: Calculations.formatDuration(workoutStore.workoutDuration),
+                            text: Calculations.formatDuration(workoutStore.setTimer),
+                            font: TrackHitTypography.timer(size: 19),
+                            color: palette.textColor
+                        )
+                    }
+
+                    Spacer(minLength: 6)
+
+                    Button {
+                        workoutStore.cancelSet()
+                    } label: {
+                        Text("Stop")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(palette.textMutedColor)
+                            .padding(.horizontal, 12)
+                            .frame(height: 32)
+                            .background(Capsule().fill(palette.surface2Color.opacity(0.9)))
+                            .frame(minHeight: 40)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("workout.hud.cancelSet")
+
+                    Button {
+                        workoutStore.completeSet(exerciseIndex: playing.exerciseIndex, setIndex: playing.setIndex)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 11, weight: .bold))
+                            Text("Complete")
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                        }
+                        .foregroundStyle(Color.black)
+                        .padding(.horizontal, 13)
+                        .frame(height: 32)
+                        .background(Capsule().fill(Color(hex: "#32D74B")))
+                        .frame(minHeight: 40)
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("workout.hud.completeSet")
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+            } else if resting {
+                // LIVE REST MODE with -15s / +15s / Skip
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .stroke(phaseColor.opacity(0.24), lineWidth: 3)
+                        Circle()
+                            .trim(from: 0, to: restOver ? 1 : max(0.04, 1.0 - workoutStore.restProgress))
+                            .stroke(phaseColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(.linear(duration: 0.4), value: workoutStore.restProgress)
+                    }
+                    .frame(width: 26, height: 26)
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(restOver ? "GO" : "REST")
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .kerning(0.8)
+                            .foregroundStyle(phaseColor)
+                        AnimatedStatNumber(
+                            text: restOver ? "0:00" : LiveActivityLogic.formatRestClock(workoutStore.restRemaining),
                             font: TrackHitTypography.timer(size: 18),
                             color: palette.textColor
                         )
                     }
-                }
 
-                Spacer(minLength: 8)
+                    Spacer(minLength: 4)
 
-                // Phase-reactive Right Pill
-                if inSet {
-                    HStack(spacing: 8) {
-                        Circle()
-                            .fill(phaseColor)
-                            .frame(width: 8, height: 8)
-                        VStack(alignment: .trailing, spacing: 0) {
-                            Text("IN SET")
-                                .font(.system(size: 9, weight: .bold, design: .rounded))
-                                .kerning(0.7)
-                                .foregroundStyle(phaseColor)
-                            AnimatedStatNumber(
-                                text: Calculations.formatDuration(workoutStore.setTimer),
-                                font: TrackHitTypography.timer(size: 18),
-                                color: phaseColor
-                            )
+                    HStack(spacing: 6) {
+                        Button {
+                            workoutStore.adjustRestTimer(deltaSeconds: -15)
+                        } label: {
+                            Text("-15s")
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(palette.textColor)
+                                .padding(.horizontal, 10)
+                                .frame(height: 32)
+                                .background(Capsule().fill(Color.white.opacity(isDark ? 0.12 : 0.72)))
+                                .frame(minHeight: 40)
+                                .contentShape(Capsule())
                         }
-                    }
-                } else if resting {
-                    HStack(spacing: 10) {
-                        ZStack {
-                            Circle()
-                                .stroke(phaseColor.opacity(0.22), lineWidth: 3)
-                            Circle()
-                                .trim(from: 0, to: restOver ? 1 : max(0.05, 1.0 - workoutStore.restProgress))
-                                .stroke(phaseColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                                .rotationEffect(.degrees(-90))
-                        }
-                        .frame(width: 26, height: 26)
+                        .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityIdentifier("workout.rest.minus15")
+                        .accessibilityLabel("Subtract 15 seconds from rest")
 
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(restOver ? "GO" : "REST")
-                                .font(.system(size: 9, weight: .bold, design: .rounded))
-                                .kerning(0.7)
-                                .foregroundStyle(phaseColor)
-                            AnimatedStatNumber(
-                                text: restOver ? "0:00" : LiveActivityLogic.formatRestClock(workoutStore.restRemaining),
-                                font: TrackHitTypography.timer(size: 18),
-                                color: phaseColor
-                            )
+                        Button {
+                            workoutStore.adjustRestTimer(deltaSeconds: 15)
+                        } label: {
+                            Text("+15s")
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(palette.textColor)
+                                .padding(.horizontal, 10)
+                                .frame(height: 32)
+                                .background(Capsule().fill(Color.white.opacity(isDark ? 0.12 : 0.72)))
+                                .frame(minHeight: 40)
+                                .contentShape(Capsule())
                         }
+                        .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityIdentifier("workout.rest.plus15")
+                        .accessibilityLabel("Add 15 seconds to rest")
 
                         Button {
                             workoutStore.stopRestTimer()
                         } label: {
                             Text("Skip")
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
-                                .foregroundStyle(palette.textColor)
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 34)
-                                .background(Capsule().fill(Color.white.opacity(isDark ? 0.16 : 0.7)))
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .foregroundStyle(palette.accentFgColor)
+                                .padding(.horizontal, 11)
+                                .frame(height: 32)
+                                .background(Capsule().fill(phaseColor))
+                                .frame(minHeight: 40)
+                                .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("activeWorkout.skipRest")
+                        .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityIdentifier("workout.rest.skip")
+                        .accessibilityLabel("Skip rest timer")
                     }
-                } else {
-                    Text(workoutStore.isRestSession ? "RECOVERY" : "READY")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .kerning(0.8)
-                        .foregroundStyle(workoutStore.isRestSession ? palette.accentColor : palette.textSubtleColor)
                 }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+            } else {
+                // ACTIVE SESSION TELEMETRY + START SET PILL
+                HStack(spacing: 12) {
+                    hudMetric(
+                        label: "TIME",
+                        value: Calculations.formatDuration(workoutStore.workoutDuration),
+                        palette: palette
+                    )
+
+                    if !workoutStore.isRestSession {
+                        Rectangle()
+                            .fill(palette.borderColor.opacity(0.6))
+                            .frame(width: 0.75, height: 24)
+
+                        hudMetric(
+                            label: "VOL (\(workoutStore.unit.rawValue.uppercased()))",
+                            value: formatCompactVolume(metrics.volume),
+                            palette: palette
+                        )
+
+                        Rectangle()
+                            .fill(palette.borderColor.opacity(0.6))
+                            .frame(width: 0.75, height: 24)
+
+                        hudMetric(
+                            label: "SETS",
+                            value: "\(metrics.completedSets)/\(metrics.totalSets)",
+                            palette: palette
+                        )
+                    }
+
+                    Spacer(minLength: 4)
+
+                    if let next = nextIncomplete {
+                        Button {
+                            workoutStore.startSet(exerciseIndex: next.exerciseIndex, setIndex: next.setIndex)
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 10, weight: .bold))
+                                Text("Start")
+                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                            }
+                            .foregroundStyle(palette.accentFgColor)
+                            .padding(.horizontal, 12)
+                            .frame(height: 32)
+                            .background(Capsule().fill(palette.accentColor))
+                            .frame(minHeight: 40)
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityIdentifier("workout.hud.startSet")
+                        .accessibilityLabel("Start \(next.setLabel)")
+                    } else if workoutStore.isRestSession {
+                        Text("RECOVERY")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .kerning(0.9)
+                            .foregroundStyle(palette.accentColor)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .trackHitGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: (inSet || resting) ? phaseColor.opacity(0.28) : nil)
+
+            // Sleek hairline progress bar along HUD bottom edge
+            if !workoutStore.isRestSession {
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Rectangle()
+                            .fill(palette.borderColor.opacity(0.35))
+                        Rectangle()
+                            .fill(resting ? phaseColor : palette.accentColor)
+                            .frame(width: geo.size.width * (resting ? max(0.03, 1.0 - workoutStore.restProgress) : progressRatio))
+                            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: metrics.completedSets)
+                    }
+                }
+                .frame(height: 2.5)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .trackHitGlass(
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous),
+            tint: (inSet || resting) ? phaseColor.opacity(0.24) : nil
+        )
+        .shadow(color: Color.black.opacity(isDark ? 0.36 : 0.08), radius: 14, x: 0, y: 6)
+    }
+
+    private func hudMetric(label: String, value: String, palette: ResolvedPalette) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label)
+                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                .kerning(0.6)
+                .foregroundStyle(palette.textSubtleColor)
+                .lineLimit(1)
+            AnimatedStatNumber(
+                text: value,
+                font: TrackHitTypography.timer(size: 15),
+                color: palette.textColor
+            )
         }
     }
 
@@ -344,7 +567,7 @@ struct ActiveWorkoutView: View {
                 .font(.system(size: 36))
                 .foregroundStyle(palette.accentColor)
             Text("Rest Day Session")
-                .font(.system(size: 20, weight: .bold))
+                .font(TrackHitTypography.cardTitle(size: 22))
                 .foregroundStyle(palette.textColor)
             Text("Tap \"Log Rest\" to record active recovery on your consistency map, or add exercises below to start lifting.")
                 .font(.subheadline)
@@ -374,13 +597,19 @@ struct ActiveWorkoutView: View {
             history: workoutStore.shownHistory,
             currentUnit: workoutStore.unit
         )
+        let prevSets = Calculations.getPreviousSets(
+            exerciseId: exercise.id,
+            history: workoutStore.shownHistory,
+            currentUnit: workoutStore.unit
+        )
 
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 11) {
             // Header
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(exercise.name)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(TrackHitTypography.cardTitle(size: 18))
+                        .kerning(-0.2)
                         .foregroundStyle(palette.textColor)
                         .lineLimit(2)
 
@@ -390,7 +619,7 @@ struct ActiveWorkoutView: View {
                         Text("\(doneCount)/\(exercise.sets.count) sets")
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(palette.textMutedColor)
+                            .foregroundStyle(doneCount == exercise.sets.count && doneCount > 0 ? Color(hex: "#32D74B") : palette.textMutedColor)
                     }
                 }
 
@@ -423,15 +652,15 @@ struct ActiveWorkoutView: View {
                         Label("Remove Exercise", systemImage: "trash")
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 19))
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(palette.textMutedColor)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 40, height: 40)
                         .contentShape(Rectangle())
                 }
 
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(palette.textSubtleColor)
             }
             .contentShape(Rectangle())
@@ -444,21 +673,35 @@ struct ActiveWorkoutView: View {
             }
 
             if isExpanded {
-                // Previous Performance Strip
+                // Compact Single-Line Previous Performance Ribbon (saves ~50pt per card)
                 if let prev = prev {
-                    HStack(spacing: 10) {
-                        prevBadge("PR", value: "\(Calculations.formatWeight(prev.allTimePR, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)", palette: palette)
-                        prevBadge("LAST", value: "\(Calculations.formatWeight(prev.lastSessionHeaviest, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)", palette: palette)
-                        prevBadge("EST 1RM", value: "\(Calculations.formatWeight(prev.allTime1RM, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)", palette: palette)
+                    HStack(spacing: 12) {
+                        compactPrevToken("PR", "\(Calculations.formatWeight(prev.allTimePR, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)", accent: true, palette: palette)
+                        Text("·")
+                            .foregroundStyle(palette.borderStrongColor)
+                        compactPrevToken("LAST", "\(Calculations.formatWeight(prev.lastSessionHeaviest, unit: workoutStore.unit))", accent: false, palette: palette)
+                        Text("·")
+                            .foregroundStyle(palette.borderStrongColor)
+                        compactPrevToken("1RM", "\(Calculations.formatWeight(prev.allTime1RM, unit: workoutStore.unit))", accent: false, palette: palette)
+                        Spacer(minLength: 0)
                     }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(palette.surface2Color.opacity(isDark ? 0.72 : 0.85))
+                    )
                 }
 
-                // Table Column Headers
-                HStack(spacing: 8) {
-                    Text("SET").frame(width: 38, alignment: .leading)
+                // Clean Gold-Standard Set Table Headers: SET | PREV | LBS | REPS | ✓
+                HStack(spacing: 6) {
+                    Text("SET").frame(width: 34, alignment: .center)
+                    Text("PREV").frame(width: 64, alignment: .center)
                     Text(workoutStore.unit.rawValue.uppercased()).frame(maxWidth: .infinity)
                     Text("REPS").frame(maxWidth: .infinity)
-                    Text("LOG").frame(width: 92, alignment: .trailing)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .frame(width: 44, alignment: .center)
                 }
                 .font(.system(size: 10, weight: .bold, design: .rounded))
                 .kerning(0.6)
@@ -467,91 +710,102 @@ struct ActiveWorkoutView: View {
 
                 // Set Rows
                 ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { si, set in
-                    setRow(exerciseIndex: ei, setIndex: si, set: set, totalSets: exercise.sets.count, palette: palette, isDark: isDark)
+                    let prevSet = si < prevSets.count ? prevSets[si] : nil
+                    setRow(
+                        exerciseId: exercise.id,
+                        exerciseIndex: ei,
+                        setIndex: si,
+                        set: set,
+                        previousSet: prevSet,
+                        totalSets: exercise.sets.count,
+                        proxy: proxy,
+                        palette: palette,
+                        isDark: isDark
+                    )
+                    .id("set.\(exercise.id).\(si)")
                 }
 
-                // Exercise Footer Actions
-                HStack(spacing: 10) {
-                    Button {
-                        HapticEngine.light()
-                        workoutStore.addSetToExercise(at: ei)
-                    } label: {
-                        Label("New Set", systemImage: "plus")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(palette.accentColor)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 44)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accentSoftFillColor))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("activeWorkout.addSet.\(ei)")
-
-                    if ei + 1 < totalExercises, let nextEx = activeWorkout?.exercises[ei + 1] {
-                        Button {
-                            HapticEngine.selection()
-                            withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
-                                expandedIds.remove(exercise.id)
-                                expandedIds.insert(nextEx.id)
-                                proxy.scrollTo("ex.\(nextEx.id)", anchor: .top)
-                            }
-                        } label: {
-                            Label("Next Exercise", systemImage: "arrow.down.circle")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(palette.textColor)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 44)
-                                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("activeWorkout.nextExercise.\(ei)")
-                    }
+                // Single Clean Add Set Action
+                Button {
+                    HapticEngine.light()
+                    workoutStore.addSetToExercise(at: ei)
+                } label: {
+                    Label("Add Set", systemImage: "plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(palette.accentColor)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accentSoftFillColor))
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(PressScaleButtonStyle(scale: 0.98))
+                .accessibilityIdentifier("activeWorkout.addSet.\(ei)")
                 .padding(.top, 2)
             }
         }
         .padding(16)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 22)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("workout.exercise.\(ei)")
     }
 
-    private func prevBadge(_ label: String, value: String, palette: ResolvedPalette) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func compactPrevToken(_ label: String, _ value: String, accent: Bool, palette: ResolvedPalette) -> some View {
+        HStack(spacing: 4) {
             Text(label)
                 .font(.system(size: 9, weight: .bold, design: .rounded))
-                .kerning(0.6)
+                .kerning(0.5)
                 .foregroundStyle(palette.textSubtleColor)
             Text(value)
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(.system(size: 11.5, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(palette.textColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .foregroundStyle(accent ? palette.accentColor : palette.textColor)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.surface2Color))
     }
 
     private func setRow(
+        exerciseId: String,
         exerciseIndex ei: Int,
         setIndex si: Int,
         set: ActiveSet,
+        previousSet: WorkoutSet?,
         totalSets: Int,
+        proxy: ScrollViewProxy,
         palette: ResolvedPalette,
         isDark: Bool
     ) -> some View {
         let isPlaying = workoutStore.playingSet?.exerciseIndex == ei && workoutStore.playingSet?.setIndex == si
-        let isWeightFocused = showNumpad && numpadExerciseIndex == ei && numpadSetIndex == si && numpadField == .weight
-        let isRepsFocused = showNumpad && numpadExerciseIndex == ei && numpadSetIndex == si && numpadField == .reps
+        let isWeightFocused = showDial && dialExerciseIndex == ei && dialSetIndex == si && dialField == .weight
+        let isRepsFocused = showDial && dialExerciseIndex == ei && dialSetIndex == si && dialField == .reps
 
-        return HStack(spacing: 8) {
-            // Set number + type toggle menu
+        let badge = setTypeBadge(set: set, index: si, palette: palette)
+        let prevText: String = {
+            guard let ps = previousSet, (ps.weight > 0 || ps.reps > 0) else { return "—" }
+            let wStr = Calculations.formatWeight(ps.weight, unit: workoutStore.unit)
+            let rStr = ps.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(ps.reps))" : "\(ps.reps)"
+            return "\(wStr)×\(rStr)"
+        }()
+
+        return HStack(spacing: 6) {
+            // Tappable Set Type Badge (1 / W / D / F)
             Menu {
                 ForEach(SetType.allCases, id: \.self) { t in
-                    Button(t.rawValue) {
+                    Button {
+                        HapticEngine.selection()
                         workoutStore.updateSet(exerciseIndex: ei, setIndex: si, field: .type, value: t.rawValue)
+                    } label: {
+                        if set.type == t.rawValue {
+                            Label(t.rawValue, systemImage: "checkmark")
+                        } else {
+                            Text(t.rawValue)
+                        }
+                    }
+                }
+                if !set.isCompleted {
+                    Divider()
+                    Button {
+                        workoutStore.startSet(exerciseIndex: ei, setIndex: si)
+                    } label: {
+                        Label("Start Set Timer", systemImage: "play.fill")
                     }
                 }
                 if totalSets > 1 {
@@ -563,175 +817,164 @@ struct ActiveWorkoutView: View {
                     }
                 }
             } label: {
-                VStack(spacing: 1) {
-                    Text(set.type == SetType.warmup.rawValue ? "W" : "\(si + 1)")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(set.isCompleted ? palette.accentColor : palette.textMutedColor)
-                    if set.type != SetType.working.rawValue && set.type != SetType.warmup.rawValue {
-                        Text(String(set.type.prefix(1)))
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(palette.textSubtleColor)
-                    }
-                }
-                .frame(width: 38, height: 44)
-                .contentShape(Rectangle())
+                Text(badge.label)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(badge.foreground)
+                    .frame(width: 30, height: 30)
+                    .background(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(badge.background)
+                    )
+                    .frame(width: 34, height: 42)
+                    .contentShape(Rectangle())
             }
+
+            // Inline PREV Column
+            Text(prevText)
+                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(palette.textSubtleColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(width: 64, alignment: .center)
 
             // Weight Cell
             Button {
-                openNumpad(ei: ei, si: si, field: .weight)
+                openDial(exerciseId: exerciseId, ei: ei, si: si, field: .weight, proxy: proxy)
             } label: {
                 Text(set.weightText.isEmpty ? "0" : set.weightText)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(set.weightText.isEmpty ? palette.textSubtleColor : palette.textColor)
+                    .contentTransition(.numericText())
                     .frame(maxWidth: .infinity)
-                    .frame(minHeight: 44)
+                    .frame(height: 40)
                     .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(palette.surface2Color)
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(isWeightFocused ? palette.accentColor.opacity(isDark ? 0.18 : 0.12) : palette.surface2Color)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(isWeightFocused ? palette.accentColor : Color.clear, lineWidth: 1.5)
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(
+                                isWeightFocused ? palette.accentColor : palette.borderColor.opacity(isDark ? 0.35 : 0.45),
+                                lineWidth: isWeightFocused ? 1.6 : 0.5
+                            )
                     )
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("activeWorkout.weight.\(ei).\(si)")
+            .accessibilityIdentifier("workout.set.weight.\(ei).\(si)")
 
             // Reps Cell
             Button {
-                openNumpad(ei: ei, si: si, field: .reps)
+                openDial(exerciseId: exerciseId, ei: ei, si: si, field: .reps, proxy: proxy)
             } label: {
                 Text(set.repsText.isEmpty ? "0" : set.repsText)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(set.repsText.isEmpty ? palette.textSubtleColor : palette.textColor)
+                    .contentTransition(.numericText())
                     .frame(maxWidth: .infinity)
-                    .frame(minHeight: 44)
+                    .frame(height: 40)
                     .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(palette.surface2Color)
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(isRepsFocused ? palette.accentColor.opacity(isDark ? 0.18 : 0.12) : palette.surface2Color)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(isRepsFocused ? palette.accentColor : Color.clear, lineWidth: 1.5)
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(
+                                isRepsFocused ? palette.accentColor : palette.borderColor.opacity(isDark ? 0.35 : 0.45),
+                                lineWidth: isRepsFocused ? 1.6 : 0.5
+                            )
                     )
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("activeWorkout.reps.\(ei).\(si)")
+            .accessibilityIdentifier("workout.set.reps.\(ei).\(si)")
 
-            // Action Controls (Play -> Cancel/Complete, or Completed Undo)
-            HStack(spacing: 4) {
+            // Fixed Complete Toggle: Unlogged = subtle neutral outlined pill; Logged = solid emerald/accent fill with bounce!
+            Button {
                 if set.isCompleted {
-                    Button {
-                        workoutStore.uncompleteSet(exerciseIndex: ei, setIndex: si)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "arrow.uturn.backward")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(palette.textMutedColor)
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 22))
-                                .foregroundStyle(palette.accentColor)
-                        }
-                        .frame(width: 92, height: 44, alignment: .trailing)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("activeWorkout.complete.\(ei).\(si)")
-                    .accessibilityLabel("Undo completed set \(si + 1)")
-                } else if isPlaying {
-                    Button {
-                        workoutStore.cancelSet()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(palette.textColor)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(palette.surface3Color))
-                            .frame(width: 44, height: 44)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Cancel set \(si + 1)")
-
-                    Button {
-                        workoutStore.completeSet(exerciseIndex: ei, setIndex: si)
-                    } label: {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(set.hasReps ? Color.black : palette.textSubtleColor)
-                            .frame(width: 44, height: 38)
-                            .background(
-                                Capsule().fill(set.hasReps ? Color(hex: "#32D74B") : palette.surface3Color)
-                            )
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!set.hasReps)
-                    .accessibilityIdentifier("activeWorkout.complete.\(ei).\(si)")
-                    .accessibilityLabel("Complete set \(si + 1)")
+                    workoutStore.uncompleteSet(exerciseIndex: ei, setIndex: si)
                 } else {
-                    Button {
-                        workoutStore.startSet(exerciseIndex: ei, setIndex: si)
-                    } label: {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(palette.textColor)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(palette.surface2Color))
-                            .frame(width: 44, height: 44)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("activeWorkout.play.\(ei).\(si)")
-                    .accessibilityLabel("Start set \(si + 1)")
-
-                    Button {
-                        workoutStore.completeSet(exerciseIndex: ei, setIndex: si)
-                    } label: {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(set.hasReps ? palette.accentFgColor : palette.textSubtleColor)
-                            .frame(width: 44, height: 38)
-                            .background(
-                                Capsule().fill(set.hasReps ? palette.accentColor : palette.surface2Color)
-                            )
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!set.hasReps)
-                    .accessibilityIdentifier("activeWorkout.complete.\(ei).\(si)")
-                    .accessibilityLabel("Complete set \(si + 1)")
+                    workoutStore.completeSet(exerciseIndex: ei, setIndex: si)
                 }
+            } label: {
+                let completedGreen = Color(hex: "#32D74B")
+                Image(systemName: "checkmark")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(
+                        set.isCompleted
+                            ? Color.black
+                            : (set.hasReps ? palette.textMutedColor : palette.textSubtleColor.opacity(0.45))
+                    )
+                    .symbolEffect(.bounce, value: set.isCompleted)
+                    .frame(width: 40, height: 36)
+                    .background(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(
+                                set.isCompleted
+                                    ? completedGreen
+                                    : (isDark ? Color.white.opacity(0.05) : palette.surface2Color.opacity(0.7))
+                            )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(
+                                set.isCompleted
+                                    ? Color.clear
+                                    : (set.hasReps ? palette.borderStrongColor.opacity(0.8) : palette.borderColor.opacity(0.45)),
+                                lineWidth: 1.0
+                            )
+                    )
+                    .frame(width: 44, height: 42)
+                    .contentShape(Rectangle())
             }
-            .frame(width: 92, alignment: .trailing)
+            .buttonStyle(PressScaleButtonStyle(scale: 0.90))
+            .disabled(!set.isCompleted && !set.hasReps)
+            .accessibilityIdentifier("workout.set.complete.\(ei).\(si)")
+            .accessibilityLabel(set.isCompleted ? "Undo completed set \(si + 1)" : "Complete set \(si + 1)")
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 3)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(
                     set.isCompleted
-                        ? palette.accentColor.opacity(isDark ? 0.14 : 0.10)
-                        : (isPlaying ? Color(hex: "#FF453A").opacity(0.10) : Color.clear)
+                        ? Color(hex: "#32D74B").opacity(isDark ? 0.13 : 0.10)
+                        : (isPlaying ? Color(hex: "#FF453A").opacity(0.11) : Color.clear)
                 )
         )
+        .animation(.spring(response: 0.28, dampingFraction: 0.84), value: set.isCompleted)
+        .accessibilityElement(children: .contain)
     }
 
-    private func openNumpad(ei: Int, si: Int, field: NumpadField) {
+    private func setTypeBadge(set: ActiveSet, index: Int, palette: ResolvedPalette) -> (label: String, foreground: Color, background: Color) {
+        switch set.type {
+        case SetType.warmup.rawValue:
+            return ("W", Color(hex: "#E5A032"), Color(hex: "#E5A032").opacity(0.16))
+        case SetType.drop.rawValue:
+            return ("D", Color(hex: "#A87CE0"), Color(hex: "#A87CE0").opacity(0.16))
+        case SetType.failure.rawValue:
+            return ("F", palette.dangerColor, palette.dangerColor.opacity(0.16))
+        default:
+            return (
+                "\(index + 1)",
+                set.isCompleted ? Color(hex: "#32D74B") : palette.textMutedColor,
+                set.isCompleted ? Color(hex: "#32D74B").opacity(0.15) : palette.surface2Color
+            )
+        }
+    }
+
+    private func openDial(exerciseId: String, ei: Int, si: Int, field: DialField, proxy: ScrollViewProxy) {
         HapticEngine.selection()
-        numpadExerciseIndex = ei
-        numpadSetIndex = si
-        numpadField = field
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
-            showNumpad = true
+        dialExerciseIndex = ei
+        dialSetIndex = si
+        dialField = field
+        withAnimation(.spring(response: 0.30, dampingFraction: 0.86)) {
+            showDial = true
+            proxy.scrollTo("set.\(exerciseId).\(si)", anchor: .top)
         }
     }
 }
