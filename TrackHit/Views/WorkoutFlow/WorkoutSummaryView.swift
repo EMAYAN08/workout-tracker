@@ -257,10 +257,17 @@ struct WorkoutSummaryView: View {
 
             // Footer
             HStack {
-                Text("TRACKHIT")
-                    .font(TrackHitTypography.brand(size: 14))
-                    .kerning(2.5)
-                    .foregroundStyle(palette.textSubtleColor)
+                HStack(spacing: 7) {
+                    Image(isDark ? "BrandIconDark" : "BrandIconLight")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 18, height: 18)
+                        .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
+                    Text("TRACKHIT")
+                        .font(TrackHitTypography.brand(size: 14))
+                        .kerning(2.5)
+                        .foregroundStyle(palette.textSubtleColor)
+                }
                 Spacer()
                 Text(formattedDate)
                     .font(TrackHitTypography.ui(size: 11, weight: .medium))

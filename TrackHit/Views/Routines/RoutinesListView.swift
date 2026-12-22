@@ -141,7 +141,7 @@ struct RoutinesListView: View {
                 .trackHitReportScrollOffset()
                 .overlay(alignment: .bottom) {
                     SoftBottomBlur(tint: palette.backgroundColor)
-                        .frame(height: 88)
+                        .frame(height: 104)
                         .ignoresSafeArea(edges: .bottom)
                 }
                 .onChange(of: scrollToTopToken) { _, _ in

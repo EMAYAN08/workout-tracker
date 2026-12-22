@@ -266,8 +266,7 @@ struct ScrollEdgeFadeOverlay: View {
     }
 }
 
-/// Soft top veil. Scrolled content dissolves under a pinned heading.
-/// The mask is a long falloff so there is never a hairline or a frosted slab.
+/// Soft top veil. Scrolled content dissolves cleanly under a pinned heading and status bar.
 struct SoftTopBlur: View {
     let tint: Color
 
@@ -277,8 +276,9 @@ struct SoftTopBlur: View {
                 .fill(.ultraThinMaterial)
             LinearGradient(
                 stops: [
-                    .init(color: tint.opacity(0.42), location: 0.0),
-                    .init(color: tint.opacity(0.16), location: 0.42),
+                    .init(color: tint.opacity(0.90), location: 0.0),
+                    .init(color: tint.opacity(0.78), location: 0.34),
+                    .init(color: tint.opacity(0.32), location: 0.62),
                     .init(color: tint.opacity(0.0), location: 1.0),
                 ],
                 startPoint: .top,
@@ -289,10 +289,10 @@ struct SoftTopBlur: View {
             LinearGradient(
                 stops: [
                     .init(color: .black, location: 0.0),
-                    .init(color: .black, location: 0.30),
-                    .init(color: .black.opacity(0.62), location: 0.48),
-                    .init(color: .black.opacity(0.22), location: 0.68),
-                    .init(color: .black.opacity(0.06), location: 0.84),
+                    .init(color: .black, location: 0.36),
+                    .init(color: .black.opacity(0.72), location: 0.56),
+                    .init(color: .black.opacity(0.30), location: 0.76),
+                    .init(color: .black.opacity(0.08), location: 0.90),
                     .init(color: .clear, location: 1.0),
                 ],
                 startPoint: .top,
@@ -304,8 +304,7 @@ struct SoftTopBlur: View {
     }
 }
 
-/// A whisper of the top veil, flipped. Only the last stretch above the tab bar
-/// picks up frost, so cards are not sitting under a dark slab.
+/// Bottom frost veil so scrolled cards dissolve smoothly beneath the floating tab bar.
 struct SoftBottomBlur: View {
     let tint: Color
 
@@ -316,8 +315,9 @@ struct SoftBottomBlur: View {
             LinearGradient(
                 stops: [
                     .init(color: tint.opacity(0.0), location: 0.0),
-                    .init(color: tint.opacity(0.04), location: 0.72),
-                    .init(color: tint.opacity(0.10), location: 1.0),
+                    .init(color: tint.opacity(0.18), location: 0.35),
+                    .init(color: tint.opacity(0.72), location: 0.72),
+                    .init(color: tint.opacity(0.92), location: 1.0),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -327,10 +327,10 @@ struct SoftBottomBlur: View {
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0.0),
-                    .init(color: .clear, location: 0.42),
-                    .init(color: .black.opacity(0.04), location: 0.62),
-                    .init(color: .black.opacity(0.10), location: 0.80),
-                    .init(color: .black.opacity(0.18), location: 1.0),
+                    .init(color: .clear, location: 0.16),
+                    .init(color: .black.opacity(0.35), location: 0.45),
+                    .init(color: .black.opacity(0.80), location: 0.74),
+                    .init(color: .black, location: 1.0),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -341,76 +341,78 @@ struct SoftBottomBlur: View {
     }
 }
 
-private struct TrackHitScrollMetrics: Equatable {
-    var offset: CGFloat = 0
-    var limit: CGFloat = 0
-}
-
-private struct TrackHitScrollOffsetKey: PreferenceKey {
-    static var defaultValue = TrackHitScrollMetrics()
-    static func reduce(value: inout TrackHitScrollMetrics, nextValue: () -> TrackHitScrollMetrics) {
-        value = nextValue()
-    }
-}
-
-private struct HeadingTitleWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat = 140
+private struct TrackHitScrollCollapseKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = nextValue()
     }
 }
 
 private struct TrackHitScrollOffsetReporter: ViewModifier {
-    @State private var metrics = TrackHitScrollMetrics()
+    @State private var collapseProgress: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: TrackHitScrollMetrics.self) { geo in
+            .onScrollGeometryChange(for: CGFloat.self) { geo in
                 let offset = max(0, geo.contentOffset.y + geo.contentInsets.top)
                 let viewport = geo.containerSize.height > 1 ? geo.containerSize.height : geo.bounds.height
                 let limit = max(
                     0,
                     geo.contentSize.height + geo.contentInsets.top + geo.contentInsets.bottom - viewport
                 )
-                return TrackHitScrollMetrics(offset: offset, limit: limit)
-            } action: { _, new in
-                if abs(new.offset - metrics.offset) > 0.5 || abs(new.limit - metrics.limit) > 0.5 {
-                    metrics = new
+                let travel = min(64, limit)
+                guard travel > 0.5 else { return 0 }
+                let t = min(1, max(0, offset / travel))
+                let smooth = t * t * (3 - 2 * t)
+                return (smooth * 100).rounded() / 100
+            } action: { _, newProgress in
+                if newProgress != collapseProgress {
+                    collapseProgress = newProgress
                 }
             }
-            .preference(key: TrackHitScrollOffsetKey.self, value: metrics)
+            .preference(key: TrackHitScrollCollapseKey.self, value: collapseProgress)
+    }
+}
+
+/// Zero-flash layout that places a fixed-size title at `leadingInset` when `progress == 0`
+/// and at exact horizontal center when `progress == 1` on frame 1 (no PreferenceKey feedback loop).
+private struct PinnedHeadingTitleLayout: Layout {
+    var progress: CGFloat
+    var leadingInset: CGFloat = 20
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? 0, height: 56)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let title = subviews.first else { return }
+        let size = title.sizeThatFits(.unspecified)
+        let restingX = bounds.minX + leadingInset
+        let centeredX = bounds.midX - size.width / 2.0
+        let x = restingX + (centeredX - restingX) * progress
+        let y = bounds.minY + 4 - 2 * progress
+        title.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
     }
 }
 
 /// Pinned screen title. At rest it sits large and left. As the page scrolls it
-/// eases to a smaller centered title in the frost, and content passes under it.
+/// eases via GPU scaleEffect to a smaller centered title in the frost, and emits
+/// zero state updates once scrolled past 64pt.
 struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
     let title: String
     let palette: ResolvedPalette
     @ViewBuilder var trailing: () -> Trailing
 
-    @State private var scrollOffset: CGFloat = 0
-    @State private var scrollLimit: CGFloat = 0
-    @State private var titleWidth: CGFloat = 140
-
-    /// Full centering takes 64pt on long pages. On short pages it finishes at the
-    /// end of whatever scroll is actually available, so Routines and Exercises
-    /// still land in the center.
-    private var collapse: CGFloat {
-        let travel = min(64, max(scrollLimit, 0))
-        guard travel > 0.5 else { return 0 }
-        let t = min(1, max(0, scrollOffset / travel))
-        return t * t * (3 - 2 * t)
-    }
+    @State private var progress: CGFloat = 0
 
     func body(content: Content) -> some View {
-        let progress = collapse
-        let fontSize = 34 - 14 * progress
+        let scale = 1.0 - (14.0 / 34.0) * progress
 
         content
-            .onPreferenceChange(TrackHitScrollOffsetKey.self) { metrics in
-                scrollOffset = metrics.offset
-                scrollLimit = metrics.limit
+            .onPreferenceChange(TrackHitScrollCollapseKey.self) { nextProgress in
+                if nextProgress != progress {
+                    progress = nextProgress
+                }
             }
             .overlay(alignment: .top) {
                 ZStack(alignment: .top) {
@@ -418,44 +420,28 @@ struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
                         .frame(height: 156)
                         .ignoresSafeArea(edges: .top)
 
-                    GeometryReader { geo in
-                        let half = max(titleWidth, 1) / 2
-                        let restingShift = -(geo.size.width / 2 - 20 - half)
-                        let shift = (1 - progress) * restingShift
-
-                        ZStack(alignment: .top) {
+                    ZStack(alignment: .top) {
+                        PinnedHeadingTitleLayout(progress: progress, leadingInset: 20) {
                             Text(title)
-                                .font(TrackHitTypography.display(size: fontSize))
+                                .font(TrackHitTypography.display(size: 34))
                                 .kerning(-0.8 + 0.35 * progress)
                                 .foregroundStyle(palette.textColor)
-                                .shadow(color: palette.backgroundColor.opacity(0.95), radius: 8, y: 1)
-                                .shadow(color: palette.backgroundColor.opacity(0.72), radius: 18, y: 8)
-                                .shadow(color: palette.backgroundColor.opacity(0.45), radius: 28, y: 14)
+                                .shadow(color: palette.backgroundColor.opacity(0.85), radius: 6, y: 1)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
-                                .background {
-                                    GeometryReader { textGeo in
-                                        Color.clear.preference(
-                                            key: HeadingTitleWidthKey.self,
-                                            value: textGeo.size.width
-                                        )
-                                    }
-                                }
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .offset(x: shift)
-                                .padding(.top, 4 - 2 * progress)
+                                .scaleEffect(scale, anchor: UnitPoint(x: 0.5 * progress, y: 0.5))
                                 .accessibilityAddTraits(.isHeader)
-
-                            HStack {
-                                Spacer(minLength: 0)
-                                trailing()
-                            }
-                            .padding(.trailing, 16)
-                            .padding(.top, 2)
                         }
+                        .allowsHitTesting(false)
+
+                        HStack {
+                            Spacer(minLength: 0)
+                            trailing()
+                        }
+                        .padding(.trailing, 16)
+                        .padding(.top, 2)
                     }
                     .frame(height: 56)
-                    .onPreferenceChange(HeadingTitleWidthKey.self) { titleWidth = $0 }
                 }
             }
             .background {
@@ -480,7 +466,7 @@ extension View {
         trackHitPinnedHeading(title, palette: palette) { EmptyView() }
     }
 
-    /// Root scroll views publish offset so the pinned heading can ease to center.
+    /// Root scroll views publish quantized 0..1 collapse progress so the pinned heading eases to center.
     func trackHitReportScrollOffset() -> some View {
         modifier(TrackHitScrollOffsetReporter())
     }
@@ -519,7 +505,9 @@ extension View {
 
 /// UIKit backstop. SwiftUI's toolbar-hidden flag still leaves the iOS 26/27
 /// navigation bar (centered title + hard glass edge) on screen.
-private struct NavigationBarHider: UIViewControllerRepresentable {
+/// Coordinates with `transitionCoordinator` so cancelling an interactive swipe-back
+/// gesture never strands a pushed screen without its navigation bar.
+struct NavigationBarHider: UIViewControllerRepresentable {
     var hidden: Bool
 
     func makeUIViewController(context: Context) -> Controller {
@@ -552,7 +540,20 @@ private struct NavigationBarHider: UIViewControllerRepresentable {
 
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
-            apply()
+            if let coordinator = transitionCoordinator {
+                coordinator.animate(alongsideTransition: nil) { [weak self] ctx in
+                    if !ctx.isCancelled {
+                        self?.apply()
+                    }
+                }
+                coordinator.notifyWhenInteractionChanges { [weak self] ctx in
+                    if !ctx.isCancelled {
+                        self?.apply()
+                    }
+                }
+            } else {
+                apply()
+            }
         }
 
         override func viewDidAppear(_ animated: Bool) {
@@ -570,6 +571,7 @@ private struct NavigationBarHider: UIViewControllerRepresentable {
             let host = parent
             let isCurrent = nav.topViewController === host || nav.topViewController === self
             guard isCurrent else { return }
+            guard nav.isNavigationBarHidden != hidden else { return }
             nav.setNavigationBarHidden(hidden, animated: false)
         }
     }

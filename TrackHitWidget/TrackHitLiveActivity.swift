@@ -97,7 +97,7 @@ private struct LiveMainTimerText: View {
                 Text(state.workoutStartDate, style: .timer)
             }
         }
-        .font(WidgetFonts.display(size: size))
+        .font(WidgetFonts.ui(size: size, weight: .bold))
         .monospacedDigit()
         .foregroundStyle(.white)
         .lineLimit(1)
@@ -452,7 +452,7 @@ struct TrackHitWorkoutLiveActivity: Widget {
                         Text(state.workoutStartDate, style: .timer)
                     }
                 }
-                .font(WidgetFonts.display(size: 12))
+                .font(WidgetFonts.ui(size: 12, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(phase == .idle || phase == .done ? .white : phase.accent)
                 .frame(maxWidth: 56)

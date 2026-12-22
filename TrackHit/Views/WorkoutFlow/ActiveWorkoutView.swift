@@ -76,16 +76,37 @@ struct ActiveWorkoutView: View {
                                         onMoveUp: {
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                                                 workoutStore.moveExercise(from: ei, to: ei - 1)
+                                                if showDial {
+                                                    if dialExerciseIndex == ei {
+                                                        dialExerciseIndex = ei - 1
+                                                    } else if dialExerciseIndex == ei - 1 {
+                                                        dialExerciseIndex = ei
+                                                    }
+                                                }
                                             }
                                         },
                                         onMoveDown: {
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                                                 workoutStore.moveExercise(from: ei, to: ei + 1)
+                                                if showDial {
+                                                    if dialExerciseIndex == ei {
+                                                        dialExerciseIndex = ei + 1
+                                                    } else if dialExerciseIndex == ei + 1 {
+                                                        dialExerciseIndex = ei
+                                                    }
+                                                }
                                             }
                                         },
                                         onRemoveExercise: {
                                             withAnimation {
                                                 workoutStore.removeActiveExercise(at: ei)
+                                                if showDial {
+                                                    if dialExerciseIndex == ei {
+                                                        showDial = false
+                                                    } else if dialExerciseIndex > ei {
+                                                        dialExerciseIndex = max(0, dialExerciseIndex - 1)
+                                                    }
+                                                }
                                             }
                                         },
                                         onAddSet: {
@@ -106,6 +127,7 @@ struct ActiveWorkoutView: View {
                                             HapticEngine.warning()
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
                                                 workoutStore.removeSet(exerciseIndex: ei, setIndex: si)
+                                                reconcileDialAfterSetRemoval(exerciseIndex: ei, removedSetIndex: si)
                                             }
                                         },
                                         onToggleComplete: { si, currentlyCompleted in
@@ -166,11 +188,22 @@ struct ActiveWorkoutView: View {
                                 .padding(.horizontal, 16)
                             }
                             .padding(.bottom, 8)
-                            .background(alignment: .top) {
-                                SoftTopBlur(tint: palette.backgroundColor)
-                                    .frame(height: 168)
+                            .background(
+                                palette.backgroundColor
                                     .ignoresSafeArea(edges: .top)
-                            }
+                            )
+
+                            LinearGradient(
+                                colors: [
+                                    palette.backgroundColor,
+                                    palette.backgroundColor.opacity(0.65),
+                                    palette.backgroundColor.opacity(0.0),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 24)
+                            .allowsHitTesting(false)
                         }
                     }
                     .overlay(alignment: .bottom) {
@@ -220,19 +253,8 @@ struct ActiveWorkoutView: View {
                         workoutStore.addSetToExercise(at: dialExerciseIndex)
                     },
                     onRemoveSet: { setIdx in
-                        HapticEngine.warning()
                         workoutStore.removeSet(exerciseIndex: dialExerciseIndex, setIndex: setIdx)
-                        guard let exercises = workoutStore.activeWorkout?.exercises,
-                              dialExerciseIndex < exercises.count else {
-                            showDial = false
-                            return
-                        }
-                        let count = exercises[dialExerciseIndex].sets.count
-                        if count == 0 {
-                            showDial = false
-                        } else if dialSetIndex >= count {
-                            dialSetIndex = max(0, count - 1)
-                        }
+                        reconcileDialAfterSetRemoval(exerciseIndex: dialExerciseIndex, removedSetIndex: setIdx)
                     }
                 )
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -364,6 +386,23 @@ struct ActiveWorkoutView: View {
         .padding(.vertical, 34)
         .padding(.horizontal, 16)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 22)
+    }
+
+    private func reconcileDialAfterSetRemoval(exerciseIndex ei: Int, removedSetIndex si: Int) {
+        guard showDial, dialExerciseIndex == ei else { return }
+        guard let exercises = workoutStore.activeWorkout?.exercises,
+              dialExerciseIndex < exercises.count else {
+            showDial = false
+            return
+        }
+        let count = exercises[dialExerciseIndex].sets.count
+        if count == 0 {
+            showDial = false
+        } else if si < dialSetIndex {
+            dialSetIndex = max(0, dialSetIndex - 1)
+        } else if dialSetIndex >= count {
+            dialSetIndex = max(0, count - 1)
+        }
     }
 
     private func openDial(exerciseId: String, ei: Int, si: Int, field: DialField, proxy: ScrollViewProxy) {
@@ -791,16 +830,15 @@ private struct ActiveExerciseCardView: View {
                     )
                 }
 
-                // Gold-Standard Set Table Headers: SET | PREV | LBS | REPS | ✓
+                // Gold-Standard 5-Column Set Table Headers: SET | PREV | LBS | REPS | ✓
                 HStack(spacing: 6) {
                     Text("SET").frame(width: 34, alignment: .center)
-                    Text("PREV").frame(width: 56, alignment: .center)
+                    Text("PREV").frame(width: 64, alignment: .center)
                     Text(unit.rawValue.uppercased()).frame(maxWidth: .infinity)
                     Text("REPS").frame(maxWidth: .infinity)
                     Image(systemName: "checkmark")
                         .font(.system(size: 9, weight: .bold))
-                        .frame(width: 40, alignment: .center)
-                    Color.clear.frame(width: 32, height: 1)
+                        .frame(width: 44, alignment: .center)
                 }
                 .font(TrackHitTypography.ui(size: 10, weight: .bold))
                 .kerning(0.6)
@@ -910,7 +948,7 @@ private struct ActiveExerciseCardView: View {
                 .foregroundStyle(palette.textSubtleColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .frame(width: 56, alignment: .center)
+                .frame(width: 64, alignment: .center)
 
             // Weight Cell
             Button {
@@ -996,28 +1034,15 @@ private struct ActiveExerciseCardView: View {
                                 lineWidth: 1.0
                             )
                     )
-                    .frame(width: 40, height: 42)
+                    .frame(width: 44, height: 42)
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressScaleButtonStyle(scale: 0.90))
             .disabled(!set.isCompleted && !set.hasReps)
             .accessibilityIdentifier("workout.set.complete.\(ei).\(si)")
             .accessibilityLabel(set.isCompleted ? "Undo completed set \(si + 1)" : "Complete set \(si + 1)")
-
-            Button {
-                onRemoveSet(si)
-            } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(palette.dangerColor)
-                    .frame(width: 32, height: 36)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressScaleButtonStyle(scale: 0.9))
-            .accessibilityIdentifier("workout.set.delete.\(ei).\(si)")
-            .accessibilityLabel("Delete set \(si + 1)")
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, 4)
         .padding(.vertical, 3)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)

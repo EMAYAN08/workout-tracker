@@ -74,7 +74,6 @@ final class WorkoutStore {
 
     let persistence: PersistenceStore
     private let themeStore: ThemeStore
-    private let persistenceQueue = DispatchQueue(label: "com.trackhit.persistence", qos: .utility)
     private var mockCache: PersistedAppData?
     private var tickerTask: Task<Void, Never>?
     private var midnightTask: Task<Void, Never>?
@@ -83,6 +82,7 @@ final class WorkoutStore {
     private var saveAppDataTask: Task<Void, Never>?
     private var saveSessionTask: Task<Void, Never>?
     private var liveActivityTask: Task<Void, Never>?
+    private var restNotificationTask: Task<Void, Never>?
     private var restDoneFallbackTriggered = false
 
     init(themeStore: ThemeStore, persistence: PersistenceStore = PersistenceStore()) {
@@ -139,7 +139,9 @@ final class WorkoutStore {
     // MARK: - Lifecycle & Hydration
 
     func hydrate(demoMode: Bool, forcedScheme: AppColorScheme? = nil, skipPermissions: Bool = false) {
-        let snapshot = persistence.loadOrMigrate()
+        let snapshot = PersistenceIO.queue.sync {
+            persistence.loadOrMigrate()
+        }
         themeStore.applyLoaded(snapshot.settings.themeSettings, forcedScheme: forcedScheme)
 
         unit = snapshot.settings.unit
@@ -320,7 +322,7 @@ final class WorkoutStore {
         playingSet = nil
         setTimer = 0
         prEvent = nil
-        NotificationService.shared.cancelRest()
+        cancelRestNotification()
         startTickerIfNeeded()
         persistSessionNow()
         pushLiveActivity(force: true)
@@ -393,7 +395,7 @@ final class WorkoutStore {
         playingSet = nil
         setTimer = 0
         prEvent = nil
-        NotificationService.shared.cancelRest()
+        cancelRestNotification()
         startTickerIfNeeded()
         persistSessionNow()
         pushLiveActivity(force: true)
@@ -406,7 +408,10 @@ final class WorkoutStore {
         let isRest = active.exercises.isEmpty
         let resolvedDuration = isRest ? 0 : (auto ? LiveActivityLogic.autoFinishSeconds : max(1, Int(now.timeIntervalSince(startDate))))
 
-        let exercises: [WorkoutExercise] = active.exercises.map { $0.toWorkoutExercise(unit: unit) }
+        // Skip exercises whose sets were all deleted so 0-set ghost cards are never saved.
+        let exercises: [WorkoutExercise] = active.exercises
+            .filter { !$0.sets.isEmpty }
+            .map { $0.toWorkoutExercise(unit: unit) }
         let finished = WorkoutSession(
             id: active.id.isEmpty ? "wk_\(Int(now.timeIntervalSince1970 * 1000.0))" : active.id,
             timestamp: DateParsing.isoString(from: startDate),
@@ -439,7 +444,7 @@ final class WorkoutStore {
         completedWorkout = finished
 
         stopTicker()
-        NotificationService.shared.cancelRest()
+        cancelRestNotification()
         clearSessionAsync()
         Task { await LiveActivityService.shared.endAll(force: true) }
         syncWidget(force: true)
@@ -458,7 +463,7 @@ final class WorkoutStore {
         workoutDocked = false
         prEvent = nil
         stopTicker()
-        NotificationService.shared.cancelRest()
+        cancelRestNotification()
         clearSessionAsync()
         Task { await LiveActivityService.shared.endAll(force: true) }
     }
@@ -605,12 +610,13 @@ final class WorkoutStore {
                 )
             }
         }
-        if removed.isCompleted {
+        let hasRemainingCompletedSet = active.exercises.contains { $0.sets.contains(where: \.isCompleted) }
+        if removed.isCompleted && (removed.completedAt == lastSetCompletedAtMs || !hasRemainingCompletedSet) {
             lastSetCompletedAtMs = nil
             restTimer = 0
             restOverrideTargetSec = nil
             restDoneFallbackTriggered = false
-            NotificationService.shared.cancelRest()
+            cancelRestNotification()
         }
         activeWorkout = active
         persistSessionDebounced()
@@ -630,7 +636,7 @@ final class WorkoutStore {
         restTimer = 0
         restOverrideTargetSec = nil
         restDoneFallbackTriggered = false
-        NotificationService.shared.cancelRest()
+        cancelRestNotification()
         HapticEngine.medium()
         PlateAudioEngine.shared.playPlateClink(heavy: false)
         persistSessionNow()
@@ -691,16 +697,13 @@ final class WorkoutStore {
         }
 
         if let next = LiveActivityLogic.findNextIncompleteSet(in: active) {
-            let targetSec = activeRestTargetSec
-            Task {
-                await NotificationService.shared.scheduleRestDone(
-                    seconds: targetSec,
-                    exerciseName: next.name,
-                    setLabel: next.setLabel
-                )
-            }
+            scheduleRestNotification(
+                seconds: activeRestTargetSec,
+                exerciseName: next.name,
+                setLabel: next.setLabel
+            )
         } else {
-            NotificationService.shared.cancelRest()
+            cancelRestNotification()
         }
 
         persistSessionNow()
@@ -728,15 +731,13 @@ final class WorkoutStore {
         }
         HapticEngine.selection()
         if nextRemaining > 0, let active = activeWorkout, let next = LiveActivityLogic.findNextIncompleteSet(in: active) {
-            Task {
-                await NotificationService.shared.scheduleRestDone(
-                    seconds: nextRemaining,
-                    exerciseName: next.name,
-                    setLabel: next.setLabel
-                )
-            }
+            scheduleRestNotification(
+                seconds: nextRemaining,
+                exerciseName: next.name,
+                setLabel: next.setLabel
+            )
         } else {
-            NotificationService.shared.cancelRest()
+            cancelRestNotification()
         }
         persistSessionNow()
         pushLiveActivity(force: true)
@@ -747,10 +748,28 @@ final class WorkoutStore {
         restTimer = 0
         restOverrideTargetSec = nil
         restDoneFallbackTriggered = false
-        NotificationService.shared.cancelRest()
+        cancelRestNotification()
         HapticEngine.light()
         persistSessionNow()
         pushLiveActivity(force: true)
+    }
+
+    private func scheduleRestNotification(seconds: Int, exerciseName: String, setLabel: String) {
+        restNotificationTask?.cancel()
+        restNotificationTask = Task {
+            guard !Task.isCancelled else { return }
+            await NotificationService.shared.scheduleRestDone(
+                seconds: seconds,
+                exerciseName: exerciseName,
+                setLabel: setLabel
+            )
+        }
+    }
+
+    private func cancelRestNotification() {
+        restNotificationTask?.cancel()
+        restNotificationTask = nil
+        NotificationService.shared.cancelRest()
     }
 
     func dismissPR() {
@@ -1106,7 +1125,7 @@ final class WorkoutStore {
             hapticsEnabled: hapticsEnabled
         )
         let store = persistence
-        persistenceQueue.async {
+        PersistenceIO.queue.async {
             try? store.saveSettings(payload)
         }
     }
@@ -1119,7 +1138,7 @@ final class WorkoutStore {
             customExercises: customExercises
         )
         let store = persistence
-        persistenceQueue.async {
+        PersistenceIO.queue.async {
             try? store.saveAppData(data)
         }
     }
@@ -1133,7 +1152,7 @@ final class WorkoutStore {
             playingSet: playingSet
         )
         let store = persistence
-        persistenceQueue.async {
+        PersistenceIO.queue.async {
             try? store.saveSession(session)
         }
     }
@@ -1141,7 +1160,7 @@ final class WorkoutStore {
     private func clearSessionAsync() {
         saveSessionTask?.cancel()
         let store = persistence
-        persistenceQueue.async {
+        PersistenceIO.queue.async {
             try? store.clearSession()
         }
     }
@@ -1155,11 +1174,10 @@ final class WorkoutStore {
             playingSet: playingSet
         )
         let store = persistence
-        let queue = persistenceQueue
         saveSessionTask = Task {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            queue.async {
+            PersistenceIO.queue.async {
                 try? store.saveSession(session)
             }
         }

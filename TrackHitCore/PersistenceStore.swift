@@ -1,5 +1,9 @@
 import Foundation
 
+public enum PersistenceIO {
+    public static let queue = DispatchQueue(label: "com.trackhit.persistence", qos: .utility)
+}
+
 public struct PersistedSettings: Codable, Sendable, Equatable {
     public var themeSettings: ThemeSettings
     public var unit: WeightUnit

@@ -23,6 +23,7 @@ struct TactilePlateDialSheet: View {
     var previousWeight: Double? = nil
     var previousReps: Double? = nil
     var showLogSetCTA: Bool = false
+    var canDeleteSet: Bool = true
 
     var onToggleSound: (() -> Void)? = nil
     var onMutate: ((Int, DialField, String) -> Void)? = nil
@@ -237,7 +238,12 @@ struct TactilePlateDialSheet: View {
                                 .accessibilityLabel("Add set")
                             }
 
-                            if onRemoveSet != nil && !sets.isEmpty {
+                            if onRemoveSet != nil && canDeleteSet && !sets.isEmpty {
+                                Rectangle()
+                                    .fill(palette.borderColor.opacity(0.65))
+                                    .frame(width: 1, height: 18)
+                                    .padding(.horizontal, 3)
+
                                 Button {
                                     HapticEngine.warning()
                                     onRemoveSet?(safeSetIndex)
@@ -435,6 +441,11 @@ struct TactilePlateDialSheet: View {
             commitManualTextIfNeeded()
             syncRulerToCurrentValue(animated: false)
         }
+        .onChange(of: currentSet?.id) { _, _ in
+            isEditingText = false
+            textFieldFocused = false
+            syncRulerToCurrentValue(animated: false)
+        }
     }
 
     // MARK: - Hero Readout & Tap-to-Type Escape Hatch
@@ -618,6 +629,8 @@ struct TactilePlateDialSheet: View {
         let tickColor: Color = isMilestone
             ? palette.accentColor
             : (isMajor ? palette.textMutedColor : palette.textSubtleColor.opacity(0.55))
+        let centerTick = scrolledTick ?? tickIndex(for: currentNumericValue)
+        let nearCenter = abs(tick - centerTick) <= 1
 
         return VStack(spacing: 4) {
             if isMajor || isMilestone {
@@ -627,6 +640,8 @@ struct TactilePlateDialSheet: View {
                     .monospacedDigit()
                     .foregroundStyle(isMilestone ? palette.accentColor : palette.textSubtleColor)
                     .fixedSize()
+                    .opacity(nearCenter ? 0 : 1)
+                    .animation(.easeOut(duration: 0.12), value: nearCenter)
             } else {
                 Color.clear.frame(height: 11)
             }

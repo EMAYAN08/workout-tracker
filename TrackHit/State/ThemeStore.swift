@@ -94,9 +94,13 @@ final class ThemeStore {
 
     private func persistNow() {
         saveTask?.cancel()
-        var current = persistence.loadSettings()
-        current.themeSettings = settings
-        try? persistence.saveSettings(current)
+        let snapshot = settings
+        let store = persistence
+        PersistenceIO.queue.async {
+            var current = store.loadSettings()
+            current.themeSettings = snapshot
+            try? store.saveSettings(current)
+        }
     }
 
     private func persistDebounced() {
@@ -106,9 +110,11 @@ final class ThemeStore {
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(180))
             guard !Task.isCancelled else { return }
-            var current = store.loadSettings()
-            current.themeSettings = snapshot
-            try? store.saveSettings(current)
+            PersistenceIO.queue.async {
+                var current = store.loadSettings()
+                current.themeSettings = snapshot
+                try? store.saveSettings(current)
+            }
         }
     }
 }

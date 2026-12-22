@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import TrackHitCore
 import UIKit
@@ -30,6 +31,18 @@ enum ShareRenderer {
             name = ThemeTokens.uiFontRegular
         }
         return UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: weight)
+    }
+
+    private static func tabularUIFont(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
+        let base = uiFont(size, weight)
+        let featureSettings: [[UIFontDescriptor.FeatureKey: Any]] = [[
+            .type: kNumberSpacingType,
+            .selector: kMonospacedNumbersSelector,
+        ]]
+        let descriptor = base.fontDescriptor.addingAttributes([
+            .featureSettings: featureSettings,
+        ])
+        return UIFont(descriptor: descriptor, size: size)
     }
 
     private static func displayFont(_ size: CGFloat) -> UIFont {
@@ -236,10 +249,10 @@ enum ShareRenderer {
                         let w = Calculations.convertWeight(set.weight, from: workout.unitSaved, to: unit)
                         let wStr = "\(Calculations.formatWeight(w, unit: unit)) \(unit.rawValue)"
                         let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
-                        drawText("\(sIdx + 1)", x: margin + 18, y: cy, font: uiFont(11, .semibold), color: muted, width: 50)
+                        drawText("\(sIdx + 1)", x: margin + 18, y: cy, font: tabularUIFont(11, .semibold), color: muted, width: 50)
                         drawText(set.type, x: margin + 90, y: cy, font: uiFont(10, .medium), color: muted, width: 90)
-                        drawText(wStr, x: margin + 210, y: cy, font: uiFont(11, .bold), color: accent, width: 120)
-                        drawText(rStr, x: margin + 360, y: cy, font: uiFont(11, .bold), color: text, width: 90)
+                        drawText(wStr, x: margin + 210, y: cy, font: tabularUIFont(11, .bold), color: accent, width: 120)
+                        drawText(rStr, x: margin + 360, y: cy, font: tabularUIFont(11, .bold), color: text, width: 90)
                         cy += 19
                     }
 

@@ -1,5 +1,6 @@
 import XCTest
 import TrackHitCore
+@testable import TrackHit
 
 final class PerformanceAndEdgeCaseTests: XCTestCase {
 
@@ -345,5 +346,83 @@ final class PerformanceAndEdgeCaseTests: XCTestCase {
             ),
             .complete(exerciseIndex: 1, setIndex: 0)
         )
+    }
+
+    @MainActor
+    func testRemoveSetRestTimerAndGhostExerciseHandling() {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TrackHitTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer {
+            PersistenceIO.queue.sync {}
+            try? FileManager.default.removeItem(at: tempDir)
+        }
+
+        let persistence = PersistenceStore(baseDirectory: tempDir)
+        let theme = ThemeStore(persistence: persistence)
+        let store = WorkoutStore(themeStore: theme, persistence: persistence)
+        store.plateSoundEnabled = false
+        store.hapticsEnabled = false
+        PlateAudioEngine.shared.isEnabled = false
+        HapticEngine.isEnabled = false
+
+        let bench = ExerciseTemplate(
+            id: "bench",
+            name: "Bench Press",
+            muscleGroup: "chest",
+            unitSaved: .lbs,
+            defaultSets: [
+                WorkoutSet(type: SetType.working.rawValue, reps: 10, weight: 135),
+                WorkoutSet(type: SetType.working.rawValue, reps: 8, weight: 155),
+                WorkoutSet(type: SetType.working.rawValue, reps: 6, weight: 175),
+            ]
+        )
+        let curl = ExerciseTemplate(
+            id: "curl",
+            name: "Barbell Curl",
+            muscleGroup: "arms",
+            unitSaved: .lbs,
+            defaultSets: [
+                WorkoutSet(type: SetType.working.rawValue, reps: 12, weight: 65),
+            ]
+        )
+        let routine = Routine(id: "r_test", name: "Push Test", exercises: [bench, curl])
+        store.startWorkoutFromRoutine(routine)
+
+        // Complete Set 0, then complete Set 1 (Set 1 starts the active rest timer)
+        store.completeSet(exerciseIndex: 0, setIndex: 0)
+        // Ensure Set 1 has a strictly newer completedAt timestamp than Set 0
+        if var active = store.activeWorkout {
+            active.exercises[0].sets[0].completedAt = (active.exercises[0].sets[0].completedAt ?? 1000) - 60_000
+            store.activeWorkout = active
+        }
+        store.completeSet(exerciseIndex: 0, setIndex: 1)
+        let activeRestAnchor = store.lastSetCompletedAtMs
+        XCTAssertNotNil(activeRestAnchor)
+        store.restTimer = 25
+
+        // 1. Deleting OLDER completed Set 0 MUST preserve active rest timer & lastSetCompletedAtMs!
+        store.removeSet(exerciseIndex: 0, setIndex: 0)
+        XCTAssertEqual(store.lastSetCompletedAtMs, activeRestAnchor)
+        XCTAssertEqual(store.restTimer, 25)
+        XCTAssertEqual(store.clock.restTimer, 25)
+
+        // 2. Deleting the MOST RECENT completed set (now at index 0) MUST cancel the active rest timer!
+        store.removeSet(exerciseIndex: 0, setIndex: 0)
+        XCTAssertNil(store.lastSetCompletedAtMs)
+        XCTAssertEqual(store.restTimer, 0)
+        XCTAssertEqual(store.clock.restTimer, 0)
+
+        // 3. Delete the only set from Barbell Curl (exerciseIndex 1), then finish workout:
+        //    finished session must NOT persist the 0-set ghost exercise!
+        store.removeSet(exerciseIndex: 1, setIndex: 0)
+        XCTAssertEqual(store.activeWorkout?.exercises[1].sets.count, 0)
+
+        store.finishWorkout(auto: false)
+        let saved = store.completedWorkout
+        XCTAssertNotNil(saved)
+        XCTAssertEqual(saved?.exercises.map(\.id), ["bench"])
+        XCTAssertEqual(saved?.exercises.first?.sets.count, 1)
+        XCTAssertFalse(saved?.isRestDay ?? true)
     }
 }

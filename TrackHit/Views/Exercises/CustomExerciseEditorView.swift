@@ -193,6 +193,7 @@ struct CustomExerciseEditorView: View {
                     isDark: isDark,
                     isSoundEnabled: workoutStore.plateSoundEnabled,
                     showLogSetCTA: false,
+                    canDeleteSet: sets.count > 1,
                     onToggleSound: {
                         workoutStore.setPlateSoundEnabled(!workoutStore.plateSoundEnabled)
                     },

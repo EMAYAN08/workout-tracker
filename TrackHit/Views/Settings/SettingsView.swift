@@ -443,7 +443,7 @@ struct SettingsView: View {
                 .trackHitReportScrollOffset()
                 .overlay(alignment: .bottom) {
                     SoftBottomBlur(tint: palette.backgroundColor)
-                        .frame(height: 88)
+                        .frame(height: 104)
                         .ignoresSafeArea(edges: .bottom)
                 }
                 .accessibilityIdentifier("settings.scroll")

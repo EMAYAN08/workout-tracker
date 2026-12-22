@@ -103,6 +103,17 @@ struct CustomExercisesView: View {
                         }
                         .contentMargins(.horizontal, 16, for: .scrollContent)
                         .scrollIndicators(.hidden)
+                        .mask(
+                            HStack(spacing: 0) {
+                                Color.black
+                                LinearGradient(
+                                    colors: [.black, .clear],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                                .frame(width: 16)
+                            }
+                        )
 
                         if filteredExercises.isEmpty {
                             emptyState(palette: palette, isDark: isDark)
@@ -124,7 +135,7 @@ struct CustomExercisesView: View {
                 .trackHitReportScrollOffset()
                 .overlay(alignment: .bottom) {
                     SoftBottomBlur(tint: palette.backgroundColor)
-                        .frame(height: 88)
+                        .frame(height: 104)
                         .ignoresSafeArea(edges: .bottom)
                 }
                 .onChange(of: scrollToTopToken) { _, _ in

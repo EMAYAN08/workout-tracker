@@ -214,6 +214,7 @@ struct RoutineBuilderView: View {
                     isDark: isDark,
                     isSoundEnabled: workoutStore.plateSoundEnabled,
                     showLogSetCTA: false,
+                    canDeleteSet: exercises[dialExerciseIndex].sets.count > 1,
                     onToggleSound: {
                         workoutStore.setPlateSoundEnabled(!workoutStore.plateSoundEnabled)
                     },

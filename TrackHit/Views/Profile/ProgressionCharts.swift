@@ -12,6 +12,11 @@ struct ProgressionChartCard: View {
     @State private var metric: ProgressionMetric = .e1rm
     @State private var range: ChartRange = .m3
     @State private var selectedBucketKey: String?
+    @State private var cachedExercises: [(id: String, name: String)] = []
+    @State private var cachedSeries: [ChartBucket] = []
+    @State private var cachedKeysToShow: [String] = []
+    @State private var cachedPeakValue: Double? = nil
+    @State private var lastCacheKey: String = ""
     @Namespace private var metricNamespace
 
     private enum ProgressionMetric: String, CaseIterable, Identifiable {
@@ -28,7 +33,14 @@ struct ProgressionChartCard: View {
         }
     }
 
-    private var availableExercises: [(id: String, name: String)] {
+    private var seriesCacheKey: String {
+        let hist = workoutStore.shownHistory
+        let headId = hist.first?.id ?? ""
+        let headTs = hist.first?.timestamp ?? ""
+        return "\(hist.count)|\(headId)|\(headTs)|\(workoutStore.useMock)|\(workoutStore.unit.rawValue)|\(range.rawValue)|\(metric.rawValue)|\(selectedExerciseId)"
+    }
+
+    private func computeAvailableExercises() -> [(id: String, name: String)] {
         var seen: [String: String] = [:]
         for wk in workoutStore.shownHistory {
             for ex in wk.exercises where seen[ex.id] == nil {
@@ -38,23 +50,19 @@ struct ProgressionChartCard: View {
         return seen.map { ($0.key, $0.value) }.sorted { $0.name < $1.name }
     }
 
-    private var activeExerciseId: String {
-        if !selectedExerciseId.isEmpty && availableExercises.contains(where: { $0.id == selectedExerciseId }) {
+    private func resolveExerciseId(from exercises: [(id: String, name: String)]) -> String {
+        if !selectedExerciseId.isEmpty && exercises.contains(where: { $0.id == selectedExerciseId }) {
             return selectedExerciseId
         }
-        return availableExercises.first?.id ?? ""
+        return exercises.first?.id ?? ""
     }
 
-    private var activeExerciseName: String {
-        availableExercises.first(where: { $0.id == activeExerciseId })?.name ?? "Exercise"
-    }
-
-    private var series: [ChartBucket] {
-        guard !activeExerciseId.isEmpty else { return [] }
+    private func computeSeries(exerciseId: String) -> [ChartBucket] {
+        guard !exerciseId.isEmpty else { return [] }
         var points: [ChartPoint] = []
         for wk in workoutStore.shownHistory {
             guard let date = wk.resolvedDate,
-                  let ex = wk.exercises.first(where: { $0.id == activeExerciseId }) else { continue }
+                  let ex = wk.exercises.first(where: { $0.id == exerciseId }) else { continue }
             let val: Double
             switch metric {
             case .e1rm:
@@ -81,16 +89,27 @@ struct ProgressionChartCard: View {
         return ChartRangeUtils.seriesFromWorkouts(points: points, range: range, reduce: .max)
     }
 
-    private var peakValue: Double? {
-        series.map(\.value).max()
+    private func refreshCache(for key: String) {
+        let exercises = computeAvailableExercises()
+        let exId = resolveExerciseId(from: exercises)
+        let data = computeSeries(exerciseId: exId)
+        cachedExercises = exercises
+        cachedSeries = data
+        cachedKeysToShow = chartThinnedKeys(data)
+        cachedPeakValue = data.map(\.value).max()
+        lastCacheKey = key
     }
 
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let exercises = availableExercises
-        let data = series
-        let keysToShow = chartThinnedKeys(data)
+        let cacheKey = seriesCacheKey
+        let exercises = lastCacheKey == cacheKey ? cachedExercises : computeAvailableExercises()
+        let activeExId = resolveExerciseId(from: exercises)
+        let activeExName = exercises.first(where: { $0.id == activeExId })?.name ?? "Exercise"
+        let data = lastCacheKey == cacheKey ? cachedSeries : computeSeries(exerciseId: activeExId)
+        let keysToShow = lastCacheKey == cacheKey ? cachedKeysToShow : chartThinnedKeys(data)
+        let peakValue = lastCacheKey == cacheKey ? cachedPeakValue : data.map(\.value).max()
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
         let lineColor = metric == .maxWeight ? palette.accentColor : palette.chartAccentColor
 
@@ -124,8 +143,8 @@ struct ProgressionChartCard: View {
                     HStack {
                         chartExerciseMenu(
                             exercises: exercises,
-                            selectedId: activeExerciseId,
-                            selectedName: activeExerciseName,
+                            selectedId: activeExId,
+                            selectedName: activeExName,
                             palette: palette
                         ) { nextId in
                             selectedExerciseId = nextId
@@ -266,6 +285,12 @@ struct ProgressionChartCard: View {
             }
             .padding(16)
             .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+        }
+        .onAppear {
+            refreshCache(for: cacheKey)
+        }
+        .onChange(of: cacheKey) { _, newKey in
+            refreshCache(for: newKey)
         }
     }
 }

@@ -9,6 +9,11 @@ struct WorkoutDurationChartCard: View {
     @State private var displayUnit: DurationUnit = .mins
     @State private var range: ChartRange = .m1
     @State private var selectedBucketKey: String?
+    @State private var cachedSeries: [ChartBucket] = []
+    @State private var cachedKeysToShow: [String] = []
+    @State private var cachedAvgText: String = "0"
+    @State private var cachedAvgSessions: Int = 0
+    @State private var lastCacheKey: String = ""
     @Namespace private var unitNamespace
 
     private enum DurationUnit: String, CaseIterable, Identifiable {
@@ -20,7 +25,14 @@ struct WorkoutDurationChartCard: View {
         }
     }
 
-    private var series: [ChartBucket] {
+    private var durationCacheKey: String {
+        let hist = workoutStore.shownHistory
+        let headId = hist.first?.id ?? ""
+        let headTs = hist.first?.timestamp ?? ""
+        return "\(hist.count)|\(headId)|\(headTs)|\(workoutStore.useMock)|\(range.rawValue)|\(displayUnit.rawValue)"
+    }
+
+    private func computeSeries() -> [ChartBucket] {
         let points: [ChartPoint] = workoutStore.shownHistory.compactMap { wk in
             guard wk.duration > 0, let date = wk.resolvedDate else { return nil }
             let val = displayUnit == .mins ? Double(wk.duration) / 60.0 : Double(wk.duration) / 3600.0
@@ -29,7 +41,7 @@ struct WorkoutDurationChartCard: View {
         return ChartRangeUtils.filledBarSeries(points: points, range: range, reduce: .sum)
     }
 
-    private var averageInfo: (valueText: String, sessions: Int) {
+    private func computeAverageInfo() -> (valueText: String, sessions: Int) {
         let avg = ChartRangeUtils.averageSessionDuration(workouts: workoutStore.shownHistory, range: range)
         guard avg.sessionCount > 0 else { return ("0", 0) }
         if displayUnit == .mins {
@@ -38,12 +50,25 @@ struct WorkoutDurationChartCard: View {
         return (String(format: "%.1f hr", avg.averageSeconds / 3600.0), avg.sessionCount)
     }
 
+    private func refreshCache(for key: String) {
+        let data = computeSeries()
+        let avg = computeAverageInfo()
+        cachedSeries = data
+        cachedKeysToShow = chartThinnedKeys(data)
+        cachedAvgText = avg.valueText
+        cachedAvgSessions = avg.sessions
+        lastCacheKey = key
+    }
+
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let data = series
-        let keysToShow = chartThinnedKeys(data)
-        let avg = averageInfo
+        let cacheKey = durationCacheKey
+        let data = lastCacheKey == cacheKey ? cachedSeries : computeSeries()
+        let keysToShow = lastCacheKey == cacheKey ? cachedKeysToShow : chartThinnedKeys(data)
+        let avg: (valueText: String, sessions: Int) = lastCacheKey == cacheKey
+            ? (cachedAvgText, cachedAvgSessions)
+            : computeAverageInfo()
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
 
         VStack(alignment: .leading, spacing: 14) {
@@ -181,6 +206,12 @@ struct WorkoutDurationChartCard: View {
             }
             .padding(16)
             .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+        }
+        .onAppear {
+            refreshCache(for: cacheKey)
+        }
+        .onChange(of: cacheKey) { _, newKey in
+            refreshCache(for: newKey)
         }
     }
 }

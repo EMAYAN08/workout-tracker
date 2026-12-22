@@ -265,6 +265,9 @@ struct CalendarView: View {
             .scrollIndicators(.hidden)
             .trackHitSoftSystemEdge()
         }
+        .background {
+            NavigationBarHider(hidden: false)
+        }
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)

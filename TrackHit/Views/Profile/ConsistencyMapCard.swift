@@ -67,10 +67,11 @@ struct ConsistencyMapCard: View {
         return (startMonthStart, min(endMonthLast, today), rangeText, cols)
     }
 
-    private var stats: (score: Int, activeDays: Int) {
+    private func computeStats(
+        buckets map: [String: DayBucket],
+        window w: (start: Date, end: Date, yearLabel: String, monthColumns: [[Date]])
+    ) -> (score: Int, activeDays: Int) {
         let cal = calendar
-        let map = buckets
-        let w = windowDates
         var active = 0
         var valid = 0
         var d = w.start
@@ -90,8 +91,9 @@ struct ConsistencyMapCard: View {
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
+        let map = buckets
         let w = windowDates
-        let s = stats
+        let s = computeStats(buckets: map, window: w)
 
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
@@ -134,7 +136,7 @@ struct ConsistencyMapCard: View {
                 .accessibilityIdentifier("dashboard.historyButton")
             }
 
-            heatmapCardBody(w: w, s: s, palette: palette, isDark: isDark)
+            heatmapCardBody(map: map, w: w, s: s, palette: palette, isDark: isDark)
         }
         .sheet(item: $shareItem) { item in
             ShareSheet(items: item.items)
@@ -142,6 +144,7 @@ struct ConsistencyMapCard: View {
     }
 
     private func heatmapCardBody(
+        map: [String: DayBucket],
         w: (start: Date, end: Date, yearLabel: String, monthColumns: [[Date]]),
         s: (score: Int, activeDays: Int),
         palette: ResolvedPalette,
@@ -149,7 +152,6 @@ struct ConsistencyMapCard: View {
     ) -> some View {
         let cal = calendar
         let today = cal.startOfDay(for: Date())
-        let map = buckets
         let weekCount = max(w.monthColumns.count, 1)
         let gap: CGFloat = 3.5
         let labelW: CGFloat = 11
@@ -334,6 +336,9 @@ struct ConsistencyMapCard: View {
         HapticEngine.light()
         let palette = themeStore.palette
         let isDark = themeStore.isDark
+        let map = buckets
+        let w = windowDates
+        let s = computeStats(buckets: map, window: w)
         let exportView = VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("TRACKHIT")
@@ -346,7 +351,7 @@ struct ConsistencyMapCard: View {
                     .kerning(1)
                     .foregroundStyle(palette.textMutedColor)
             }
-            heatmapCardBody(w: windowDates, s: stats, palette: palette, isDark: isDark)
+            heatmapCardBody(map: map, w: w, s: s, palette: palette, isDark: isDark)
         }
         .padding(20)
         .frame(width: 390)

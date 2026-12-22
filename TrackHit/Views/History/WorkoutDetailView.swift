@@ -82,6 +82,9 @@ struct WorkoutDetailView: View {
             .scrollIndicators(.hidden)
             .trackHitSoftSystemEdge()
         }
+        .background {
+            NavigationBarHider(hidden: false)
+        }
         .navigationTitle(compactDisplayDate)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
