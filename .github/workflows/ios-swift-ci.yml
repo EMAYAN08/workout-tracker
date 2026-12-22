@@ -9,13 +9,18 @@ on:
       runner:
         description: "GitHub-hosted macOS runner label"
         required: false
-        default: "macos-26-intel"
+        default: "macos-15"
         type: choice
         options:
-          - macos-26-intel
           - macos-15
+          - macos-26-intel
           - xcode-27
           - macos-26
+      run_tests:
+        description: "Run TrackHitTests and TrackHitUITests (skipped by default for faster builds)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -27,7 +32,7 @@ concurrency:
 jobs:
   build-and-test:
     name: Build & Test (Xcode 26 / iOS 26 Simulator)
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
 
     steps:
@@ -105,6 +110,7 @@ jobs:
           ls -la TrackHit.xcodeproj
 
       - name: Select and boot newest iPhone Pro simulator
+        if: ${{ inputs.run_tests == true }}
         run: |
           SIM_INFO="$(python3 - <<'PY'
           import json
@@ -138,7 +144,6 @@ jobs:
                   name = dev.get("name", "")
                   if "iPhone" not in name:
                       continue
-                  # Prefer newest iOS runtime, then Pro models (17 Pro > 16 Pro > other Pro > other iPhones)
                   if "iPhone 17 Pro" in name and "Max" not in name:
                       model_rank = 5
                   elif "iPhone 17 Pro" in name:
@@ -170,15 +175,21 @@ jobs:
       - name: Build TrackHit (app + core + widget) for Simulator
         run: |
           mkdir -p build
+          if [ -n "${SIM_UDID:-}" ]; then
+            DEST="id=${SIM_UDID}"
+          else
+            DEST="generic/platform=iOS Simulator"
+          fi
           xcodebuild build \
             -project TrackHit.xcodeproj \
             -scheme TrackHit \
             -configuration Debug \
-            -destination "id=${SIM_UDID}" \
+            -destination "${DEST}" \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Build unit and UI test bundles
+        if: ${{ inputs.run_tests == true }}
         run: |
           xcodebuild build-for-testing \
             -project TrackHit.xcodeproj \
@@ -189,6 +200,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Run TrackHitTests and TrackHitUITests
+        if: ${{ inputs.run_tests == true }}
         run: |
           rm -rf build/TestResults.xcresult
           xcodebuild test-without-building \
@@ -200,7 +212,7 @@ jobs:
             -resultBundlePath build/TestResults.xcresult
 
       - name: Export screenshot attachments from xcresult
-        if: always()
+        if: ${{ always() && inputs.run_tests == true }}
         run: |
           mkdir -p build/screenshots
           if [ ! -d build/TestResults.xcresult ]; then

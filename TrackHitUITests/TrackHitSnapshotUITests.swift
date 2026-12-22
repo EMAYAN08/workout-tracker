@@ -223,6 +223,44 @@ final class TrackHitSnapshotUITests: XCTestCase {
         } else {
             XCTFail("Expected a logged day cell with 'Open workout details' in its accessibility label (\(suffix))")
         }
+
+        // CalendarView and WorkoutDetailView hide the tab bar; pop back so subsequent tab switches succeed.
+        popBackToTabBar(in: app)
+    }
+
+    private func popBackToTabBar(in app: XCUIApplication) {
+        let isTabBarReachable: () -> Bool = {
+            let settingsById = app.tabBars.buttons["tab.settings"].firstMatch
+            let settingsByLabel = app.tabBars.buttons["Settings"].firstMatch
+            let routinesById = app.tabBars.buttons["tab.routines"].firstMatch
+            let routinesByLabel = app.tabBars.buttons["Routines"].firstMatch
+            return (settingsById.exists && settingsById.isHittable)
+                || (settingsByLabel.exists && settingsByLabel.isHittable)
+                || (routinesById.exists && routinesById.isHittable)
+                || (routinesByLabel.exists && routinesByLabel.isHittable)
+        }
+
+        for _ in 0..<3 {
+            if isTabBarReachable() {
+                return
+            }
+            let explicitBack = app.navigationBars.buttons["Back"].firstMatch
+            let nonShareBack = app.navigationBars.buttons.matching(
+                NSPredicate(format: "identifier != %@", "workoutDetail.share")
+            ).firstMatch
+            if explicitBack.waitForExistence(timeout: 2) && explicitBack.isHittable {
+                explicitBack.tap()
+                settle(0.8)
+            } else if nonShareBack.waitForExistence(timeout: 1) && nonShareBack.isHittable {
+                nonShareBack.tap()
+                settle(0.8)
+            } else {
+                // Fallback edge swipe if nav bar button isn't exposed as hittable
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
+                settle(0.8)
+            }
+        }
     }
 
     private func captureSettingsAndFeedback(in app: XCUIApplication, suffix: String) {
@@ -338,7 +376,11 @@ final class TrackHitSnapshotUITests: XCTestCase {
         )
         if hudStart.exists {
             hudStart.tap()
-            settle(1.2)
+            let inSetComplete = app.buttons["workout.hud.completeSet"].firstMatch
+            let inSetCancel = app.buttons["workout.hud.cancelSet"].firstMatch
+            let enteredInSet = inSetComplete.waitForExistence(timeout: 4) || inSetCancel.waitForExistence(timeout: 2)
+            XCTAssertTrue(enteredInSet, "Expected live IN SET HUD (workout.hud.completeSet / workout.hud.cancelSet)")
+            settle(0.8)
             capture("03b_active_workout_inset_dark")
         } else {
             print("Note: workout.hud.startSet not found; skipping 03b_active_workout_inset_dark.")

@@ -59,9 +59,14 @@ struct WorkoutDetailView: View {
                     .padding(.top, 10)
                     .padding(.bottom, 48)
             }
+            .overlay(alignment: .top) {
+                ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 18)
+            }
         }
         .navigationTitle(compactDisplayDate)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -279,12 +284,14 @@ struct WorkoutDetailView: View {
 
     private func peakSetIndex(for exercise: WorkoutExercise, workoutUnit: WeightUnit) -> Int? {
         var bestIdx: Int?
-        var best1RM: Double = 0
+        var bestWeight: Double = 0
+        var bestReps: Double = 0
         for (idx, set) in exercise.sets.enumerated() where set.type != SetType.warmup.rawValue {
             let w = Calculations.convertWeight(set.weight, from: workoutUnit, to: workoutStore.unit)
-            let rm = Calculations.calculate1RM(weight: w, reps: set.reps)
-            if rm > best1RM {
-                best1RM = rm
+            guard w > 0, set.reps > 0 else { continue }
+            if w > bestWeight || (w == bestWeight && set.reps > bestReps) {
+                bestWeight = w
+                bestReps = set.reps
                 bestIdx = idx
             }
         }

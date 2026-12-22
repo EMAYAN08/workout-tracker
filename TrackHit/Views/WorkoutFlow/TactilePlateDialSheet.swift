@@ -335,31 +335,54 @@ struct TactilePlateDialSheet: View {
 
                 // Primary Thumb-Zone CTA
                 primaryCTAButton
-                    .padding(.bottom, 4)
+                    .padding(.bottom, 6)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
             .background(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .fill(palette.surfaceColor.opacity(isDark ? 0.90 : 0.94))
-            )
-            .trackHitGlass(in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .strokeBorder(
+                ZStack {
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 28,
+                        bottomLeadingRadius: 0,
+                        bottomTrailingRadius: 0,
+                        topTrailingRadius: 28,
+                        style: .continuous
+                    )
+                    .fill(.ultraThinMaterial)
+
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 28,
+                        bottomLeadingRadius: 0,
+                        bottomTrailingRadius: 0,
+                        topTrailingRadius: 28,
+                        style: .continuous
+                    )
+                    .fill(palette.surfaceColor.opacity(isDark ? 0.94 : 0.96))
+                }
+                .overlay(
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 28,
+                        bottomLeadingRadius: 0,
+                        bottomTrailingRadius: 0,
+                        topTrailingRadius: 28,
+                        style: .continuous
+                    )
+                    .stroke(
                         LinearGradient(
                             colors: [
                                 Color.white.opacity(isDark ? 0.22 : 0.85),
-                                palette.borderColor.opacity(0.35),
+                                palette.borderColor.opacity(0.25),
+                                Color.clear,
                             ],
                             startPoint: .top,
                             endPoint: .bottom
                         ),
                         lineWidth: 0.75
                     )
+                )
+                .shadow(color: Color.black.opacity(isDark ? 0.56 : 0.18), radius: 28, x: 0, y: -6)
+                .ignoresSafeArea(.container, edges: .bottom)
             )
-            .shadow(color: Color.black.opacity(isDark ? 0.56 : 0.18), radius: 28, x: 0, y: -6)
-            .padding(.horizontal, 8)
             .offset(y: max(0, dragOffset))
             .gesture(
                 DragGesture(minimumDistance: 16)

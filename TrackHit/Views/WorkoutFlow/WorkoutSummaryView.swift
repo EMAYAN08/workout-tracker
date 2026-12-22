@@ -109,10 +109,20 @@ struct WorkoutSummaryView: View {
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(palette.accentFgColor)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .frame(height: 52)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(palette.accentColor)
+                        )
+                        .shadow(
+                            color: palette.accentColor.opacity(isDark ? 0.34 : 0.22),
+                            radius: 14,
+                            x: 0,
+                            y: 6
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                .trackHitGlassButton(prominent: true, tint: palette.accentColor)
-                .buttonBorderShape(.roundedRectangle(radius: 18))
+                .buttonStyle(PressScaleButtonStyle(scale: 0.97))
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
                 .accessibilityIdentifier("summary.done")

@@ -1,0 +1,214 @@
+name: iOS TestFlight Upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "GitHub-hosted macOS runner"
+        required: false
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-26-intel
+          - macos-26
+      build_number:
+        description: "Optional CFBundleVersion override (leave blank to auto-increment > 8)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  upload-testflight:
+    name: Archive & Upload to TestFlight (Skip Tests)
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate App Store Connect API secrets
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          missing=0
+          if [ -z "$KEY_ID" ]; then
+            echo "::error::Missing repository secret APP_STORE_CONNECT_KEY_ID"
+            missing=1
+          fi
+          if [ -z "$ISSUER_ID" ]; then
+            echo "::error::Missing repository secret APP_STORE_CONNECT_ISSUER_ID"
+            missing=1
+          fi
+          if [ -z "$PRIVATE_KEY" ]; then
+            echo "::error::Missing repository secret APP_STORE_CONNECT_PRIVATE_KEY"
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            echo "Add these 3 secrets in GitHub -> Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Select Xcode 26+
+        run: |
+          echo "Installed Xcode bundles:"
+          ls -d /Applications/Xcode*.app || true
+          SELECTED_XCODE="$(python3 - <<'PY'
+          import glob
+          import os
+          import re
+
+          apps = sorted(glob.glob("/Applications/Xcode*.app"))
+
+          def parse_ver(path, major):
+              name = os.path.basename(path)
+              match = re.match(rf"^Xcode_{major}(?:[._](\d+))?(?:[._](\d+))?(?:[._](\d+))?.*\.app$", name)
+              if not match:
+                  return None
+              parts = tuple(int(g or 0) for g in match.groups())
+              return (parts, name, path)
+
+          chosen = None
+          for major in (26, 27):
+              matches = [parse_ver(p, major) for p in apps]
+              matches = [m for m in matches if m is not None]
+              if matches:
+                  matches.sort(key=lambda item: (item[0], item[1]), reverse=True)
+                  chosen = matches[0][2]
+                  break
+
+          if chosen is None and os.path.isdir("/Applications/Xcode.app"):
+              chosen = "/Applications/Xcode.app"
+
+          if chosen:
+              print(chosen)
+          PY
+          )"
+          if [ -n "$SELECTED_XCODE" ]; then
+            echo "Selecting Xcode: ${SELECTED_XCODE}"
+            sudo xcode-select -s "${SELECTED_XCODE}"
+          fi
+          sw_vers
+          xcodebuild -version
+
+      - name: Install prebuilt XcodeGen and generate TrackHit.xcodeproj
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            mkdir -p /tmp/xcodegen-bin
+            if curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.artifactbundle.zip" -o /tmp/xcodegen.zip \
+              && unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen-bin; then
+              XCODEGEN_DIR="$(dirname "$(find /tmp/xcodegen-bin -name xcodegen -type f | head -n 1)")"
+              chmod +x "${XCODEGEN_DIR}/xcodegen"
+              export PATH="${XCODEGEN_DIR}:${PATH}"
+              echo "${XCODEGEN_DIR}" >> "$GITHUB_PATH"
+            else
+              HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+            fi
+          fi
+          chmod +x ./scripts/generate-project.sh
+          ./scripts/generate-project.sh
+
+      - name: Prepare App Store Connect API key & build number
+        env:
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          mkdir -p "$HOME/.private_keys"
+          KEY_PATH="$HOME/.private_keys/AuthKey_${KEY_ID}.p8"
+
+          if printf '%s' "$PRIVATE_KEY" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$PRIVATE_KEY" > "$KEY_PATH"
+          else
+            printf '%s' "$PRIVATE_KEY" | tr -d '\r\n ' | base64 --decode > "$KEY_PATH"
+          fi
+          chmod 600 "$KEY_PATH"
+
+          if ! grep -q "BEGIN PRIVATE KEY" "$KEY_PATH"; then
+            echo "::error::APP_STORE_CONNECT_PRIVATE_KEY did not decode to a valid .p8 PEM key."
+            exit 1
+          fi
+
+          if [ -n "$INPUT_BUILD_NUMBER" ]; then
+            BUILD_NUM="$INPUT_BUILD_NUMBER"
+          else
+            BUILD_NUM="$((GITHUB_RUN_NUMBER + 10))"
+          fi
+
+          echo "ASC_KEY_PATH=${KEY_PATH}" >> "$GITHUB_ENV"
+          echo "BUILD_NUM=${BUILD_NUM}" >> "$GITHUB_ENV"
+          echo "Archiving TrackHit v2.0.0 build ${BUILD_NUM} for TestFlight (tests skipped)..."
+
+      - name: Archive Release build (TrackHit + TrackHitWidget)
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          mkdir -p build
+          xcodebuild archive \
+            -project TrackHit.xcodeproj \
+            -scheme TrackHit \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/TrackHit.xcarchive \
+            CURRENT_PROJECT_VERSION="${BUILD_NUM}" \
+            DEVELOPMENT_TEAM=8863T44X4L \
+            CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${ASC_KEY_PATH}" \
+            -authenticationKeyID "${KEY_ID}" \
+            -authenticationKeyIssuerID "${ISSUER_ID}"
+
+      - name: Export & Upload directly to TestFlight
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          cat > build/ExportOptions.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>destination</key>
+            <string>upload</string>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>8863T44X4L</string>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+
+          xcodebuild -exportArchive \
+            -archivePath build/TrackHit.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${ASC_KEY_PATH}" \
+            -authenticationKeyID "${KEY_ID}" \
+            -authenticationKeyIssuerID "${ISSUER_ID}"
+
+          echo "Uploaded TrackHit v2.0.0 (Build ${BUILD_NUM}) to App Store Connect / TestFlight!"
+
+      - name: Clean up API key
+        if: always()
+        run: |
+          if [ -n "${ASC_KEY_PATH:-}" ] && [ -f "${ASC_KEY_PATH}" ]; then
+            rm -f "${ASC_KEY_PATH}"
+          fi

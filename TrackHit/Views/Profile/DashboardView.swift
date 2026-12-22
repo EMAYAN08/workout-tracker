@@ -109,6 +109,9 @@ struct DashboardView: View {
                     .padding(.top, 8)
                     .padding(.bottom, 128)
                 }
+                .overlay(alignment: .top) {
+                    ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 18)
+                }
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 48)
                         .ignoresSafeArea(edges: .bottom)
@@ -122,6 +125,7 @@ struct DashboardView: View {
             }
         }
         .navigationTitle("Profile")
+        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
     }
 
     private func kpiCard(

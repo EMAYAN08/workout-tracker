@@ -114,24 +114,33 @@ struct ActiveWorkoutView: View {
                         .padding(.bottom, showDial ? 360 : 120)
                     }
                     .safeAreaInset(edge: .top, spacing: 0) {
-                        VStack(spacing: 8) {
-                            topGlassBar(workout: workout, palette: palette, isDark: isDark)
-                            stickyTelemetryHUD(workout: workout, palette: palette, isDark: isDark)
-                                .padding(.horizontal, 16)
-                        }
-                        .padding(.bottom, 10)
-                        .background(
+                        VStack(spacing: 0) {
+                            VStack(spacing: 8) {
+                                topGlassBar(workout: workout, palette: palette, isDark: isDark)
+                                stickyTelemetryHUD(workout: workout, palette: palette, isDark: isDark)
+                                    .padding(.horizontal, 16)
+                            }
+                            .padding(.bottom, 8)
+                            .background(
+                                ZStack {
+                                    Rectangle()
+                                        .fill(.ultraThinMaterial)
+                                    palette.backgroundColor.opacity(isDark ? 0.90 : 0.92)
+                                }
+                                .ignoresSafeArea(edges: .top)
+                            )
+
                             LinearGradient(
                                 colors: [
-                                    palette.backgroundColor.opacity(0.95),
-                                    palette.backgroundColor.opacity(0.82),
+                                    palette.backgroundColor.opacity(isDark ? 0.90 : 0.92),
                                     palette.backgroundColor.opacity(0.0),
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
-                            .ignoresSafeArea(edges: .top)
-                        )
+                            .frame(height: 14)
+                            .allowsHitTesting(false)
+                        }
                     }
                     .overlay(alignment: .bottom) {
                         if !showDial {
@@ -362,11 +371,13 @@ struct ActiveWorkoutView: View {
                                 .font(.system(size: 11, weight: .bold))
                             Text("Complete")
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .lineLimit(1)
                         }
-                        .foregroundStyle(Color.black)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .foregroundStyle(Color.white)
                         .padding(.horizontal, 13)
                         .frame(height: 32)
-                        .background(Capsule().fill(Color(hex: "#32D74B")))
+                        .background(Capsule().fill(Color(red: 0.13, green: 0.72, blue: 0.42)))
                         .frame(minHeight: 40)
                         .contentShape(Capsule())
                     }
@@ -459,7 +470,7 @@ struct ActiveWorkoutView: View {
                 .padding(.vertical, 8)
             } else {
                 // ACTIVE SESSION TELEMETRY + START SET PILL
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     hudMetric(
                         label: "TIME",
                         value: Calculations.formatDuration(workoutStore.workoutDuration),
@@ -472,7 +483,7 @@ struct ActiveWorkoutView: View {
                             .frame(width: 0.75, height: 24)
 
                         hudMetric(
-                            label: "VOL (\(workoutStore.unit.rawValue.uppercased()))",
+                            label: "VOL",
                             value: formatCompactVolume(metrics.volume),
                             palette: palette
                         )
@@ -499,14 +510,17 @@ struct ActiveWorkoutView: View {
                                     .font(.system(size: 10, weight: .bold))
                                 Text("Start")
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
+                                    .lineLimit(1)
                             }
+                            .fixedSize(horizontal: true, vertical: false)
                             .foregroundStyle(palette.accentFgColor)
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 13)
                             .frame(height: 32)
                             .background(Capsule().fill(palette.accentColor))
                             .frame(minHeight: 40)
                             .contentShape(Capsule())
                         }
+                        .fixedSize(horizontal: true, vertical: false)
                         .buttonStyle(PressScaleButtonStyle())
                         .accessibilityIdentifier("workout.hud.startSet")
                         .accessibilityLabel("Start \(next.setLabel)")
@@ -515,6 +529,8 @@ struct ActiveWorkoutView: View {
                             .font(.system(size: 10, weight: .bold, design: .rounded))
                             .kerning(0.9)
                             .foregroundStyle(palette.accentColor)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -893,7 +909,7 @@ struct ActiveWorkoutView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("workout.set.reps.\(ei).\(si)")
 
-            // Fixed Complete Toggle: Unlogged = subtle neutral outlined pill; Logged = solid emerald/accent fill with bounce!
+            // Fixed Complete Toggle: Unlogged = subtle neutral outlined pill; Logged = crisp white checkmark on vibrant emerald!
             Button {
                 if set.isCompleted {
                     workoutStore.uncompleteSet(exerciseIndex: ei, setIndex: si)
@@ -901,12 +917,12 @@ struct ActiveWorkoutView: View {
                     workoutStore.completeSet(exerciseIndex: ei, setIndex: si)
                 }
             } label: {
-                let completedGreen = Color(hex: "#32D74B")
+                let completedEmerald = Color(red: 0.13, green: 0.72, blue: 0.42)
                 Image(systemName: "checkmark")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(
                         set.isCompleted
-                            ? Color.black
+                            ? Color.white
                             : (set.hasReps ? palette.textMutedColor : palette.textSubtleColor.opacity(0.45))
                     )
                     .symbolEffect(.bounce, value: set.isCompleted)
@@ -915,7 +931,7 @@ struct ActiveWorkoutView: View {
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
                             .fill(
                                 set.isCompleted
-                                    ? completedGreen
+                                    ? completedEmerald
                                     : (isDark ? Color.white.opacity(0.05) : palette.surface2Color.opacity(0.7))
                             )
                     )
@@ -942,7 +958,7 @@ struct ActiveWorkoutView: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(
                     set.isCompleted
-                        ? Color(hex: "#32D74B").opacity(isDark ? 0.13 : 0.10)
+                        ? Color(red: 0.13, green: 0.72, blue: 0.42).opacity(isDark ? 0.12 : 0.10)
                         : (isPlaying ? Color(hex: "#FF453A").opacity(0.11) : Color.clear)
                 )
         )
@@ -951,6 +967,7 @@ struct ActiveWorkoutView: View {
     }
 
     private func setTypeBadge(set: ActiveSet, index: Int, palette: ResolvedPalette) -> (label: String, foreground: Color, background: Color) {
+        let completedEmerald = Color(red: 0.13, green: 0.72, blue: 0.42)
         switch set.type {
         case SetType.warmup.rawValue:
             return ("W", Color(hex: "#E5A032"), Color(hex: "#E5A032").opacity(0.16))
@@ -961,8 +978,8 @@ struct ActiveWorkoutView: View {
         default:
             return (
                 "\(index + 1)",
-                set.isCompleted ? Color(hex: "#32D74B") : palette.textMutedColor,
-                set.isCompleted ? Color(hex: "#32D74B").opacity(0.15) : palette.surface2Color
+                set.isCompleted ? completedEmerald : palette.textMutedColor,
+                set.isCompleted ? completedEmerald.opacity(0.16) : palette.surface2Color
             )
         }
     }

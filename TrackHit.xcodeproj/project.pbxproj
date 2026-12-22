@@ -24,6 +24,7 @@
 		320C066B5DF278981A2DEBBC /* HapticEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4889436359794F29C0BCBC6E /* HapticEngine.swift */; };
 		392BFB3AC4092374532EBF10 /* WorkoutDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0856D4025DF37EC52DC5F6F0 /* WorkoutDetailView.swift */; };
 		429B15F7EDD8F4535513AF60 /* TrackHitSetActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1529993E49FD9B1BEB37A34F /* TrackHitSetActionIntent.swift */; };
+		4B82B0F0F8ACBBD9F629E488 /* TactilePlateDialSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D75C62BD437697CA2952FE /* TactilePlateDialSheet.swift */; };
 		4D5B41516273356C0C5DF460 /* ColorPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B447420B030F49827F02CB6 /* ColorPickerSheet.swift */; };
 		5045341AF6C543D9C178F194 /* WidgetSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60FD9407552A1F4F8EF1A323 /* WidgetSyncService.swift */; };
 		543F15973E841E8A856DE962 /* TrackHitWorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D762651CB20370EBD38267 /* TrackHitWorkoutAttributes.swift */; };
@@ -51,10 +52,10 @@
 		8E9761DE92D058C64BC83739 /* BackupSchema.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD608F4FCD8B01E89C9C8635 /* BackupSchema.swift */; };
 		90136BCF725F92120A668319 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D994E61968CF21E7CE2392D9 /* OFL.txt */; };
 		94C7653DABB53687B7DCA6A2 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A702599CF2603E0D933FE8B /* NotificationService.swift */; };
+		967885F2555D9FFFB0C983B5 /* PlateAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A51EFCD587FCF29660C709 /* PlateAudioEngine.swift */; };
 		9A1D1EF7C17E4AE9190D232C /* PersistenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108AB4862BA2D35455B2B46E /* PersistenceStore.swift */; };
 		A2074847009EAAF5FEA2CEB5 /* RoutineBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D8EB19C94C2B5F2342859E7 /* RoutineBuilderView.swift */; };
 		A21AFFDB47FBADE797E60AA5 /* TrackHitCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		AB5F4D9C42A46C077A4249F6 /* CustomNumpadOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C17E5E2448AF233BA5FCFA6F /* CustomNumpadOverlay.swift */; };
 		AD64F061F9D367B719DECD40 /* ExerciseCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048F4875D965918AE9230EDF /* ExerciseCatalog.swift */; };
 		B1EE5C61EDBB04266A0BB042 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2523AC0D57712BC0CBB41A23 /* PrivacyInfo.xcprivacy */; };
 		B4E91D15A399D9F0AB30EE1C /* WelcomePhrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34F429BDA478C7DE8C1DD57B /* WelcomePhrases.swift */; };
@@ -216,7 +217,8 @@
 		9F77904F039B1EC91AB8A116 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitLiveActivity.swift; sourceTree = "<group>"; };
 		BE15F5AEED41A51E4CB2D18D /* ConsistencyMapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsistencyMapCard.swift; sourceTree = "<group>"; };
-		C17E5E2448AF233BA5FCFA6F /* CustomNumpadOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomNumpadOverlay.swift; sourceTree = "<group>"; };
+		C3D75C62BD437697CA2952FE /* TactilePlateDialSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TactilePlateDialSheet.swift; sourceTree = "<group>"; };
+		C5A51EFCD587FCF29660C709 /* PlateAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlateAudioEngine.swift; sourceTree = "<group>"; };
 		CE705708F534EA253C557C38 /* BackupAndMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupAndMigrationTests.swift; sourceTree = "<group>"; };
 		D240214112920FCFFD45CC52 /* TrackHit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TrackHit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D7C458D793F5D829B8747319 /* ActiveWorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveWorkoutView.swift; sourceTree = "<group>"; };
@@ -278,6 +280,7 @@
 				84956EE60F0DFFAEEFF493C1 /* Color+Hex.swift */,
 				4889436359794F29C0BCBC6E /* HapticEngine.swift */,
 				5B2299AE75D6EAE63C280286 /* LiquidGlassModifiers.swift */,
+				C5A51EFCD587FCF29660C709 /* PlateAudioEngine.swift */,
 			);
 			path = DesignSystem;
 			sourceTree = "<group>";
@@ -354,8 +357,8 @@
 			isa = PBXGroup;
 			children = (
 				D7C458D793F5D829B8747319 /* ActiveWorkoutView.swift */,
-				C17E5E2448AF233BA5FCFA6F /* CustomNumpadOverlay.swift */,
 				670A4A6FED0CFD8CE9B90A3F /* PRCelebrationOverlay.swift */,
+				C3D75C62BD437697CA2952FE /* TactilePlateDialSheet.swift */,
 				D9B21F53896F500DE5220A6D /* WorkoutSummaryView.swift */,
 			);
 			path = WorkoutFlow;
@@ -688,7 +691,6 @@
 				604C4E036ED106A9BA296786 /* ConsistencyMapCard.swift in Sources */,
 				59A797DB75C159E380D0B705 /* CustomExerciseEditorView.swift in Sources */,
 				752D027E0C86420CC63D8127 /* CustomExercisesView.swift in Sources */,
-				AB5F4D9C42A46C077A4249F6 /* CustomNumpadOverlay.swift in Sources */,
 				7B460CB78B44B3192E4808AB /* DashboardView.swift in Sources */,
 				0839FBAD056D57AAB7A4B5AD /* ExerciseSearchSheet.swift in Sources */,
 				320C066B5DF278981A2DEBBC /* HapticEngine.swift in Sources */,
@@ -696,6 +698,7 @@
 				FEBC63508052DE95909DE8AF /* LiveActivityService.swift in Sources */,
 				94C7653DABB53687B7DCA6A2 /* NotificationService.swift in Sources */,
 				B78EEBC27CBBFB8F0ED84C1B /* PRCelebrationOverlay.swift in Sources */,
+				967885F2555D9FFFB0C983B5 /* PlateAudioEngine.swift in Sources */,
 				F823871A1700844E71117A62 /* ProgressionCharts.swift in Sources */,
 				F2EB414E07534BED66A1FE1F /* RootTabView.swift in Sources */,
 				A2074847009EAAF5FEA2CEB5 /* RoutineBuilderView.swift in Sources */,
@@ -703,6 +706,7 @@
 				8BD60CA81725F1CB502C4181 /* SettingsView.swift in Sources */,
 				7E769E96FED745E142A6EC0F /* ShareRenderer.swift in Sources */,
 				D8D8EF890C2219D8B8F3C6D6 /* StrengthRadarCard.swift in Sources */,
+				4B82B0F0F8ACBBD9F629E488 /* TactilePlateDialSheet.swift in Sources */,
 				00428C652D0E2B8B435F1921 /* ThemeStore.swift in Sources */,
 				154F608B283E537E301D7909 /* TrackHitApp.swift in Sources */,
 				429B15F7EDD8F4535513AF60 /* TrackHitSetActionIntent.swift in Sources */,

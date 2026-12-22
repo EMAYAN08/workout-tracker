@@ -213,6 +213,10 @@ struct MiniWorkoutAccessoryView: View {
             }
         } else {
             fullPill
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(themeStore.palette.surfaceColor.opacity(themeStore.isDark ? 0.88 : 0.92))
+                )
                 .trackHitGlass(in: Capsule(), interactive: true)
                 .shadow(color: Color.black.opacity(themeStore.isDark ? 0.45 : 0.14), radius: 14, x: 0, y: 8)
         }
@@ -224,9 +228,10 @@ struct MiniWorkoutAccessoryView: View {
             workout: workoutStore.activeWorkout,
             playingSet: workoutStore.playingSet
         )
+        let isCountingRest = workoutStore.isResting && workoutStore.restRemaining > 0
         let phaseColor: Color = workoutStore.playingSet != nil
             ? Color(hex: "#FF453A")
-            : (workoutStore.isResting ? (workoutStore.restRemaining > 0 ? Color(hex: "#389EFF") : Color(hex: "#32D74B")) : palette.accentColor)
+            : (isCountingRest ? Color(hex: "#389EFF") : palette.accentColor)
 
         return Button(action: onTap) {
             HStack(spacing: 12) {
@@ -252,7 +257,7 @@ struct MiniWorkoutAccessoryView: View {
                     if workoutStore.playingSet != nil {
                         Text(Calculations.formatDuration(workoutStore.setTimer))
                             .foregroundStyle(phaseColor)
-                    } else if workoutStore.isResting {
+                    } else if isCountingRest {
                         Text(LiveActivityLogic.formatRestClock(workoutStore.restRemaining))
                             .foregroundStyle(phaseColor)
                     } else {
@@ -285,13 +290,15 @@ private struct AdaptiveMiniWorkoutContent: View {
 
     var body: some View {
         let palette = themeStore.palette
+        let isDark = themeStore.isDark
         let copy = LiveActivityLogic.miniWorkoutCopy(
             workout: workoutStore.activeWorkout,
             playingSet: workoutStore.playingSet
         )
+        let isCountingRest = workoutStore.isResting && workoutStore.restRemaining > 0
         let phaseColor: Color = workoutStore.playingSet != nil
             ? Color(hex: "#FF453A")
-            : (workoutStore.isResting ? (workoutStore.restRemaining > 0 ? Color(hex: "#389EFF") : Color(hex: "#32D74B")) : palette.accentColor)
+            : (isCountingRest ? Color(hex: "#389EFF") : palette.accentColor)
 
         Button(action: onTap) {
             if placement == .inline {
@@ -307,17 +314,24 @@ private struct AdaptiveMiniWorkoutContent: View {
                     Group {
                         if workoutStore.playingSet != nil {
                             Text(Calculations.formatDuration(workoutStore.setTimer))
-                        } else if workoutStore.isResting {
+                                .foregroundStyle(phaseColor)
+                        } else if isCountingRest {
                             Text(LiveActivityLogic.formatRestClock(workoutStore.restRemaining))
+                                .foregroundStyle(phaseColor)
                         } else {
                             Text(Calculations.formatDuration(workoutStore.workoutDuration))
+                                .foregroundStyle(palette.textColor)
                         }
                     }
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(phaseColor)
                 }
                 .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(palette.surfaceColor.opacity(isDark ? 0.88 : 0.92))
+                )
                 .contentShape(Capsule())
             } else {
                 HStack(spacing: 12) {
@@ -343,7 +357,7 @@ private struct AdaptiveMiniWorkoutContent: View {
                         if workoutStore.playingSet != nil {
                             Text(Calculations.formatDuration(workoutStore.setTimer))
                                 .foregroundStyle(phaseColor)
-                        } else if workoutStore.isResting {
+                        } else if isCountingRest {
                             Text(LiveActivityLogic.formatRestClock(workoutStore.restRemaining))
                                 .foregroundStyle(phaseColor)
                         } else {
@@ -360,6 +374,10 @@ private struct AdaptiveMiniWorkoutContent: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(palette.surfaceColor.opacity(isDark ? 0.88 : 0.92))
+                )
                 .contentShape(Capsule())
             }
         }
