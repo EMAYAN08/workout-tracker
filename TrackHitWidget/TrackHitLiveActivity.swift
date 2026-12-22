@@ -290,8 +290,8 @@ private struct LiveActionButtons17: View {
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                     }
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 11)
-                    .frame(height: 36)
+                    .padding(.horizontal, 12)
+                    .frame(height: 40)
                     .background(
                         Capsule(style: .continuous)
                             .fill(Color.white.opacity(0.14))
@@ -304,7 +304,7 @@ private struct LiveActionButtons17: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 40, height: 40)
                         .background(
                             Circle()
                                 .fill(Color.white.opacity(0.14))
@@ -318,8 +318,8 @@ private struct LiveActionButtons17: View {
                 Button(intent: intent(phase == .inSet ? "complete" : "start")) {
                     Image(systemName: phase == .inSet ? "checkmark" : "play.fill")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(phase == .inSet ? .black : .black)
-                        .frame(width: 56, height: 36)
+                        .foregroundStyle(.black)
+                        .frame(width: 58, height: 40)
                         .background(
                             Capsule(style: .continuous)
                                 .fill(phase == .restOver ? phase.accent : Color.white)
@@ -334,6 +334,7 @@ private struct LiveActionButtons17: View {
 // MARK: - Lock Screen
 
 struct TrackHitLockScreenView: View {
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     let context: ActivityViewContext<TrackHitWorkoutAttributes>
 
     var body: some View {
@@ -345,10 +346,10 @@ struct TrackHitLockScreenView: View {
                 HStack(spacing: 6) {
                     Image(systemName: phase.symbol)
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(phase.accent)
+                        .foregroundStyle(phase.accent.opacity(isLuminanceReduced ? 0.7 : 1.0))
                     Text(context.attributes.workoutName)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.84))
+                        .foregroundStyle(Color.white.opacity(isLuminanceReduced ? 0.65 : 0.88))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -363,9 +364,8 @@ struct TrackHitLockScreenView: View {
         .background(
             LinearGradient(
                 colors: [
-                    phase.accent.opacity(0.14),
-                    Color.black.opacity(0.92),
-                    Color.black,
+                    phase.accent.opacity(isLuminanceReduced ? 0.05 : 0.14),
+                    Color.black.opacity(isLuminanceReduced ? 0.82 : 0.55),
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -375,11 +375,14 @@ struct TrackHitLockScreenView: View {
             ContainerRelativeShape()
                 .strokeBorder(
                     LinearGradient(
-                        colors: [phase.accent.opacity(0.9), phase.accent.opacity(0.28)],
+                        colors: [
+                            Color.white.opacity(isLuminanceReduced ? 0.10 : 0.24),
+                            phase.accent.opacity(isLuminanceReduced ? 0.18 : 0.45),
+                        ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 1.25
+                    lineWidth: 0.6
                 )
         )
         .widgetURL(URL(string: "trackit://"))
@@ -393,7 +396,7 @@ struct TrackHitWorkoutLiveActivity: Widget {
         ActivityConfiguration(for: TrackHitWorkoutAttributes.self) { context in
             let phase = context.state.phase(isStale: context.isStale)
             TrackHitLockScreenView(context: context)
-                .activityBackgroundTint(Color.black)
+                .activityBackgroundTint(Color.black.opacity(0.45))
                 .activitySystemActionForegroundColor(phase.accent)
         } dynamicIsland: { context in
             let state = context.state
@@ -443,7 +446,7 @@ struct TrackHitWorkoutLiveActivity: Widget {
                 .font(.system(.caption, design: .rounded).weight(.bold))
                 .monospacedDigit()
                 .foregroundStyle(phase == .idle || phase == .done ? .white : phase.accent)
-                .frame(maxWidth: 48)
+                .frame(maxWidth: 56)
             } minimal: {
                 if phase == .resting, let range = state.restRange {
                     ProgressView(
@@ -454,6 +457,7 @@ struct TrackHitWorkoutLiveActivity: Widget {
                     )
                     .progressViewStyle(.circular)
                     .tint(phase.accent)
+                    .frame(width: 22, height: 22)
                 } else {
                     Image(systemName: phase.symbol)
                         .font(.system(size: 12, weight: .semibold))

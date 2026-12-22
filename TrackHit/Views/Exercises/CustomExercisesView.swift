@@ -56,15 +56,22 @@ struct CustomExercisesView: View {
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
                                         .foregroundStyle(palette.textSubtleColor)
+                                        .frame(width: 32, height: 32)
+                                        .contentShape(Circle())
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 11)
-                        .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 14)
+                        .frame(minHeight: 44)
+                        .background(Capsule(style: .continuous).fill(palette.surfaceColor))
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
+                        )
+                        .padding(.horizontal, 16)
 
-                        // Muscle group filter chips
+                        // Muscle group filter chips (edge-to-edge scroll)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 ForEach(filterGroups, id: \.self) { group in
@@ -76,8 +83,8 @@ struct CustomExercisesView: View {
                                         Text(group == "all" ? "All" : MuscleTagPalette.titleCase(group))
                                             .font(.system(size: 12, weight: .semibold, design: .rounded))
                                             .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 7)
+                                            .padding(.horizontal, 14)
+                                            .frame(minHeight: 34)
                                             .background(
                                                 Capsule(style: .continuous)
                                                     .fill(selected ? palette.accentColor : palette.surfaceColor)
@@ -86,22 +93,26 @@ struct CustomExercisesView: View {
                                                 Capsule(style: .continuous)
                                                     .strokeBorder(palette.borderColor.opacity(selected ? 0 : 0.7), lineWidth: 0.6)
                                             )
+                                            .frame(minHeight: 40)
+                                            .contentShape(Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
                             }
                         }
+                        .contentMargins(.horizontal, 16, for: .scrollContent)
 
                         if filteredExercises.isEmpty {
                             emptyState(palette: palette, isDark: isDark)
+                                .padding(.horizontal, 16)
                                 .padding(.top, 10)
                         } else {
                             ForEach(filteredExercises) { ex in
                                 exerciseCard(ex, palette: palette, isDark: isDark)
+                                    .padding(.horizontal, 16)
                             }
                         }
                     }
-                    .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 100)
                 }
@@ -171,27 +182,33 @@ struct CustomExercisesView: View {
                     }
                 }
                 Spacer()
-                Button {
-                    HapticEngine.light()
-                    editorContext = EditorContext(exercise: exercise)
-                } label: {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(palette.textMutedColor)
-                        .frame(width: 34, height: 34)
-                }
-                .buttonStyle(.plain)
+                HStack(spacing: 0) {
+                    Button {
+                        HapticEngine.light()
+                        editorContext = EditorContext(exercise: exercise)
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(palette.textMutedColor)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Edit \(exercise.name)")
 
-                Button {
-                    HapticEngine.light()
-                    exerciseToDelete = exercise
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(palette.dangerColor)
-                        .frame(width: 34, height: 34)
+                    Button {
+                        HapticEngine.light()
+                        exerciseToDelete = exercise
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(palette.dangerColor)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Delete \(exercise.name)")
                 }
-                .buttonStyle(.plain)
 
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
@@ -248,6 +265,7 @@ struct CustomExercisesView: View {
         }
         .padding(16)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("exercises.card.\(exercise.id)")
     }
 

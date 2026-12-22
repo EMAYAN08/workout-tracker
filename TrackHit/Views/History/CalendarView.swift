@@ -86,54 +86,59 @@ struct CalendarView: View {
 
             ScrollView {
                 VStack(spacing: 16) {
-                    // Month navigation header
-                    HStack {
-                        Button {
-                            HapticEngine.selection()
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                monthOffset += 1
-                                spotlightKey = nil
+                    // Calendar Card with inline month navigation
+                    VStack(spacing: 12) {
+                        HStack {
+                            Button {
+                                HapticEngine.selection()
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                                    monthOffset += 1
+                                    spotlightKey = nil
+                                }
+                            } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(palette.textColor)
+                                    .frame(width: 34, height: 34)
+                                    .background(Circle().fill(palette.surface2Color))
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Circle())
                             }
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 14, weight: .bold))
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("calendar.prevMonth")
+                            .accessibilityLabel("Previous month")
+
+                            Spacer()
+
+                            Text(monthTitle)
+                                .font(.system(size: 18, weight: .bold))
                                 .foregroundStyle(palette.textColor)
-                                .frame(width: 36, height: 36)
-                                .background(Circle().fill(palette.surfaceColor))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("calendar.prevMonth")
-                        .accessibilityLabel("Previous month")
 
-                        Spacer()
+                            Spacer()
 
-                        Text(monthTitle)
-                            .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(palette.textColor)
-
-                        Spacer()
-
-                        Button {
-                            HapticEngine.selection()
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                monthOffset = max(0, monthOffset - 1)
-                                spotlightKey = nil
+                            Button {
+                                HapticEngine.selection()
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                                    monthOffset = max(0, monthOffset - 1)
+                                    spotlightKey = nil
+                                }
+                            } label: {
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(monthOffset > 0 ? palette.textColor : palette.textSubtleColor.opacity(0.4))
+                                    .frame(width: 34, height: 34)
+                                    .background(Circle().fill(palette.surface2Color))
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Circle())
                             }
-                        } label: {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundStyle(monthOffset > 0 ? palette.textColor : palette.textSubtleColor.opacity(0.4))
-                                .frame(width: 36, height: 36)
-                                .background(Circle().fill(palette.surfaceColor))
+                            .buttonStyle(.plain)
+                            .disabled(monthOffset == 0)
+                            .accessibilityIdentifier("calendar.nextMonth")
+                            .accessibilityLabel("Next month")
                         }
-                        .buttonStyle(.plain)
-                        .disabled(monthOffset == 0)
-                        .accessibilityIdentifier("calendar.nextMonth")
-                        .accessibilityLabel("Next month")
-                    }
+                        .padding(.horizontal, -4)
+                        .padding(.vertical, -4)
 
-                    // Calendar Card
-                    VStack(spacing: 10) {
                         HStack(spacing: 6) {
                             ForEach(weekdays, id: \.self) { label in
                                 Text(label)
@@ -277,6 +282,17 @@ struct CalendarView: View {
             return entries.contains(where: { $0.key == spot })
         }()
 
+        let isFuture = date > today
+        let isSplit = entries.count > 1
+        let digitColor: Color = {
+            if !hasWorkouts {
+                return isFuture ? palette.textSubtleColor.opacity(0.55) : palette.textColor
+            }
+            if isSplit { return .white }
+            let lum = ThemeTokens.hexLuminance(entries[0].color)
+            return lum > 0.62 ? Color(hex: "#141414") : Color.white
+        }()
+
         let tileContent = ZStack {
             if hasWorkouts {
                 // Vertical split bands for multi-routine days
@@ -289,14 +305,27 @@ struct CalendarView: View {
                 .opacity(matchesSpotlight ? 1.0 : 0.22)
             } else {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(palette.surface2Color.opacity(isDark ? 0.65 : 0.9))
+                    .fill(
+                        palette.surface2Color.opacity(
+                            isFuture
+                                ? (isDark ? 0.26 : 0.42)
+                                : (isDark ? 0.68 : 0.92)
+                        )
+                    )
             }
 
             Text("\(dayNum)")
                 .font(.system(size: 14, weight: hasWorkouts ? .bold : .medium, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(hasWorkouts ? Color.white : palette.textColor)
-                .shadow(color: hasWorkouts ? Color.black.opacity(0.35) : .clear, radius: 1, x: 0, y: 1)
+                .foregroundStyle(digitColor)
+                .padding(.horizontal, isSplit ? 5 : 0)
+                .padding(.vertical, isSplit ? 2 : 0)
+                .background {
+                    if isSplit {
+                        Capsule()
+                            .fill(Color.black.opacity(0.28))
+                    }
+                }
                 .opacity(matchesSpotlight ? 1.0 : 0.45)
         }
         .frame(height: 46)

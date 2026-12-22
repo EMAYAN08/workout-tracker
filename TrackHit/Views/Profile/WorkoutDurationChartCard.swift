@@ -9,6 +9,7 @@ struct WorkoutDurationChartCard: View {
     @State private var displayUnit: DurationUnit = .mins
     @State private var range: ChartRange = .m1
     @State private var selectedBucketKey: String?
+    @Namespace private var unitNamespace
 
     private enum DurationUnit: String, CaseIterable, Identifiable {
         case mins
@@ -16,9 +17,6 @@ struct WorkoutDurationChartCard: View {
         var id: String { rawValue }
         var label: String {
             self == .mins ? "Minutes" : "Hours"
-        }
-        var shortUnit: String {
-            self == .mins ? "min" : "hr"
         }
     }
 
@@ -44,6 +42,7 @@ struct WorkoutDurationChartCard: View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
         let data = series
+        let keysToShow = chartThinnedKeys(data)
         let avg = averageInfo
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
 
@@ -54,13 +53,46 @@ struct WorkoutDurationChartCard: View {
                 palette: palette
             )
 
-            VStack(alignment: .leading, spacing: 14) {
-                Picker("Unit", selection: $displayUnit) {
+            VStack(alignment: .leading, spacing: 12) {
+                // Unified Capsule Toggle Pill
+                HStack(spacing: 4) {
                     ForEach(DurationUnit.allCases) { u in
-                        Text(u.label).tag(u)
+                        let selected = displayUnit == u
+                        Button {
+                            guard displayUnit != u else { return }
+                            HapticEngine.selection()
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                displayUnit = u
+                                selectedBucketKey = nil
+                            }
+                        } label: {
+                            Text(u.label)
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 30)
+                                .background {
+                                    if selected {
+                                        Capsule(style: .continuous)
+                                            .fill(palette.accentColor)
+                                            .matchedGeometryEffect(id: "durUnitPill", in: unitNamespace)
+                                    }
+                                }
+                                .frame(minHeight: 38)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                .pickerStyle(.segmented)
+                .padding(3)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(palette.borderColor.opacity(0.55), lineWidth: 0.6)
+                )
 
                 HStack(alignment: .lastTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -115,14 +147,21 @@ struct WorkoutDurationChartCard: View {
                         .cornerRadius(4)
                     }
                     .chartXSelection(value: $selectedBucketKey)
+                    .chartPlotStyle { plot in
+                        plot.padding(.horizontal, 14)
+                    }
                     .chartXAxis {
-                        AxisMarks(values: thinnedBarKeys(data)) { value in
+                        AxisMarks(values: keysToShow) { value in
                             if let key = value.as(String.self),
                                let bucket = data.first(where: { $0.key == key }) {
-                                AxisValueLabel {
+                                let anchor: UnitPoint = key == keysToShow.first
+                                    ? .topLeading
+                                    : (key == keysToShow.last ? .topTrailing : .top)
+                                AxisValueLabel(anchor: anchor) {
                                     Text(bucket.dateLabel)
                                         .font(.system(size: 10, weight: .medium, design: .rounded))
                                         .foregroundStyle(palette.chartAxisColor)
+                                        .fixedSize()
                                 }
                             }
                         }
@@ -136,26 +175,11 @@ struct WorkoutDurationChartCard: View {
                                 .foregroundStyle(palette.chartAxisColor)
                         }
                     }
-                    .frame(height: 190)
+                    .frame(height: 194)
                 }
             }
             .padding(16)
             .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
         }
-    }
-
-    private func thinnedBarKeys(_ data: [ChartBucket], maxLabels: Int = 5) -> [String] {
-        guard data.count > maxLabels else { return data.map(\.key) }
-        let step = max(1, Int((Double(data.count - 1) / Double(maxLabels - 1)).rounded(.up)))
-        var out: [String] = []
-        var i = 0
-        while i < data.count {
-            out.append(data[i].key)
-            i += step
-        }
-        if let last = data.last?.key, out.last != last {
-            out.append(last)
-        }
-        return out
     }
 }

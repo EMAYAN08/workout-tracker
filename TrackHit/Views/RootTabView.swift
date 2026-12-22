@@ -100,7 +100,13 @@ struct RootTabView: View {
             .tag(AppTab.exercises)
 
             NavigationStack(path: $profilePath) {
-                DashboardView(scrollToTopToken: scrollToTopToken[.profile] ?? 0)
+                DashboardView(
+                    scrollToTopToken: scrollToTopToken[.profile] ?? 0,
+                    onOpenSettings: {
+                        HapticEngine.selection()
+                        selectedTab = .settings
+                    }
+                )
                     .navigationDestination(for: ProfileDestination.self) { destination in
                         switch destination {
                         case .calendar:
@@ -128,7 +134,7 @@ struct RootTabView: View {
 
         if #available(iOS 26.1, *) {
             base
-                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabBarMinimizeBehavior(.never)
                 .tabViewBottomAccessory(isEnabled: showMiniAccessory) {
                     MiniWorkoutAccessoryView(isInlineAdaptive: true) {
                         HapticEngine.medium()
@@ -137,7 +143,7 @@ struct RootTabView: View {
                 }
         } else if #available(iOS 26.0, *) {
             base
-                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabBarMinimizeBehavior(.never)
                 .overlay(alignment: .bottom) {
                     if showMiniAccessory {
                         MiniWorkoutAccessoryView(isInlineAdaptive: false) {
@@ -298,10 +304,18 @@ private struct AdaptiveMiniWorkoutContent: View {
                         .foregroundStyle(palette.textColor)
                         .lineLimit(1)
                     Spacer(minLength: 4)
-                    Text(Calculations.formatDuration(workoutStore.workoutDuration))
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(phaseColor)
+                    Group {
+                        if workoutStore.playingSet != nil {
+                            Text(Calculations.formatDuration(workoutStore.setTimer))
+                        } else if workoutStore.isResting {
+                            Text(LiveActivityLogic.formatRestClock(workoutStore.restRemaining))
+                        } else {
+                            Text(Calculations.formatDuration(workoutStore.workoutDuration))
+                        }
+                    }
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(phaseColor)
                 }
                 .padding(.horizontal, 12)
                 .contentShape(Capsule())

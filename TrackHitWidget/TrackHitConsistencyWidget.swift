@@ -33,6 +33,18 @@ struct ConsistencyColors: Codable {
         work: "#9AAA78",
         future: "#070707"
     )
+
+    static let fallbackLight = ConsistencyColors(
+        background: "#FFFFFF",
+        border: "#D4D2CD",
+        text: "#141414",
+        textMuted: "#5C5C5C",
+        textSubtle: "#8A8A8A",
+        empty: "#E2E0DB",
+        rest: "#C4C2BC",
+        work: "#6E7C4E",
+        future: "#ECEBE7"
+    )
 }
 
 struct ConsistencySnapshot: Codable {
@@ -80,16 +92,20 @@ struct ConsistencyModel {
     let today: Date
     private let start: Date?
     private let codes: [Character]
+    private let isLightFallback: Bool
     private let cal = ConsistencyStore.calendar
 
-    init(snapshot: ConsistencySnapshot?, now: Date) {
+    init(snapshot: ConsistencySnapshot?, now: Date, isLightFallback: Bool = false) {
         self.snapshot = snapshot
         self.today = ConsistencyStore.calendar.startOfDay(for: now)
         self.start = snapshot.flatMap { ConsistencyStore.parseDay($0.startDate) }
         self.codes = Array(snapshot?.days ?? "")
+        self.isLightFallback = isLightFallback
     }
 
-    var colors: ConsistencyColors { snapshot?.colors ?? .fallback }
+    var colors: ConsistencyColors {
+        snapshot?.colors ?? (isLightFallback ? .fallbackLight : .fallback)
+    }
     var hasData: Bool { snapshot?.hasData ?? false }
 
     func day(_ date: Date) -> ConsistencyDay {
@@ -420,22 +436,43 @@ private struct ConsistencyLegend: View {
 
 struct ConsistencyWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
     let entry: ConsistencyEntry
 
     var body: some View {
-        let model = ConsistencyModel(snapshot: entry.snapshot, now: entry.date)
+        let model = ConsistencyModel(
+            snapshot: entry.snapshot,
+            now: entry.date,
+            isLightFallback: colorScheme == .light
+        )
         let colors = model.colors
         content(model)
             .widgetURL(URL(string: "trackit://"))
             .containerBackground(for: .widget) {
-                LinearGradient(
-                    colors: [
-                        Color(trackHitWidgetHex: colors.background),
-                        Color(trackHitWidgetHex: colors.background).opacity(0.95),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+                if renderingMode == .fullColor {
+                    ZStack {
+                        LinearGradient(
+                            colors: [
+                                Color(trackHitWidgetHex: colors.background),
+                                Color(trackHitWidgetHex: colors.background).opacity(0.96),
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        RadialGradient(
+                            colors: [
+                                Color(trackHitWidgetHex: colors.work).opacity(colorScheme == .light ? 0.12 : 0.16),
+                                Color.clear,
+                            ],
+                            center: .topLeading,
+                            startRadius: 8,
+                            endRadius: 210
+                        )
+                    }
+                } else {
+                    Color.clear
+                }
             }
     }
 
@@ -449,10 +486,14 @@ struct ConsistencyWidgetView: View {
             switch family {
             case .systemMedium:
                 HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 7) {
                         ConsistencyTitle(colors: colors)
                         ConsistencyStat(value: "\(s.score)%", label: "Score", colors: colors, big: true, accented: true)
                         ConsistencyStat(value: "\(s.days)", label: "Days", colors: colors)
+                        Text("LAST 2 MO")
+                            .font(.system(size: 8, weight: .bold, design: .rounded))
+                            .kerning(0.7)
+                            .foregroundStyle(Color(trackHitWidgetHex: colors.textSubtle))
                     }
                     .frame(width: 86, alignment: .leading)
                     ConsistencyGrid(model: model, weeks: 17, showMonths: true)
@@ -480,10 +521,14 @@ struct ConsistencyWidgetView: View {
                             .font(.system(size: 21, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(Color(trackHitWidgetHex: colors.text))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .widgetAccentable()
                         Text("\(s.days) days")
                             .font(.system(size: 10, weight: .semibold, design: .rounded))
                             .foregroundStyle(Color(trackHitWidgetHex: colors.textSubtle))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     ConsistencyGrid(model: model, weeks: 8)
                 }

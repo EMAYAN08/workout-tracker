@@ -37,50 +37,60 @@ struct ActiveWorkoutView: View {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             if let workout = activeWorkout {
-                VStack(spacing: 0) {
-                    topGlassBar(workout: workout, palette: palette, isDark: isDark)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 14) {
+                            telemetryHUD(palette: palette, isDark: isDark)
 
-                    telemetryHUD(palette: palette, isDark: isDark)
+                            if workout.exercises.isEmpty {
+                                restDayCard(palette: palette, isDark: isDark)
+                            } else {
+                                ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { ei, exercise in
+                                    exerciseCard(
+                                        exercise: exercise,
+                                        ei: ei,
+                                        totalExercises: workout.exercises.count,
+                                        proxy: proxy,
+                                        palette: palette,
+                                        isDark: isDark
+                                    )
+                                    .id("ex.\(exercise.id)")
+                                }
+                            }
+
+                            Button {
+                                HapticEngine.light()
+                                showSearch = true
+                            } label: {
+                                Label("Add Exercise", systemImage: "plus.circle.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                            }
+                            .trackHitGlassButton(prominent: false, tint: palette.accentColor)
+                            .buttonBorderShape(.roundedRectangle(radius: 18))
+                            .accessibilityIdentifier("activeWorkout.addExercise")
+                            .padding(.top, 4)
+
+                            Button {
+                                workoutStore.finishWorkout(auto: false)
+                            } label: {
+                                Text(workoutStore.isRestSession ? "Log Rest Day" : "Finish Workout")
+                                    .font(.system(size: 16, weight: .bold))
+                                    .foregroundStyle(palette.accentFgColor)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 13)
+                            }
+                            .trackHitGlassButton(prominent: true, tint: palette.accentColor)
+                            .buttonBorderShape(.roundedRectangle(radius: 18))
+                            .padding(.top, 2)
+                        }
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
-                        .padding(.bottom, 6)
-
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            LazyVStack(spacing: 14) {
-                                if workout.exercises.isEmpty {
-                                    restDayCard(palette: palette, isDark: isDark)
-                                } else {
-                                    ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { ei, exercise in
-                                        exerciseCard(
-                                            exercise: exercise,
-                                            ei: ei,
-                                            totalExercises: workout.exercises.count,
-                                            proxy: proxy,
-                                            palette: palette,
-                                            isDark: isDark
-                                        )
-                                        .id("ex.\(exercise.id)")
-                                    }
-                                }
-
-                                Button {
-                                    HapticEngine.light()
-                                    showSearch = true
-                                } label: {
-                                    Label("Add Exercise", systemImage: "plus.circle.fill")
-                                        .font(.system(size: 16, weight: .semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 12)
-                                }
-                                .trackHitGlassButton(prominent: false, tint: palette.accentColor)
-                                .accessibilityIdentifier("activeWorkout.addExercise")
-                                .padding(.top, 4)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.top, 10)
-                            .padding(.bottom, 120)
-                        }
+                        .padding(.bottom, 120)
+                    }
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        topGlassBar(workout: workout, palette: palette, isDark: isDark)
                     }
                 }
             }
@@ -169,28 +179,15 @@ struct ActiveWorkoutView: View {
                     showCancelConfirm = true
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(palette.dangerColor)
-                        .frame(width: 38, height: 38)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                 }
                 .trackHitGlass(in: Circle(), interactive: true)
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("activeWorkout.cancel")
                 .accessibilityLabel("Cancel workout")
-
-                Button {
-                    HapticEngine.light()
-                    workoutStore.workoutDocked = true
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(palette.textColor)
-                        .frame(width: 38, height: 38)
-                }
-                .trackHitGlass(in: Circle(), interactive: true)
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("activeWorkout.minimize")
-                .accessibilityLabel("Minimize workout")
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(workout.routineName ?? "Workout")
@@ -205,18 +202,34 @@ struct ActiveWorkoutView: View {
                 Spacer(minLength: 4)
 
                 Button {
+                    HapticEngine.light()
+                    workoutStore.workoutDocked = true
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(palette.textColor)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .trackHitGlass(in: Circle(), interactive: true)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("activeWorkout.minimize")
+                .accessibilityLabel("Minimize workout")
+
+                Button {
                     workoutStore.finishWorkout(auto: false)
                 } label: {
                     Text(workoutStore.isRestSession ? "Log Rest" : "Finish")
                         .font(.system(size: 14, weight: .bold))
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .frame(minHeight: 32)
                 }
                 .trackHitGlassButton(prominent: true, tint: palette.accentColor)
+                .frame(minHeight: 44)
                 .accessibilityIdentifier("activeWorkout.finish")
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.vertical, 8)
         }
     }
 
@@ -301,23 +314,25 @@ struct ActiveWorkoutView: View {
                             Text("Skip")
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
                                 .foregroundStyle(palette.textColor)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(Capsule().fill(Color.white.opacity(isDark ? 0.14 : 0.6)))
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 34)
+                                .background(Capsule().fill(Color.white.opacity(isDark ? 0.16 : 0.7)))
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("activeWorkout.skipRest")
                     }
                 } else {
-                    Text("READY")
+                    Text(workoutStore.isRestSession ? "RECOVERY" : "READY")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .kerning(0.8)
-                        .foregroundStyle(palette.textSubtleColor)
+                        .foregroundStyle(workoutStore.isRestSession ? palette.accentColor : palette.textSubtleColor)
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .trackHitGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: (inSet || resting) ? phaseColor.opacity(0.12) : nil)
+            .padding(.vertical, 10)
+            .trackHitGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: (inSet || resting) ? phaseColor.opacity(0.28) : nil)
         }
     }
 
@@ -409,9 +424,10 @@ struct ActiveWorkoutView: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 18))
+                        .font(.system(size: 19))
                         .foregroundStyle(palette.textMutedColor)
-                        .frame(width: 34, height: 34)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
 
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
@@ -439,10 +455,10 @@ struct ActiveWorkoutView: View {
 
                 // Table Column Headers
                 HStack(spacing: 8) {
-                    Text("SET").frame(width: 34, alignment: .leading)
+                    Text("SET").frame(width: 38, alignment: .leading)
                     Text(workoutStore.unit.rawValue.uppercased()).frame(maxWidth: .infinity)
                     Text("REPS").frame(maxWidth: .infinity)
-                    Text("LOG").frame(width: 78, alignment: .trailing)
+                    Text("LOG").frame(width: 92, alignment: .trailing)
                 }
                 .font(.system(size: 10, weight: .bold, design: .rounded))
                 .kerning(0.6)
@@ -464,8 +480,9 @@ struct ActiveWorkoutView: View {
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(palette.accentColor)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 36)
+                            .frame(minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accentSoftFillColor))
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("activeWorkout.addSet.\(ei)")
@@ -483,8 +500,9 @@ struct ActiveWorkoutView: View {
                                 .font(.system(size: 13, weight: .bold))
                                 .foregroundStyle(palette.textColor)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 36)
+                                .frame(minHeight: 44)
                                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("activeWorkout.nextExercise.\(ei)")
@@ -556,7 +574,8 @@ struct ActiveWorkoutView: View {
                             .foregroundStyle(palette.textSubtleColor)
                     }
                 }
-                .frame(width: 34, height: 38)
+                .frame(width: 38, height: 44)
+                .contentShape(Rectangle())
             }
 
             // Weight Cell
@@ -568,7 +587,7 @@ struct ActiveWorkoutView: View {
                     .monospacedDigit()
                     .foregroundStyle(set.weightText.isEmpty ? palette.textSubtleColor : palette.textColor)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 38)
+                    .frame(minHeight: 44)
                     .background(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(palette.surface2Color)
@@ -577,6 +596,7 @@ struct ActiveWorkoutView: View {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(isWeightFocused ? palette.accentColor : Color.clear, lineWidth: 1.5)
                     )
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("activeWorkout.weight.\(ei).\(si)")
@@ -590,7 +610,7 @@ struct ActiveWorkoutView: View {
                     .monospacedDigit()
                     .foregroundStyle(set.repsText.isEmpty ? palette.textSubtleColor : palette.textColor)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 38)
+                    .frame(minHeight: 44)
                     .background(
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(palette.surface2Color)
@@ -599,20 +619,27 @@ struct ActiveWorkoutView: View {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .strokeBorder(isRepsFocused ? palette.accentColor : Color.clear, lineWidth: 1.5)
                     )
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("activeWorkout.reps.\(ei).\(si)")
 
             // Action Controls (Play -> Cancel/Complete, or Completed Undo)
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 if set.isCompleted {
                     Button {
                         workoutStore.uncompleteSet(exerciseIndex: ei, setIndex: si)
                     } label: {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(palette.accentColor)
-                            .frame(width: 78, height: 38, alignment: .trailing)
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.uturn.backward")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(palette.textMutedColor)
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 22))
+                                .foregroundStyle(palette.accentColor)
+                        }
+                        .frame(width: 92, height: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("activeWorkout.complete.\(ei).\(si)")
@@ -624,8 +651,10 @@ struct ActiveWorkoutView: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(palette.textColor)
-                            .frame(width: 34, height: 36)
+                            .frame(width: 36, height: 36)
                             .background(Circle().fill(palette.surface3Color))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Cancel set \(si + 1)")
@@ -636,10 +665,12 @@ struct ActiveWorkoutView: View {
                         Image(systemName: "checkmark")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(set.hasReps ? Color.black : palette.textSubtleColor)
-                            .frame(width: 38, height: 36)
+                            .frame(width: 44, height: 38)
                             .background(
                                 Capsule().fill(set.hasReps ? Color(hex: "#32D74B") : palette.surface3Color)
                             )
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!set.hasReps)
@@ -652,8 +683,10 @@ struct ActiveWorkoutView: View {
                         Image(systemName: "play.fill")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(palette.textColor)
-                            .frame(width: 34, height: 36)
+                            .frame(width: 36, height: 36)
                             .background(Circle().fill(palette.surface2Color))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("activeWorkout.play.\(ei).\(si)")
@@ -665,10 +698,12 @@ struct ActiveWorkoutView: View {
                         Image(systemName: "checkmark")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(set.hasReps ? palette.accentFgColor : palette.textSubtleColor)
-                            .frame(width: 38, height: 36)
+                            .frame(width: 44, height: 38)
                             .background(
                                 Capsule().fill(set.hasReps ? palette.accentColor : palette.surface2Color)
                             )
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!set.hasReps)
@@ -676,7 +711,7 @@ struct ActiveWorkoutView: View {
                     .accessibilityLabel("Complete set \(si + 1)")
                 }
             }
-            .frame(width: 78, alignment: .trailing)
+            .frame(width: 92, alignment: .trailing)
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)

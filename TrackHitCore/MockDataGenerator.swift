@@ -16,10 +16,13 @@ public enum MockDataGenerator {
         ExerciseCatalog.all.filter { $0.muscleGroup == group }
     }
 
-    private static func setsFor(index: Int, unit: WeightUnit, completedAt: Double?) -> [WorkoutSet] {
-        let base: Double = unit == .kgs ? 40 : 85
+    private static func setsFor(index: Int, dayOffset: Int = 0, unit: WeightUnit, completedAt: Double?) -> [WorkoutSet] {
+        let base: Double = unit == .kgs ? 35 : 75
         let step: Double = unit == .kgs ? 2.5 : 5
-        let w = base + Double(index % 7) * step
+        // Gradual upward progression over 130 days with small session-to-session variation.
+        let progressionSteps = floor(Double(max(0, 130 - dayOffset)) / 14.0)
+        let variance = Double((index % 3) - 1)
+        let w = max(step * 4, base + (progressionSteps + variance + Double(index % 4)) * step)
         return [
             WorkoutSet(type: SetType.working.rawValue, reps: 10, weight: w, completedAt: completedAt),
             WorkoutSet(type: SetType.working.rawValue, reps: 8, weight: w + step, completedAt: completedAt),
@@ -41,21 +44,21 @@ public enum MockDataGenerator {
                 name: "Hex Bar Deadlift",
                 muscleGroup: "back",
                 unitSaved: unit,
-                defaultSets: setsFor(index: 3, unit: unit, completedAt: nowMs)
+                defaultSets: setsFor(index: 3, dayOffset: 0, unit: unit, completedAt: nowMs)
             ),
             ExerciseTemplate(
                 id: "mock_c_cable",
                 name: "Cable Lateral Raise",
                 muscleGroup: "shoulders",
                 unitSaved: unit,
-                defaultSets: setsFor(index: 1, unit: unit, completedAt: nowMs)
+                defaultSets: setsFor(index: 1, dayOffset: 0, unit: unit, completedAt: nowMs)
             ),
             ExerciseTemplate(
                 id: "mock_c_split",
                 name: "Front Foot Elevated Split Squat",
                 muscleGroup: "legs",
                 unitSaved: unit,
-                defaultSets: setsFor(index: 2, unit: unit, completedAt: nowMs)
+                defaultSets: setsFor(index: 2, dayOffset: 0, unit: unit, completedAt: nowMs)
             ),
         ]
 
@@ -71,7 +74,7 @@ public enum MockDataGenerator {
                             muscleGroup: ex.muscleGroup,
                             gifUrl: ex.gifUrl,
                             unitSaved: unit,
-                            defaultSets: setsFor(index: ri + gi + ei, unit: unit, completedAt: nil)
+                            defaultSets: setsFor(index: ri + gi + ei, dayOffset: 0, unit: unit, completedAt: nil)
                         )
                     )
                 }
@@ -84,7 +87,7 @@ public enum MockDataGenerator {
             guard let date = calendar.date(byAdding: .day, value: -d, to: today) else { continue }
             let weekday = calendar.component(.weekday, from: date) // Sun=1, Sat=7
             if weekday == 1 {
-                if d % 14 == 0 {
+                if ((d / 7) % 2) == 0 {
                     let iso = DateParsing.isoString(from: date)
                     workouts.append(
                         WorkoutSession(
@@ -104,8 +107,23 @@ public enum MockDataGenerator {
             if d % 9 == 4 { continue }
 
             let tpl = templates[d % 3]
-            let pool = Array(tpl.groups.flatMap { byGroup($0) }.prefix(6))
-            let takeCount = min(pool.count, 4 + (d % 2))
+            // Interleave exercises round-robin across every group in the template
+            // so Strength Radar covers Chest, Back, Legs, Shoulders, Core, and Arms evenly.
+            let groupedPools = tpl.groups.map { byGroup($0) }
+            var pool: [ExerciseTemplate] = []
+            for round in 0..<2 {
+                for (gi, groupList) in groupedPools.enumerated() where !groupList.isEmpty {
+                    let idx = (round + (d / 21) * 0 + gi * 0) % groupList.count
+                    // Keep primary exercise IDs stable over time so Progression charts show rich histories.
+                    let ex = groupList[(round + (round == 0 ? 0 : (d / 35) % min(2, groupList.count))) % groupList.count]
+                    if !pool.contains(where: { $0.id == ex.id }) {
+                        pool.append(ex)
+                    } else if idx + 1 < groupList.count {
+                        pool.append(groupList[idx + 1])
+                    }
+                }
+            }
+            let takeCount = min(pool.count, max(tpl.groups.count, 4 + (d % 2)))
             let exercises: [WorkoutExercise] = pool.prefix(takeCount).enumerated().map { ei, ex in
                 WorkoutExercise(
                     id: ex.id,
@@ -113,7 +131,7 @@ public enum MockDataGenerator {
                     muscleGroup: ex.muscleGroup,
                     gifUrl: ex.gifUrl,
                     unitSaved: unit,
-                    sets: setsFor(index: d + ei, unit: unit, completedAt: nowMs)
+                    sets: setsFor(index: d + ei, dayOffset: d, unit: unit, completedAt: nowMs)
                 )
             }
 

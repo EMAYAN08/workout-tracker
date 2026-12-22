@@ -72,10 +72,12 @@ struct CustomNumpadOverlay: View {
                             onRemoveSet?(safeSetIndex)
                         } label: {
                             Image(systemName: "minus.circle.fill")
-                                .font(.system(size: 22))
+                                .font(.system(size: 24))
                                 .foregroundStyle(sets.count > 1 ? palette.dangerColor : palette.textSubtleColor.opacity(0.4))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressScaleButtonStyle())
                         .disabled(sets.count <= 1)
                         .accessibilityIdentifier("numpad.removeSet")
 
@@ -84,10 +86,12 @@ struct CustomNumpadOverlay: View {
                             onAddSet?()
                         } label: {
                             Image(systemName: "plus.circle.fill")
-                                .font(.system(size: 22))
+                                .font(.system(size: 24))
                                 .foregroundStyle(palette.accentColor)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressScaleButtonStyle())
                         .accessibilityIdentifier("numpad.addSet")
                     }
                     .padding(.horizontal, 4)
@@ -156,24 +160,10 @@ struct CustomNumpadOverlay: View {
                     }
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, 18)
-                .background(
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(isDark ? Color(hex: "#141416").opacity(0.95) : Color.white.opacity(0.96))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                                .strokeBorder(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(isDark ? 0.2 : 0.9), palette.borderColor.opacity(0.4)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    ),
-                                    lineWidth: 0.85
-                                )
-                        )
-                        .shadow(color: Color.black.opacity(isDark ? 0.55 : 0.16), radius: 24, x: 0, y: -6)
-                        .ignoresSafeArea(edges: .bottom)
-                )
+                .padding(.bottom, 8)
+                .trackHitGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .shadow(color: Color.black.opacity(isDark ? 0.5 : 0.16), radius: 22, x: 0, y: -4)
+                .padding(.horizontal, 6)
             }
             .offset(y: max(0, dragOffset))
             .gesture(
@@ -242,14 +232,16 @@ struct CustomNumpadOverlay: View {
                                     .monospacedDigit()
                                     .foregroundStyle(isSelected ? palette.accentFgColor : palette.textColor)
                             }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 34)
                             .background(
                                 Capsule(style: .continuous)
                                     .fill(isSelected ? palette.accentColor : palette.surface2Color)
                             )
+                            .frame(minHeight: 40)
+                            .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressScaleButtonStyle())
                     }
                 }
             }
@@ -268,14 +260,16 @@ struct CustomNumpadOverlay: View {
             Text(title)
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 36)
                 .background(
                     Capsule(style: .continuous)
                         .fill(selected ? palette.accentColor : palette.surface2Color)
                 )
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
         .accessibilityIdentifier(id)
     }
 
@@ -295,7 +289,7 @@ struct CustomNumpadOverlay: View {
                         .fill(palette.surface2Color)
                 )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle(scale: 0.94))
         .accessibilityIdentifier("numpad.key.\(digit)")
     }
 
@@ -316,7 +310,7 @@ struct CustomNumpadOverlay: View {
                         .fill(palette.surface2Color.opacity(disabled ? 0.45 : 1.0))
                 )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle(scale: 0.94))
         .disabled(disabled)
         .accessibilityIdentifier("numpad.key..")
     }
@@ -334,7 +328,7 @@ struct CustomNumpadOverlay: View {
                 .frame(height: 54)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle(scale: 0.94))
         .accessibilityIdentifier(id)
     }
 
@@ -350,7 +344,7 @@ struct CustomNumpadOverlay: View {
                 .frame(height: 54)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle(scale: 0.94))
         .accessibilityIdentifier(id)
     }
 

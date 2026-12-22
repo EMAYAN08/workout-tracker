@@ -17,6 +17,15 @@ struct SettingsView: View {
     @State private var statusMessage: String?
 
     @State private var activeColorPicker: ColorPickerTarget?
+    @Namespace private var themeTrackNamespace
+    @Namespace private var unitTrackNamespace
+
+    private var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "2.0.0"
+        let build = info?["CFBundleVersion"] as? String ?? "8"
+        return "Version \(short) (\(build))"
+    }
 
     private enum ColorPickerTarget: Identifiable {
         case accent
@@ -90,26 +99,43 @@ struct SettingsView: View {
                                         .font(.system(size: 16, weight: .semibold))
                                         .foregroundStyle(palette.textColor)
                                     Spacer()
-                                    HStack(spacing: 6) {
-                                        optionPill(
+                                    HStack(spacing: 3) {
+                                        trackOptionPill(
                                             title: "Dark",
                                             selected: themeStore.isDark,
                                             id: "settings.theme.dark",
+                                            matchId: "themeTrackPill",
+                                            namespace: themeTrackNamespace,
                                             palette: palette
                                         ) {
                                             HapticEngine.selection()
-                                            themeStore.setScheme(.dark)
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                                themeStore.setScheme(.dark)
+                                            }
                                         }
-                                        optionPill(
+                                        trackOptionPill(
                                             title: "Light",
                                             selected: !themeStore.isDark,
                                             id: "settings.theme.light",
+                                            matchId: "themeTrackPill",
+                                            namespace: themeTrackNamespace,
                                             palette: palette
                                         ) {
                                             HapticEngine.selection()
-                                            themeStore.setScheme(.light)
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                                themeStore.setScheme(.light)
+                                            }
                                         }
                                     }
+                                    .padding(3)
+                                    .background(
+                                        Capsule(style: .continuous)
+                                            .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                                    )
+                                    .overlay(
+                                        Capsule(style: .continuous)
+                                            .strokeBorder(palette.borderColor.opacity(0.55), lineWidth: 0.6)
+                                    )
                                 }
 
                                 Divider().overlay(palette.borderColor)
@@ -119,26 +145,43 @@ struct SettingsView: View {
                                         .font(.system(size: 16, weight: .semibold))
                                         .foregroundStyle(palette.textColor)
                                     Spacer()
-                                    HStack(spacing: 6) {
-                                        optionPill(
+                                    HStack(spacing: 3) {
+                                        trackOptionPill(
                                             title: "LB",
                                             selected: workoutStore.unit == .lbs,
                                             id: "settings.unit.lbs",
+                                            matchId: "unitTrackPill",
+                                            namespace: unitTrackNamespace,
                                             palette: palette
                                         ) {
                                             HapticEngine.selection()
-                                            workoutStore.setUnit(.lbs)
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                                workoutStore.setUnit(.lbs)
+                                            }
                                         }
-                                        optionPill(
+                                        trackOptionPill(
                                             title: "KG",
                                             selected: workoutStore.unit == .kgs,
                                             id: "settings.unit.kgs",
+                                            matchId: "unitTrackPill",
+                                            namespace: unitTrackNamespace,
                                             palette: palette
                                         ) {
                                             HapticEngine.selection()
-                                            workoutStore.setUnit(.kgs)
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                                workoutStore.setUnit(.kgs)
+                                            }
                                         }
                                     }
+                                    .padding(3)
+                                    .background(
+                                        Capsule(style: .continuous)
+                                            .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                                    )
+                                    .overlay(
+                                        Capsule(style: .continuous)
+                                            .strokeBorder(palette.borderColor.opacity(0.55), lineWidth: 0.6)
+                                    )
                                 }
                             }
                         }
@@ -287,7 +330,7 @@ struct SettingsView: View {
                                 .font(TrackHitTypography.brand(size: 16))
                                 .kerning(3)
                                 .foregroundStyle(palette.textColor)
-                            Text("Version 2.0.0 (8)")
+                            Text(versionText)
                                 .font(.caption)
                                 .foregroundStyle(palette.textSubtleColor)
                         }
@@ -406,6 +449,35 @@ struct SettingsView: View {
         }
     }
 
+    private func trackOptionPill(
+        title: String,
+        selected: Bool,
+        id: String,
+        matchId: String,
+        namespace: Namespace.ID,
+        palette: ResolvedPalette,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 32)
+                .background {
+                    if selected {
+                        Capsule(style: .continuous)
+                            .fill(palette.accentColor)
+                            .matchedGeometryEffect(id: matchId, in: namespace)
+                    }
+                }
+                .frame(minHeight: 38)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+
     private func optionPill(
         title: String,
         selected: Bool,
@@ -419,12 +491,14 @@ struct SettingsView: View {
                 .font(.system(size: 13, weight: .bold, design: .rounded))
                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                 .padding(.horizontal, 14)
-                .padding(.vertical, 8)
+                .frame(minHeight: 38)
                 .frame(maxWidth: expand ? .infinity : nil)
                 .background(
                     Capsule(style: .continuous)
                         .fill(selected ? palette.accentColor : palette.surface2Color)
                 )
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
@@ -441,7 +515,7 @@ struct SettingsView: View {
         onSelectSwatch: @escaping (String) -> Void,
         onOpenPicker: @escaping () -> Void
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -462,8 +536,10 @@ struct SettingsView: View {
                     }
                     .foregroundStyle(palette.textColor)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
+                    .frame(minHeight: 34)
                     .background(Capsule().fill(palette.surface2Color))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -482,16 +558,19 @@ struct SettingsView: View {
                                 .overlay(
                                     Circle()
                                         .strokeBorder(selected ? palette.textColor : Color.clear, lineWidth: 2.5)
-                                        .padding(-3)
+                                        .padding(-4)
                                 )
+                                .frame(width: 40, height: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("\(title) \(swatch.label)")
                     }
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 2)
+                .padding(.vertical, 6)
             }
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .padding(.horizontal, -16)
         }
     }
 

@@ -5,6 +5,7 @@ struct DashboardView: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
     let scrollToTopToken: Int
+    var onOpenSettings: (() -> Void)? = nil
 
     @State private var expandedStat: String?
 
@@ -32,18 +33,27 @@ struct DashboardView: View {
                         Color.clear.frame(height: 1).id("dashboard.top")
 
                         if workoutStore.useMock {
-                            HStack(spacing: 8) {
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(palette.accentColor)
-                                Text("Demo data — toggle off in Settings.")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(palette.textMutedColor)
+                            Button {
+                                onOpenSettings?()
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "sparkles")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(palette.accentColor)
+                                    Text("Demo data — toggle off in Settings.")
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundStyle(palette.textMutedColor)
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(palette.textSubtleColor)
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .frame(minHeight: 36)
+                                .background(Capsule().fill(palette.surfaceColor))
+                                .overlay(Capsule().strokeBorder(palette.borderColor, lineWidth: 0.6))
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Capsule().fill(palette.surfaceColor))
-                            .overlay(Capsule().strokeBorder(palette.borderColor, lineWidth: 0.6))
+                            .buttonStyle(.plain)
                         }
 
                         // 2x2 KPI Grid

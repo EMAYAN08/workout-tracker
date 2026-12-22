@@ -176,18 +176,18 @@ struct TrackHitCardModifier: ViewModifier {
                     LinearGradient(
                         colors: isDark
                             ? [Color.white.opacity(0.14), border.opacity(0.55), Color.white.opacity(0.03)]
-                            : [Color.white.opacity(0.95), border.opacity(0.75), Color.black.opacity(0.05)],
+                            : [Color.black.opacity(0.06), Color.black.opacity(0.05), Color.black.opacity(0.08)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: isDark ? 0.75 : 0.85
+                    lineWidth: isDark ? 0.75 : 0.5
                 )
             )
             .shadow(
-                color: isDark ? Color.black.opacity(0.28) : Color.black.opacity(0.06),
-                radius: isDark ? 12 : 10,
+                color: isDark ? Color.black.opacity(0.28) : Color.black.opacity(0.07),
+                radius: isDark ? 12 : 12,
                 x: 0,
-                y: isDark ? 6 : 4
+                y: isDark ? 6 : 5
             )
     }
 }
@@ -363,7 +363,7 @@ struct SectionInfoHeader: View {
     @State private var showInfo = false
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 2) {
             Text(title)
                 .font(TrackHitTypography.sectionTitle())
                 .foregroundStyle(palette.textColor)
@@ -374,8 +374,13 @@ struct SectionInfoHeader: View {
                 Image(systemName: "info.circle")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(palette.textSubtleColor)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(.vertical, -10)
+            .padding(.leading, -6)
+            .accessibilityLabel("About \(title)")
             .popover(isPresented: $showInfo) {
                 Text(infoText)
                     .font(.subheadline)
@@ -385,6 +390,59 @@ struct SectionInfoHeader: View {
                     .presentationCompactAdaptation(.popover)
             }
             Spacer(minLength: 0)
+        }
+    }
+}
+
+struct PressScaleButtonStyle: ButtonStyle {
+    var scale: CGFloat = 0.95
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1.0)
+            .animation(.spring(response: 0.18, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+struct FlowWrapLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var widest: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > maxWidth {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + (x > 0 ? spacing : 0)
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x)
+        }
+        return CGSize(width: min(widest, maxWidth), height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
         }
     }
 }

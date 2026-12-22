@@ -61,11 +61,13 @@ struct WorkoutSummaryView: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(palette.textColor)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
                     }
                     .trackHitGlass(in: Circle(), interactive: true)
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("summary.close")
+                    .accessibilityLabel("Close summary")
 
                     Spacer()
 
@@ -74,20 +76,27 @@ struct WorkoutSummaryView: View {
                     } label: {
                         Label("Share", systemImage: "square.and.arrow.up")
                             .font(.system(size: 14, weight: .semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .foregroundStyle(palette.textColor)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 34)
                     }
-                    .trackHitGlassButton(prominent: false, tint: palette.accentColor)
+                    .trackHitGlassButton(prominent: false)
+                    .frame(minHeight: 44)
                     .accessibilityIdentifier("summary.share")
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
 
-                ScrollView {
-                    summaryCard(palette: palette, isDark: isDark)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 20)
-                        .padding(.bottom, 24)
+                GeometryReader { geo in
+                    ScrollView {
+                        VStack {
+                            Spacer(minLength: 8)
+                            summaryCard(palette: palette, isDark: isDark)
+                                .padding(.horizontal, 16)
+                            Spacer(minLength: 16)
+                        }
+                        .frame(minHeight: geo.size.height)
+                    }
                 }
 
                 // Bottom Done CTA
@@ -184,11 +193,12 @@ struct WorkoutSummaryView: View {
                             .kerning(1.0)
                             .foregroundStyle(palette.textSubtleColor)
 
-                        HStack(spacing: 6) {
+                        FlowWrapLayout(spacing: 6) {
                             ForEach(s.muscleGroups, id: \.self) { group in
                                 MuscleTagPill(group: group, isDark: isDark)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .center)
                     }
                 }
             }

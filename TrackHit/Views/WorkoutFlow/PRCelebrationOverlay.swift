@@ -9,7 +9,7 @@ struct PRCelebrationOverlay: View {
 
     @State private var haloScale: CGFloat = 0.6
     @State private var haloOpacity: Double = 0.9
-    @State private var sheenOffset: CGFloat = -240
+    @State private var sheenProgress: CGFloat = -0.6
     @State private var cardScale: CGFloat = 0.86
     @State private var progress: CGFloat = 1.0
 
@@ -45,12 +45,16 @@ struct PRCelebrationOverlay: View {
                         Spacer()
                         Button(action: onDismiss) {
                             Image(systemName: "xmark")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(palette.textMutedColor)
-                                .frame(width: 28, height: 28)
-                                .background(Circle().fill(Color.white.opacity(0.12)))
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(Color.white.opacity(0.85))
+                                .frame(width: 32, height: 32)
+                                .background(Circle().fill(Color.white.opacity(0.14)))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
+                        .padding(-8)
+                        .accessibilityLabel("Dismiss personal record")
                     }
 
                     // Trophy medallion
@@ -103,6 +107,8 @@ struct PRCelebrationOverlay: View {
                                 .font(.system(size: 26, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                             let rStr = event.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(event.reps))" : "\(event.reps)"
                             Text("× \(rStr) reps")
                                 .font(.system(size: 12, weight: .medium, design: .rounded))
@@ -119,6 +125,8 @@ struct PRCelebrationOverlay: View {
                                 .font(.system(size: 26, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(gold)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                             Text("Est. 1RM")
                                 .font(.system(size: 12, weight: .medium, design: .rounded))
                                 .foregroundStyle(Color.white.opacity(0.7))
@@ -149,18 +157,20 @@ struct PRCelebrationOverlay: View {
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
                         .fill(Color(hex: "#14120C").opacity(0.92))
                         .overlay(
-                            // Diagonal gold sheen sweep
-                            Rectangle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [.clear, gold.opacity(0.22), .clear],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
+                            // Geometry-driven diagonal gold sheen sweep
+                            GeometryReader { geo in
+                                Rectangle()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [.clear, gold.opacity(0.22), .clear],
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        )
                                     )
-                                )
-                                .frame(width: 90)
-                                .rotationEffect(.degrees(24))
-                                .offset(x: sheenOffset)
+                                    .frame(width: max(80, geo.size.width * 0.28), height: geo.size.height * 1.6)
+                                    .rotationEffect(.degrees(24))
+                                    .offset(x: geo.size.width * sheenProgress, y: -geo.size.height * 0.3)
+                            }
                         )
                         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                         .overlay(
@@ -191,8 +201,8 @@ struct PRCelebrationOverlay: View {
                 haloScale = 1.65
                 haloOpacity = 0.0
             }
-            withAnimation(.easeInOut(duration: 1.05).delay(0.15)) {
-                sheenOffset = 260
+            withAnimation(.easeInOut(duration: 1.1).delay(0.15)) {
+                sheenProgress = 1.35
             }
             withAnimation(.linear(duration: 5.0)) {
                 progress = 0.0

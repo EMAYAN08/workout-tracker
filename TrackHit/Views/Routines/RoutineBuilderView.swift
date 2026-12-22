@@ -18,8 +18,6 @@ struct RoutineBuilderView: View {
     @State private var numpadSetIndex = 0
     @State private var numpadField: NumpadField = .weight
 
-    @State private var editMode: EditMode = .inactive
-
     private var numpadSetsBinding: Binding<[ActiveSet]> {
         Binding(
             get: {
@@ -59,6 +57,10 @@ struct RoutineBuilderView: View {
                                     .background(
                                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                                             .fill(palette.surface2Color)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
                                     )
                                     .accessibilityIdentifier("routineBuilder.nameField")
                             }
@@ -106,6 +108,7 @@ struct RoutineBuilderView: View {
                                     .padding(.vertical, 12)
                             }
                             .trackHitGlassButton(prominent: false, tint: palette.accentColor)
+                            .buttonBorderShape(.roundedRectangle(radius: 18))
                             .accessibilityIdentifier("routineBuilder.addExercise")
                         }
                         .padding(.horizontal, 16)
@@ -121,6 +124,7 @@ struct RoutineBuilderView: View {
                             HapticEngine.light()
                             dismiss()
                         }
+                        .foregroundStyle(palette.textColor)
                         .accessibilityIdentifier("routineBuilder.cancel")
                     }
                     ToolbarItem(placement: .confirmationAction) {
@@ -128,6 +132,7 @@ struct RoutineBuilderView: View {
                             saveRoutine()
                         }
                         .fontWeight(.bold)
+                        .trackHitGlassButton(prominent: true, tint: palette.accentColor)
                         .accessibilityIdentifier("routineBuilder.save")
                     }
                 }

@@ -29,6 +29,13 @@ struct WorkoutDetailView: View {
         return f.string(from: date)
     }
 
+    private var compactDisplayDate: String {
+        guard let date = DateParsing.parseDate(dateKey) else { return dateKey }
+        let f = DateFormatter()
+        f.dateFormat = "MMM d, yyyy"
+        return f.string(from: date)
+    }
+
     private var dayStats: (minutes: Int, volume: Int, exercises: Int) {
         let totalSecs = dayWorkouts.reduce(0) { $0 + $1.duration }
         let totalVol = dayWorkouts.reduce(0.0) { acc, wk in
@@ -53,7 +60,7 @@ struct WorkoutDetailView: View {
                     .padding(.bottom, 100)
             }
         }
-        .navigationTitle(displayDate)
+        .navigationTitle(compactDisplayDate)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -71,6 +78,7 @@ struct WorkoutDetailView: View {
                 } label: {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.textColor)
                 }
                 .accessibilityIdentifier("workoutDetail.share")
                 .accessibilityLabel("Share workout day")
@@ -123,10 +131,21 @@ struct WorkoutDetailView: View {
 
     private func sessionCard(workout: WorkoutSession, index: Int, palette: ResolvedPalette, isDark: Bool) -> some View {
         let timeStr: String = {
-            guard let date = DateParsing.parseDate(workout.startTime) ?? workout.resolvedDate else { return "Completed" }
-            let f = DateFormatter()
-            f.dateFormat = "h:mm a"
-            return f.string(from: date)
+            guard let start = DateParsing.parseDate(workout.startTime) ?? workout.resolvedDate else { return "Completed" }
+            let full = DateFormatter()
+            full.dateFormat = "h:mm a"
+            if workout.isRestDay || workout.duration <= 0 {
+                return full.string(from: start)
+            }
+            let end = DateParsing.parseDate(workout.endTime) ?? start.addingTimeInterval(TimeInterval(workout.duration))
+            let startCal = Calendar.current
+            let sameHalf = startCal.component(.hour, from: start) / 12 == startCal.component(.hour, from: end) / 12
+            if sameHalf {
+                let short = DateFormatter()
+                short.dateFormat = "h:mm"
+                return "\(short.string(from: start)) – \(full.string(from: end))"
+            }
+            return "\(full.string(from: start)) – \(full.string(from: end))"
         }()
 
         return VStack(alignment: .leading, spacing: 14) {
@@ -140,10 +159,9 @@ struct WorkoutDetailView: View {
                         .foregroundStyle(palette.textMutedColor)
                 }
                 Spacer()
-                if !workout.isRestDay {
-                    Text(Calculations.formatDuration(workout.duration))
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .monospacedDigit()
+                if !workout.isRestDay && workout.exercises.count > 0 {
+                    Text("\(workout.exercises.count) \(workout.exercises.count == 1 ? "ex" : "exs")")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(palette.accentColor)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -180,11 +198,12 @@ struct WorkoutDetailView: View {
                         }
 
                         VStack(spacing: 4) {
-                            HStack {
-                                Text("SET").frame(width: 34, alignment: .leading)
-                                Text("TYPE").frame(width: 68, alignment: .leading)
-                                Text("WEIGHT").frame(maxWidth: .infinity, alignment: .leading)
-                                Text("REPS").frame(width: 48, alignment: .trailing)
+                            HStack(spacing: 10) {
+                                Text("SET").frame(width: 32, alignment: .leading)
+                                Text("TYPE").frame(width: 66, alignment: .leading)
+                                Spacer(minLength: 8)
+                                Text("WEIGHT").frame(width: 82, alignment: .trailing)
+                                Text("REPS").frame(width: 44, alignment: .trailing)
                             }
                             .font(.system(size: 9, weight: .bold, design: .rounded))
                             .kerning(0.6)
@@ -195,26 +214,27 @@ struct WorkoutDetailView: View {
                             ForEach(Array(exercise.sets.enumerated()), id: \.offset) { sIdx, set in
                                 let w = Calculations.convertWeight(set.weight, from: workout.unitSaved, to: workoutStore.unit)
                                 let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
-                                HStack {
+                                HStack(spacing: 10) {
                                     Text("\(sIdx + 1)")
                                         .font(.system(size: 13, weight: .bold, design: .rounded))
                                         .monospacedDigit()
                                         .foregroundStyle(palette.textMutedColor)
-                                        .frame(width: 34, alignment: .leading)
+                                        .frame(width: 32, alignment: .leading)
                                     Text(set.type)
                                         .font(.system(size: 11, weight: .medium))
                                         .foregroundStyle(palette.textSubtleColor)
-                                        .frame(width: 68, alignment: .leading)
+                                        .frame(width: 66, alignment: .leading)
+                                    Spacer(minLength: 8)
                                     Text("\(Calculations.formatWeight(w, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
                                         .font(.system(size: 13, weight: .bold, design: .rounded))
                                         .monospacedDigit()
                                         .foregroundStyle(palette.chartAccentColor)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .frame(width: 82, alignment: .trailing)
                                     Text(rStr)
                                         .font(.system(size: 13, weight: .bold, design: .rounded))
                                         .monospacedDigit()
                                         .foregroundStyle(palette.textColor)
-                                        .frame(width: 48, alignment: .trailing)
+                                        .frame(width: 44, alignment: .trailing)
                                 }
                                 .padding(.vertical, 2)
                             }

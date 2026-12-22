@@ -99,6 +99,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
         return app
     }
 
+    /// Launches the first populated demo routine (Push Day) — never falls back to an empty workout.
     private func startFirstDemoRoutine(in app: XCUIApplication) -> Bool {
         let mockPlay = app.buttons["routines.play.mock_r_0"].firstMatch
         if mockPlay.waitForExistence(timeout: 4) {
@@ -106,30 +107,92 @@ final class TrackHitSnapshotUITests: XCTestCase {
             return true
         }
 
-        let anyMockPlay = app.descendants(matching: .any)["routines.play.mock_r_0"].firstMatch
-        if anyMockPlay.waitForExistence(timeout: 2) {
-            anyMockPlay.tap()
+        let startPushDay = app.buttons["Start Push Day"].firstMatch
+        if startPushDay.waitForExistence(timeout: 3) {
+            startPushDay.tap()
             return true
         }
 
-        let playPredicate = NSPredicate(format: "identifier BEGINSWITH %@", "routines.play.")
-        let firstPlay = app.buttons.matching(playPredicate).firstMatch
-        if firstPlay.waitForExistence(timeout: 2) {
-            firstPlay.tap()
+        let anyPlayById = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "routines.play.")
+        ).firstMatch
+        if anyPlayById.waitForExistence(timeout: 2) {
+            anyPlayById.tap()
             return true
         }
 
-        let startEmpty = findElement(
-            in: app,
-            identifier: "routines.startEmpty",
-            fallbackLabels: ["Start Empty Workout", "Start Empty"],
-            timeout: 4
-        )
-        if startEmpty.exists {
-            startEmpty.tap()
+        let anyStartRoutine = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND NOT (label CONTAINS[c] %@)", "Start ", "Empty")
+        ).firstMatch
+        if anyStartRoutine.waitForExistence(timeout: 2) {
+            anyStartRoutine.tap()
             return true
         }
+
+        XCTFail("Could not locate a populated demo routine Play button (routines.play.mock_r_0 / 'Start Push Day' / 'Start <Routine>').")
         return false
+    }
+
+    private func findDashboardScroll(in app: XCUIApplication) -> XCUIElement {
+        let scrollById = app.scrollViews["dashboard.scroll"].firstMatch
+        if scrollById.waitForExistence(timeout: 6) {
+            return scrollById
+        }
+        let anyById = app.descendants(matching: .any)["dashboard.scroll"].firstMatch
+        if anyById.exists {
+            return anyById
+        }
+        return app.scrollViews.firstMatch
+    }
+
+    private func openHistoryAndDetail(in app: XCUIApplication, dashboardScroll: XCUIElement, suffix: String) {
+        if dashboardScroll.exists {
+            for _ in 0..<3 {
+                let candidate = app.buttons["dashboard.historyButton"].firstMatch
+                if candidate.exists && candidate.isHittable { break }
+                dashboardScroll.swipeDown()
+                settle(0.4)
+            }
+        }
+
+        var historyButton = findElement(
+            in: app,
+            identifier: "dashboard.historyButton",
+            fallbackLabels: ["History", "View History", "Calendar"],
+            timeout: 5
+        )
+        if !(historyButton.exists && historyButton.isHittable) {
+            _ = tapTab(in: app, identifier: "tab.profile", fallbackLabels: ["Profile", "Dashboard"])
+            settle(0.8)
+            historyButton = findElement(
+                in: app,
+                identifier: "dashboard.historyButton",
+                fallbackLabels: ["History", "View History", "Calendar"],
+                timeout: 5
+            )
+        }
+
+        XCTAssertTrue(historyButton.exists, "Expected dashboard.historyButton (\(suffix))")
+        guard historyButton.exists else { return }
+
+        historyButton.tap()
+        settle(1.2)
+        capture("10_history_calendar_\(suffix)")
+
+        let detailPredicate = NSPredicate(format: "label CONTAINS[c] %@", "Open workout details")
+        let loggedDayButton = app.buttons.matching(detailPredicate).firstMatch
+        let loggedDayAny = app.descendants(matching: .any).matching(detailPredicate).firstMatch
+        if loggedDayButton.waitForExistence(timeout: 6) {
+            loggedDayButton.tap()
+            settle(1.0)
+            capture("11_workout_detail_\(suffix)")
+        } else if loggedDayAny.waitForExistence(timeout: 3) {
+            loggedDayAny.tap()
+            settle(1.0)
+            capture("11_workout_detail_\(suffix)")
+        } else {
+            XCTFail("Expected a logged day cell with 'Open workout details' in its accessibility label (\(suffix))")
+        }
     }
 
     // MARK: - Tests
@@ -181,8 +244,8 @@ final class TrackHitSnapshotUITests: XCTestCase {
             settle(0.8)
         }
 
-        // 03: Active Workout (populated from demo routine)
-        XCTAssertTrue(startFirstDemoRoutine(in: app), "Expected to start demo routine or empty workout")
+        // 03: Active Workout (populated Push Day routine)
+        XCTAssertTrue(startFirstDemoRoutine(in: app), "Expected to start populated Push Day routine")
         let finishButton = findElement(
             in: app,
             identifier: "activeWorkout.finish",
@@ -190,17 +253,19 @@ final class TrackHitSnapshotUITests: XCTestCase {
             timeout: 10
         )
         XCTAssertTrue(finishButton.exists, "Expected activeWorkout.finish in Active Workout")
+
+        let firstWeight = findElement(
+            in: app,
+            identifier: "activeWorkout.weight.0.0",
+            timeout: 8
+        )
+        XCTAssertTrue(firstWeight.exists, "Expected populated Push Day set row (activeWorkout.weight.0.0)")
         settle(1.0)
         capture("03_active_workout_dark")
 
-        // 04: Custom Numpad
-        let weightCell = findElement(
-            in: app,
-            identifier: "activeWorkout.weight.0.0",
-            timeout: 6
-        )
-        if weightCell.exists {
-            weightCell.tap()
+        // 04: Custom Numpad (capture while Set 1 is idle and clean)
+        if firstWeight.exists {
+            firstWeight.tap()
             let numpadOverlay = findElement(
                 in: app,
                 identifier: "numpad.overlay",
@@ -222,11 +287,53 @@ final class TrackHitSnapshotUITests: XCTestCase {
             settle(0.8)
         }
 
+        // 03b: Active Workout — In-Set HUD (play Set 1)
+        let playSet0 = findElement(
+            in: app,
+            identifier: "activeWorkout.play.0.0",
+            fallbackLabels: ["Start set 1"],
+            timeout: 6
+        )
+        if playSet0.exists {
+            playSet0.tap()
+            settle(1.2)
+            capture("03b_active_workout_inset_dark")
+        } else {
+            print("Note: activeWorkout.play.0.0 not found; skipping 03b_active_workout_inset_dark.")
+        }
+
+        // 03c: Active Workout — Resting HUD (complete Set 1)
+        let completeSet0 = findElement(
+            in: app,
+            identifier: "activeWorkout.complete.0.0",
+            fallbackLabels: ["Complete set 1"],
+            timeout: 6
+        )
+        if completeSet0.exists {
+            completeSet0.tap()
+            settle(1.0)
+
+            // If completing Set 1 triggers PR Celebration, capture & dismiss it before resting shot.
+            let prBanner = app.staticTexts["NEW PERSONAL RECORD"].firstMatch
+            if prBanner.waitForExistence(timeout: 1.5) {
+                capture("03d_pr_celebration_dark")
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+                settle(0.6)
+            }
+
+            let skipRest = app.buttons["activeWorkout.skipRest"].firstMatch
+            _ = skipRest.waitForExistence(timeout: 4)
+            settle(0.8)
+            capture("03c_active_workout_resting_dark")
+        } else {
+            print("Note: activeWorkout.complete.0.0 not found; skipping 03c_active_workout_resting_dark.")
+        }
+
         // 05: Mini Workout Docked
         let minimize = findElement(
             in: app,
             identifier: "activeWorkout.minimize",
-            fallbackLabels: ["Minimize", "Collapse"],
+            fallbackLabels: ["Minimize workout", "Minimize", "Collapse"],
             timeout: 6
         )
         XCTAssertTrue(minimize.exists, "Expected activeWorkout.minimize button")
@@ -310,11 +417,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
             tapTab(in: app, identifier: "tab.profile", fallbackLabels: ["Profile", "Dashboard"]),
             "Expected Profile tab"
         )
-        let dashboardScroll = app.scrollViews["dashboard.scroll"].firstMatch.waitForExistence(timeout: 6)
-            ? app.scrollViews["dashboard.scroll"].firstMatch
-            : (app.descendants(matching: .any)["dashboard.scroll"].firstMatch.exists
-                ? app.descendants(matching: .any)["dashboard.scroll"].firstMatch
-                : app.scrollViews.firstMatch)
+        let dashboardScroll = findDashboardScroll(in: app)
         settle(1.8)
         capture("08_profile_dashboard_dark")
 
@@ -335,54 +438,8 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.2)
         capture("09b_profile_duration_dark")
 
-        // 10: History Calendar
-        // Scroll back to top (and tap Profile tab as a fast scroll-to-top fallback)
-        if dashboardScroll.exists {
-            for _ in 0..<3 {
-                let candidate = app.buttons["dashboard.historyButton"].firstMatch
-                if candidate.exists && candidate.isHittable { break }
-                dashboardScroll.swipeDown()
-                settle(0.4)
-            }
-        }
-        var historyButton = findElement(
-            in: app,
-            identifier: "dashboard.historyButton",
-            fallbackLabels: ["History", "View History", "Calendar"],
-            timeout: 4
-        )
-        if !(historyButton.exists && historyButton.isHittable) {
-            _ = tapTab(in: app, identifier: "tab.profile", fallbackLabels: ["Profile", "Dashboard"])
-            settle(0.8)
-            historyButton = findElement(
-                in: app,
-                identifier: "dashboard.historyButton",
-                fallbackLabels: ["History", "View History", "Calendar"],
-                timeout: 4
-            )
-        }
-        XCTAssertTrue(historyButton.exists, "Expected dashboard.historyButton")
-        if historyButton.exists {
-            historyButton.tap()
-            settle(1.2)
-            capture("10_history_calendar_dark")
-
-            // 11: Workout Detail from a logged day cell
-            let detailPredicate = NSPredicate(format: "label CONTAINS[c] %@", "Open workout details")
-            let loggedDayButton = app.buttons.matching(detailPredicate).firstMatch
-            let loggedDayAny = app.descendants(matching: .any).matching(detailPredicate).firstMatch
-            if loggedDayButton.waitForExistence(timeout: 6) {
-                loggedDayButton.tap()
-                settle(1.0)
-                capture("11_workout_detail_dark")
-            } else if loggedDayAny.waitForExistence(timeout: 3) {
-                loggedDayAny.tap()
-                settle(1.0)
-                capture("11_workout_detail_dark")
-            } else {
-                XCTFail("Expected a logged day cell with 'Open workout details' in its accessibility label")
-            }
-        }
+        // 10 & 11: History Calendar & Workout Detail
+        openHistoryAndDetail(in: app, dashboardScroll: dashboardScroll, suffix: "dark")
 
         // 12: Settings
         XCTAssertTrue(
@@ -412,8 +469,12 @@ final class TrackHitSnapshotUITests: XCTestCase {
             tapTab(in: app, identifier: "tab.profile", fallbackLabels: ["Profile", "Dashboard"]),
             "Expected Profile tab in Light Mode"
         )
+        let dashboardScroll = findDashboardScroll(in: app)
         settle(1.8)
         capture("08_profile_dashboard_light")
+
+        // 10 & 11: History Calendar & Workout Detail (Light)
+        openHistoryAndDetail(in: app, dashboardScroll: dashboardScroll, suffix: "light")
 
         // 12: Settings (Light)
         XCTAssertTrue(
@@ -423,13 +484,13 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.0)
         capture("12_settings_light")
 
-        // 03: Active Workout (Light)
+        // 03: Active Workout (Light, populated Push Day)
         XCTAssertTrue(
             tapTab(in: app, identifier: "tab.routines", fallbackLabels: ["Routines", "Workouts", "Train"]),
             "Expected Routines tab in Light Mode"
         )
         settle(0.8)
-        XCTAssertTrue(startFirstDemoRoutine(in: app), "Expected to launch demo routine in Light Mode")
+        XCTAssertTrue(startFirstDemoRoutine(in: app), "Expected to launch populated Push Day routine in Light Mode")
         let finishButton = findElement(
             in: app,
             identifier: "activeWorkout.finish",
@@ -437,6 +498,12 @@ final class TrackHitSnapshotUITests: XCTestCase {
             timeout: 10
         )
         XCTAssertTrue(finishButton.exists, "Expected activeWorkout.finish in Light Mode")
+        let firstWeight = findElement(
+            in: app,
+            identifier: "activeWorkout.weight.0.0",
+            timeout: 8
+        )
+        XCTAssertTrue(firstWeight.exists, "Expected populated Push Day set row (activeWorkout.weight.0.0) in Light Mode")
         settle(1.0)
         capture("03_active_workout_light")
     }

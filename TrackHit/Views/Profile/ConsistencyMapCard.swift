@@ -32,11 +32,18 @@ struct ConsistencyMapCard: View {
         let endMonthRange = cal.range(of: .day, in: .month, for: endMonthStart) ?? 1..<31
         let endMonthLast = cal.date(byAdding: .day, value: endMonthRange.count - 1, to: endMonthStart) ?? endMonthStart
 
-        let yearFormatter = DateFormatter()
-        yearFormatter.dateFormat = "MMM yyyy"
-        let rangeText = monthOffset == 0
-            ? yearFormatter.string(from: endMonthStart)
-            : "\(yearFormatter.string(from: startMonthStart)) – \(yearFormatter.string(from: endMonthStart))"
+        let startYear = cal.component(.year, from: startMonthStart)
+        let endYear = cal.component(.year, from: endMonthStart)
+        let shortMonthFormatter = DateFormatter()
+        shortMonthFormatter.dateFormat = "MMM"
+        let monthYearFormatter = DateFormatter()
+        monthYearFormatter.dateFormat = "MMM yyyy"
+        let rangeText: String
+        if startYear == endYear {
+            rangeText = "\(shortMonthFormatter.string(from: startMonthStart)) – \(monthYearFormatter.string(from: endMonthStart))"
+        } else {
+            rangeText = "\(monthYearFormatter.string(from: startMonthStart)) – \(monthYearFormatter.string(from: endMonthStart))"
+        }
 
         // Build Monday-first weekly columns covering startMonthStart through endMonthLast
         let firstMonday = WidgetSnapshotBuilder.mondayOf(startMonthStart, calendar: cal)
@@ -91,11 +98,14 @@ struct ConsistencyMapCard: View {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(palette.textColor)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 34, height: 34)
                         .background(Circle().fill(palette.surface2Color))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("dashboard.shareConsistency")
+                .accessibilityLabel("Share consistency map")
 
                 NavigationLink(value: ProfileDestination.calendar) {
                     HStack(spacing: 4) {
@@ -106,8 +116,10 @@ struct ConsistencyMapCard: View {
                     }
                     .foregroundStyle(palette.accentFgColor)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
+                    .frame(minHeight: 34)
                     .background(Capsule().fill(palette.accentColor))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("dashboard.historyButton")
@@ -156,7 +168,7 @@ struct ConsistencyMapCard: View {
                 }
                 Spacer()
 
-                HStack(spacing: 6) {
+                HStack(spacing: 2) {
                     Button {
                         HapticEngine.selection()
                         monthOffset = min(maxMonthsBack, monthOffset + 1)
@@ -164,11 +176,14 @@ struct ConsistencyMapCard: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(monthOffset < maxMonthsBack ? palette.textColor : palette.textSubtleColor.opacity(0.4))
-                            .frame(width: 30, height: 30)
+                            .frame(width: 32, height: 32)
                             .background(Circle().fill(palette.surface2Color))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .disabled(monthOffset >= maxMonthsBack)
+                    .accessibilityLabel("Previous months")
 
                     Button {
                         HapticEngine.selection()
@@ -177,11 +192,14 @@ struct ConsistencyMapCard: View {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(monthOffset > 0 ? palette.textColor : palette.textSubtleColor.opacity(0.4))
-                            .frame(width: 30, height: 30)
+                            .frame(width: 32, height: 32)
                             .background(Circle().fill(palette.surface2Color))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .disabled(monthOffset == 0)
+                    .accessibilityLabel("Next months")
                 }
             }
 
@@ -225,7 +243,12 @@ struct ConsistencyMapCard: View {
                                     .fill(cellColor.opacity(inWindow ? 1.0 : 0.35))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                            .strokeBorder(isToday ? palette.textColor : Color.clear, lineWidth: 1.5)
+                                            .strokeBorder(
+                                                isToday
+                                                    ? palette.textColor
+                                                    : ((isFuture && isDark) ? palette.borderColor.opacity(0.45) : Color.clear),
+                                                lineWidth: isToday ? 1.5 : 0.6
+                                            )
                                     )
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 22)
@@ -247,16 +270,17 @@ struct ConsistencyMapCard: View {
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 
+    /// Draw a month label only on the column containing the 1st of that month
+    /// (suppresses leading partial-month labels).
     private func monthLabel(for cols: [[Date]], index: Int) -> String {
-        guard index < cols.count, let first = cols[index].first else { return "" }
+        guard index < cols.count else { return "" }
         let cal = calendar
-        let m = cal.component(.month, from: first)
-        if index > 0, let prev = cols[index - 1].first, cal.component(.month, from: prev) == m {
+        guard let firstOfMonth = cols[index].first(where: { cal.component(.day, from: $0) == 1 }) else {
             return ""
         }
         let f = DateFormatter()
         f.dateFormat = "MMM"
-        return f.string(from: first)
+        return f.string(from: firstOfMonth)
     }
 
     private func legendDot(_ color: Color, label: String, palette: ResolvedPalette) -> some View {

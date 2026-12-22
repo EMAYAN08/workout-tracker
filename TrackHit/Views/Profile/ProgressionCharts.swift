@@ -12,6 +12,7 @@ struct ProgressionChartCard: View {
     @State private var metric: ProgressionMetric = .e1rm
     @State private var range: ChartRange = .m3
     @State private var selectedBucketKey: String?
+    @Namespace private var metricNamespace
 
     private enum ProgressionMetric: String, CaseIterable, Identifiable {
         case e1rm
@@ -39,6 +40,10 @@ struct ProgressionChartCard: View {
         return availableExercises.first?.id ?? ""
     }
 
+    private var activeExerciseName: String {
+        availableExercises.first(where: { $0.id == activeExerciseId })?.name ?? "Exercise"
+    }
+
     private var series: [ChartBucket] {
         guard !activeExerciseId.isEmpty else { return [] }
         var points: [ChartPoint] = []
@@ -63,7 +68,7 @@ struct ProgressionChartCard: View {
                 points.append(ChartPoint(date: date, value: val))
             }
         }
-        return ChartRangeUtils.filledOrSparseLine(points: points, range: range)
+        return ChartRangeUtils.seriesFromWorkouts(points: points, range: range, reduce: .max)
     }
 
     var body: some View {
@@ -71,40 +76,77 @@ struct ProgressionChartCard: View {
         let isDark = themeStore.isDark
         let exercises = availableExercises
         let data = series
+        let keysToShow = chartThinnedKeys(data)
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
 
         VStack(alignment: .leading, spacing: 14) {
-            SectionInfoHeader(
-                title: "Progression",
-                infoText: "Tracks your best Brzycki estimated 1RM or total session volume for any logged exercise.",
-                palette: palette
-            )
+            HStack(alignment: .center) {
+                SectionInfoHeader(
+                    title: "Progression",
+                    infoText: "Tracks your best Brzycki estimated 1RM or total session volume for any logged exercise.",
+                    palette: palette
+                )
+                Text("\(metric.label.uppercased()) · \(workoutStore.unit.rawValue.uppercased())")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .kerning(0.6)
+                    .foregroundStyle(palette.textSubtleColor)
+            }
 
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 if !exercises.isEmpty {
                     HStack {
-                        Picker("Exercise", selection: Binding(
-                            get: { activeExerciseId },
-                            set: { selectedExerciseId = $0; selectedBucketKey = nil }
-                        )) {
-                            ForEach(exercises, id: \.id) { ex in
-                                Text(ex.name).tag(ex.id)
-                            }
+                        chartExerciseMenu(
+                            exercises: exercises,
+                            selectedId: activeExerciseId,
+                            selectedName: activeExerciseName,
+                            palette: palette
+                        ) { nextId in
+                            selectedExerciseId = nextId
+                            selectedBucketKey = nil
                         }
-                        .pickerStyle(.menu)
-                        .tint(palette.accentColor)
                         Spacer()
                     }
                 }
 
-                HStack(spacing: 8) {
-                    Picker("Metric", selection: $metric) {
-                        ForEach(ProgressionMetric.allCases) { m in
-                            Text(m.label).tag(m)
+                // Unified Capsule Metric Toggle
+                HStack(spacing: 4) {
+                    ForEach(ProgressionMetric.allCases) { m in
+                        let selected = metric == m
+                        Button {
+                            guard metric != m else { return }
+                            HapticEngine.selection()
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                metric = m
+                                selectedBucketKey = nil
+                            }
+                        } label: {
+                            Text(m.label)
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 30)
+                                .background {
+                                    if selected {
+                                        Capsule(style: .continuous)
+                                            .fill(palette.accentColor)
+                                            .matchedGeometryEffect(id: "progMetricPill", in: metricNamespace)
+                                    }
+                                }
+                                .frame(minHeight: 38)
+                                .contentShape(Capsule())
                         }
+                        .buttonStyle(.plain)
                     }
-                    .pickerStyle(.segmented)
                 }
+                .padding(3)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(palette.borderColor.opacity(0.55), lineWidth: 0.6)
+                )
 
                 RangePillsControl(selection: $range, palette: palette, isDark: isDark)
 
@@ -153,14 +195,21 @@ struct ProgressionChartCard: View {
                             }
                         }
                         .chartXSelection(value: $selectedBucketKey)
+                        .chartPlotStyle { plot in
+                            plot.padding(.horizontal, 14)
+                        }
                         .chartXAxis {
-                            AxisMarks(values: thinnedKeys(data)) { value in
+                            AxisMarks(values: keysToShow) { value in
                                 if let key = value.as(String.self),
                                    let bucket = data.first(where: { $0.key == key }) {
-                                    AxisValueLabel {
+                                    let anchor: UnitPoint = key == keysToShow.first
+                                        ? .topLeading
+                                        : (key == keysToShow.last ? .topTrailing : .top)
+                                    AxisValueLabel(anchor: anchor) {
                                         Text(bucket.dateLabel)
                                             .font(.system(size: 10, weight: .medium, design: .rounded))
                                             .foregroundStyle(palette.chartAxisColor)
+                                            .fixedSize()
                                     }
                                 }
                             }
@@ -174,7 +223,7 @@ struct ProgressionChartCard: View {
                                     .foregroundStyle(palette.chartAxisColor)
                             }
                         }
-                        .frame(height: 200)
+                        .frame(height: 204)
 
                         if let sel = selectedBucket {
                             chartTooltip(
@@ -219,6 +268,10 @@ struct MaxWeightChartCard: View {
         return availableExercises.first?.id ?? ""
     }
 
+    private var activeExerciseName: String {
+        availableExercises.first(where: { $0.id == activeExerciseId })?.name ?? "Exercise"
+    }
+
     private var series: [ChartBucket] {
         guard !activeExerciseId.isEmpty else { return [] }
         var points: [ChartPoint] = []
@@ -232,7 +285,7 @@ struct MaxWeightChartCard: View {
                 points.append(ChartPoint(date: date, value: heaviest))
             }
         }
-        return ChartRangeUtils.filledOrSparseLine(points: points, range: range)
+        return ChartRangeUtils.seriesFromWorkouts(points: points, range: range, reduce: .max)
     }
 
     var body: some View {
@@ -240,28 +293,34 @@ struct MaxWeightChartCard: View {
         let isDark = themeStore.isDark
         let exercises = availableExercises
         let data = series
+        let keysToShow = chartThinnedKeys(data)
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
 
         VStack(alignment: .leading, spacing: 14) {
-            SectionInfoHeader(
-                title: "Max Weight",
-                infoText: "Heaviest single weight lifted per bucket for the selected exercise.",
-                palette: palette
-            )
+            HStack(alignment: .center) {
+                SectionInfoHeader(
+                    title: "Max Weight",
+                    infoText: "Heaviest single weight lifted per bucket for the selected exercise.",
+                    palette: palette
+                )
+                Text("MAX WEIGHT · \(workoutStore.unit.rawValue.uppercased())")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .kerning(0.6)
+                    .foregroundStyle(palette.textSubtleColor)
+            }
 
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 if !exercises.isEmpty {
                     HStack {
-                        Picker("Exercise", selection: Binding(
-                            get: { activeExerciseId },
-                            set: { selectedExerciseId = $0; selectedBucketKey = nil }
-                        )) {
-                            ForEach(exercises, id: \.id) { ex in
-                                Text(ex.name).tag(ex.id)
-                            }
+                        chartExerciseMenu(
+                            exercises: exercises,
+                            selectedId: activeExerciseId,
+                            selectedName: activeExerciseName,
+                            palette: palette
+                        ) { nextId in
+                            selectedExerciseId = nextId
+                            selectedBucketKey = nil
                         }
-                        .pickerStyle(.menu)
-                        .tint(palette.accentColor)
                         Spacer()
                     }
                 }
@@ -313,14 +372,21 @@ struct MaxWeightChartCard: View {
                             }
                         }
                         .chartXSelection(value: $selectedBucketKey)
+                        .chartPlotStyle { plot in
+                            plot.padding(.horizontal, 14)
+                        }
                         .chartXAxis {
-                            AxisMarks(values: thinnedKeys(data)) { value in
+                            AxisMarks(values: keysToShow) { value in
                                 if let key = value.as(String.self),
                                    let bucket = data.first(where: { $0.key == key }) {
-                                    AxisValueLabel {
+                                    let anchor: UnitPoint = key == keysToShow.first
+                                        ? .topLeading
+                                        : (key == keysToShow.last ? .topTrailing : .top)
+                                    AxisValueLabel(anchor: anchor) {
                                         Text(bucket.dateLabel)
                                             .font(.system(size: 10, weight: .medium, design: .rounded))
                                             .foregroundStyle(palette.chartAxisColor)
+                                            .fixedSize()
                                     }
                                 }
                             }
@@ -334,7 +400,7 @@ struct MaxWeightChartCard: View {
                                     .foregroundStyle(palette.chartAxisColor)
                             }
                         }
-                        .frame(height: 190)
+                        .frame(height: 194)
 
                         if let sel = selectedBucket {
                             chartTooltip(
@@ -352,15 +418,9 @@ struct MaxWeightChartCard: View {
     }
 }
 
-// MARK: - Helpers
+// MARK: - Shared Chart Helpers
 
-private extension ChartRangeUtils {
-    static func filledOrSparseLine(points: [ChartPoint], range: ChartRange) -> [ChartBucket] {
-        seriesFromWorkouts(points: points, range: range, reduce: .max)
-    }
-}
-
-private func thinnedKeys(_ data: [ChartBucket], maxLabels: Int = 5) -> [String] {
+func chartThinnedKeys(_ data: [ChartBucket], maxLabels: Int = 5) -> [String] {
     guard data.count > maxLabels else { return data.map(\.key) }
     let step = max(1, Int((Double(data.count - 1) / Double(maxLabels - 1)).rounded(.up)))
     var out: [String] = []
@@ -370,9 +430,56 @@ private func thinnedKeys(_ data: [ChartBucket], maxLabels: Int = 5) -> [String] 
         i += step
     }
     if let last = data.last?.key, out.last != last {
-        out.append(last)
+        if out.count >= maxLabels {
+            out[out.count - 1] = last
+        } else {
+            out.append(last)
+        }
     }
     return out
+}
+
+@ViewBuilder
+private func chartExerciseMenu(
+    exercises: [(id: String, name: String)],
+    selectedId: String,
+    selectedName: String,
+    palette: ResolvedPalette,
+    onSelect: @escaping (String) -> Void
+) -> some View {
+    Menu {
+        ForEach(exercises, id: \.id) { ex in
+            Button {
+                HapticEngine.selection()
+                onSelect(ex.id)
+            } label: {
+                if ex.id == selectedId {
+                    Label(ex.name, systemImage: "checkmark")
+                } else {
+                    Text(ex.name)
+                }
+            }
+        }
+    } label: {
+        HStack(spacing: 6) {
+            Text(selectedName)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(palette.textColor)
+                .lineLimit(1)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(palette.textMutedColor)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 34)
+        .background(Capsule(style: .continuous).fill(palette.surface2Color))
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
+        )
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
 }
 
 @ViewBuilder

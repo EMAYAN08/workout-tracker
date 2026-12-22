@@ -53,7 +53,7 @@ struct RoutinesListView: View {
                                         .font(.system(size: 17, weight: .bold))
                                     Text("Log sets on the fly or record a rest day")
                                         .font(.system(size: 12, weight: .medium))
-                                        .opacity(0.84)
+                                        .opacity(0.92)
                                 }
                                 Spacer()
                                 Image(systemName: "arrow.right.circle.fill")
@@ -165,7 +165,16 @@ struct RoutinesListView: View {
     }
 
     private func routineCard(_ routine: Routine, colorHex: String, palette: ResolvedPalette, isDark: Bool) -> some View {
-        let muscleGroups = Array(Set(routine.exercises.map { $0.muscleGroup.lowercased() })).sorted().prefix(3)
+        let counts = Dictionary(grouping: routine.exercises, by: { $0.muscleGroup.lowercased() }).mapValues(\.count)
+        let orderIndex: (String) -> Int = { g in
+            routine.exercises.firstIndex(where: { $0.muscleGroup.lowercased() == g }) ?? Int.max
+        }
+        let muscleGroups = counts.keys.sorted { a, b in
+            let ca = counts[a] ?? 0
+            let cb = counts[b] ?? 0
+            if ca != cb { return ca > cb }
+            return orderIndex(a) < orderIndex(b)
+        }.prefix(3)
         let dotColor = Color(hex: colorHex)
 
         return VStack(alignment: .leading, spacing: 14) {
@@ -215,15 +224,15 @@ struct RoutinesListView: View {
                         MuscleTagPill(group: group, isDark: isDark)
                     }
                     Spacer(minLength: 0)
-                    HStack(spacing: 4) {
+                    HStack(spacing: 0) {
                         Button {
                             HapticEngine.light()
                             builderContext = RoutineBuilderContext(routine: routine)
                         } label: {
                             Image(systemName: "pencil")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(palette.textMutedColor)
-                                .frame(width: 34, height: 34)
+                                .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -235,43 +244,53 @@ struct RoutinesListView: View {
                             routineToDelete = routine
                         } label: {
                             Image(systemName: "trash")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(palette.dangerColor)
-                                .frame(width: 34, height: 34)
+                                .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("routines.delete.\(routine.id)")
                         .accessibilityLabel("Delete \(routine.name)")
                     }
+                    .padding(.vertical, -8)
+                    .padding(.trailing, -8)
                 }
             } else {
                 HStack {
                     MuscleTagPill(group: "other", isDark: isDark)
                     Spacer()
-                    Button {
-                        HapticEngine.light()
-                        builderContext = RoutineBuilderContext(routine: routine)
-                    } label: {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(palette.textMutedColor)
-                            .frame(width: 34, height: 34)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("routines.edit.\(routine.id)")
+                    HStack(spacing: 0) {
+                        Button {
+                            HapticEngine.light()
+                            builderContext = RoutineBuilderContext(routine: routine)
+                        } label: {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(palette.textMutedColor)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("routines.edit.\(routine.id)")
+                        .accessibilityLabel("Edit \(routine.name)")
 
-                    Button {
-                        HapticEngine.light()
-                        routineToDelete = routine
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(palette.dangerColor)
-                            .frame(width: 34, height: 34)
+                        Button {
+                            HapticEngine.light()
+                            routineToDelete = routine
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(palette.dangerColor)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("routines.delete.\(routine.id)")
+                        .accessibilityLabel("Delete \(routine.name)")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("routines.delete.\(routine.id)")
+                    .padding(.vertical, -8)
+                    .padding(.trailing, -8)
                 }
             }
         }
@@ -299,6 +318,7 @@ struct RoutinesListView: View {
                 Label("Delete", systemImage: "trash")
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("routines.card.\(routine.id)")
     }
 

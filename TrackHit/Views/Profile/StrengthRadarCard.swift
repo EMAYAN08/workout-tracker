@@ -137,13 +137,38 @@ struct StrengthRadarCard: View {
 
             VStack(spacing: 14) {
                 HStack {
-                    Picker("Metric", selection: $metric) {
+                    Menu {
                         ForEach(RadarMetric.allCases) { m in
-                            Text(m.label).tag(m)
+                            Button {
+                                HapticEngine.selection()
+                                metric = m
+                            } label: {
+                                if metric == m {
+                                    Label(m.label, systemImage: "checkmark")
+                                } else {
+                                    Text(m.label)
+                                }
+                            }
                         }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(metric.label)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(palette.textColor)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(palette.textMutedColor)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 34)
+                        .background(Capsule(style: .continuous).fill(palette.surface2Color))
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
+                        )
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
-                    .pickerStyle(.menu)
-                    .tint(palette.accentColor)
                     Spacer()
                 }
 
