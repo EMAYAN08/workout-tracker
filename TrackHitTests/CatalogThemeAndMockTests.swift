@@ -1,0 +1,171 @@
+import XCTest
+import TrackHitCore
+
+final class CatalogThemeAndMockTests: XCTestCase {
+
+    // MARK: - ExerciseCatalog
+
+    func testExerciseCatalogCountUniqueIdsAndSearch() {
+        XCTAssertEqual(ExerciseCatalog.all.count, 263)
+        let ids = ExerciseCatalog.all.map(\.id)
+        XCTAssertEqual(Set(ids).count, 263)
+        XCTAssertTrue(ids.allSatisfy { !$0.isEmpty })
+
+        XCTAssertTrue(ExerciseCatalog.search(query: "").isEmpty)
+        XCTAssertTrue(ExerciseCatalog.search(query: "   ").isEmpty)
+
+        // Custom comes first and dedupes matching catalog entry by lowercased name
+        let customDup = ExerciseTemplate(id: "custom_bench", name: "barbell bench press", muscleGroup: "chest")
+        let customUnique = ExerciseTemplate(id: "custom_press", name: "Custom Press", muscleGroup: "chest")
+        let results = ExerciseCatalog.search(query: "press", customExercises: [customDup, customUnique])
+        XCTAssertEqual(results.prefix(2).map(\.id), ["custom_bench", "custom_press"])
+        let benchMatches = results.filter { $0.name.lowercased() == "barbell bench press" }
+        XCTAssertEqual(benchMatches.count, 1)
+
+        // Cap at 40
+        let broad = ExerciseCatalog.search(query: "a")
+        XCTAssertEqual(broad.count, 40)
+
+        // Muscle group search
+        let chest = ExerciseCatalog.search(query: "chest")
+        XCTAssertFalse(chest.isEmpty)
+        XCTAssertTrue(chest.contains { $0.muscleGroup == "chest" })
+    }
+
+    // MARK: - WelcomePhrases
+
+    func testWelcomePhrasesCountAndRandom() {
+        XCTAssertEqual(WelcomePhrases.all.count, 40)
+        XCTAssertTrue(WelcomePhrases.all.allSatisfy { !$0.isEmpty })
+        XCTAssertEqual(Set(WelcomePhrases.all).count, 40)
+        XCTAssertTrue(WelcomePhrases.all.contains(WelcomePhrases.random()))
+    }
+
+    // MARK: - ThemeTokens
+
+    func testThemeTokensSwatchesHexHsvAndMix() {
+        XCTAssertEqual(ThemeTokens.accentSwatches.count, 30)
+        XCTAssertEqual(ThemeTokens.chartSwatches.count, 30)
+        XCTAssertEqual(Set(ThemeTokens.accentSwatches.map(\.id)).count, 30)
+        XCTAssertEqual(Set(ThemeTokens.chartSwatches.map(\.id)).count, 30)
+
+        XCTAssertEqual(ThemeTokens.normalizeHex("f0a"), "#FF00AA")
+        XCTAssertEqual(ThemeTokens.normalizeHex(" #4a7c9b "), "#4A7C9B")
+        XCTAssertNil(ThemeTokens.normalizeHex("zzzzzz"))
+        XCTAssertNil(ThemeTokens.normalizeHex("12345"))
+
+        let rgb = ThemeTokens.hexToRgb("#4A7C9B")
+        XCTAssertEqual(rgb, RGBColor(r: 74, g: 124, b: 155))
+        XCTAssertEqual(ThemeTokens.rgbToHex(r: 74, g: 124, b: 155).uppercased(), "#4A7C9B")
+
+        for hex in ["#FF0000", "#00FF00", "#0000FF", "#4A7C9B", "#888888", "#FFFFFF", "#000000"] {
+            let hsv = ThemeTokens.hexToHsv(hex)
+            let back = ThemeTokens.hsvToHex(h: hsv.h, s: hsv.s, v: hsv.v).uppercased()
+            XCTAssertEqual(back, hex, "HSV round-trip failed for \(hex)")
+        }
+
+        XCTAssertEqual(ThemeTokens.mixHex("#000000", "#FFFFFF", t: 0).uppercased(), "#000000")
+        XCTAssertEqual(ThemeTokens.mixHex("#000000", "#FFFFFF", t: 1).uppercased(), "#FFFFFF")
+        XCTAssertEqual(ThemeTokens.mixHex("#000000", "#FFFFFF", t: 0.5).uppercased(), "#808080")
+    }
+
+    func testResolvePaletteContrastFlipAndCustomHex() {
+        let darkSteel = ThemeTokens.resolvePalette(scheme: .dark, accentId: "steel", chartId: "olive")
+        XCTAssertEqual(darkSteel.accentFg, "#F4F4F2")
+        XCTAssertEqual(darkSteel.background, "#070707")
+
+        let darkPearl = ThemeTokens.resolvePalette(scheme: .dark, accentId: "pearl", chartId: "ivory")
+        XCTAssertEqual(darkPearl.accentFg, "#141414")
+        XCTAssertEqual(darkPearl.chartFg, "#141414")
+
+        let customWhite = ThemeTokens.resolvePalette(
+            scheme: .dark,
+            accentId: "custom",
+            chartId: "custom",
+            customAccentHex: "#FFFFFF",
+            customChartHex: "#112233"
+        )
+        XCTAssertEqual(customWhite.accent, "#FFFFFF")
+        XCTAssertEqual(customWhite.accentFg, "#141414")
+        XCTAssertEqual(customWhite.chartAccent, "#112233")
+        XCTAssertEqual(customWhite.chartFg, "#F4F4F2")
+
+        let light = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive")
+        XCTAssertEqual(light.background, "#F2F1EE")
+        XCTAssertEqual(light.surface, "#FFFFFF")
+        XCTAssertEqual(light.chartRings.count, 5)
+
+        XCTAssertEqual(MuscleTagPalette.titleCase("upper_chest-day"), "Upper Chest Day")
+        XCTAssertEqual(MuscleTagPalette.colors(for: "unknown", isDark: true), MuscleTagPalette.colors(for: "other", isDark: true))
+    }
+
+    // MARK: - MockDataGenerator
+
+    func testMockDataGeneratorForLbsAndKgs() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let fixedNow = cal.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 12))!
+
+        for unit in [WeightUnit.lbs, WeightUnit.kgs] {
+            let snap = MockDataGenerator.buildMockSnapshot(unit: unit, now: fixedNow, calendar: cal)
+            XCTAssertEqual(snap.routines.map(\.name), ["Push Day", "Pull Day", "Leg Day"])
+            XCTAssertEqual(snap.routines.map(\.id), ["mock_r_0", "mock_r_1", "mock_r_2"])
+            XCTAssertEqual(snap.customExercises.count, 3)
+            XCTAssertTrue(snap.workouts.contains { !$0.exercises.isEmpty })
+            XCTAssertTrue(snap.workouts.contains { $0.exercises.isEmpty }) // rest days
+            XCTAssertTrue(snap.workouts.allSatisfy { $0.unitSaved == unit })
+            XCTAssertTrue(snap.customExercises.allSatisfy { $0.unitSaved == unit })
+            XCTAssertGreaterThan(snap.workouts.count, 60)
+        }
+    }
+
+    // MARK: - miniWorkoutCopy & formatRestClock
+
+    func testMiniWorkoutCopyAndFormatRestClock() {
+        let playing = PlayingSetState(exerciseIndex: 0, setIndex: 1, startTimeMs: 1000)
+        let workout = ActiveWorkoutState(
+            id: "wk",
+            startTimeMs: 1000,
+            routineName: "Push Day",
+            exercises: [
+                ActiveExercise(
+                    id: "e1",
+                    name: "Bench Press",
+                    muscleGroup: "chest",
+                    sets: [
+                        ActiveSet(weightText: "135", repsText: "10", completedAt: 2000),
+                        ActiveSet(weightText: "155", repsText: "8", completedAt: nil),
+                    ]
+                )
+            ]
+        )
+
+        XCTAssertEqual(
+            LiveActivityLogic.miniWorkoutCopy(workout: workout, playingSet: playing),
+            MiniWorkoutCopy(heading: "Push Day", detail: "Bench Press · Set 2")
+        )
+        XCTAssertEqual(
+            LiveActivityLogic.miniWorkoutCopy(workout: workout, playingSet: nil),
+            MiniWorkoutCopy(heading: "Push Day", detail: "Bench Press · Set 2")
+        )
+
+        var done = workout
+        done.exercises[0].sets[1].completedAt = 3000
+        XCTAssertEqual(
+            LiveActivityLogic.miniWorkoutCopy(workout: done, playingSet: nil),
+            MiniWorkoutCopy(heading: "Push Day", detail: "All sets logged")
+        )
+
+        let rest = ActiveWorkoutState(id: "wk_r", startTimeMs: 1000, routineName: "")
+        XCTAssertEqual(
+            LiveActivityLogic.miniWorkoutCopy(workout: rest, playingSet: nil),
+            MiniWorkoutCopy(heading: "Workout", detail: "Rest day")
+        )
+
+        XCTAssertEqual(LiveActivityLogic.formatRestClock(-12), "0:00")
+        XCTAssertEqual(LiveActivityLogic.formatRestClock(0), "0:00")
+        XCTAssertEqual(LiveActivityLogic.formatRestClock(5), "0:05")
+        XCTAssertEqual(LiveActivityLogic.formatRestClock(90), "1:30")
+        XCTAssertEqual(LiveActivityLogic.formatRestClock(125), "2:05")
+    }
+}

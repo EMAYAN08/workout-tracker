@@ -1,0 +1,542 @@
+import SwiftUI
+import TrackHitCore
+import UniformTypeIdentifiers
+
+struct SettingsView: View {
+    @Environment(\.openURL) private var openURL
+    @Environment(ThemeStore.self) private var themeStore
+    @Environment(WorkoutStore.self) private var workoutStore
+    let scrollToTopToken: Int
+
+    @State private var showExporter = false
+    @State private var exportDocument: BackupDocument?
+    @State private var showImporter = false
+    @State private var pendingImportData: Data?
+    @State private var showImportModeDialog = false
+    @State private var showWipeConfirm = false
+    @State private var statusMessage: String?
+
+    @State private var activeColorPicker: ColorPickerTarget?
+
+    private enum ColorPickerTarget: Identifiable {
+        case accent
+        case chart
+        var id: String { self == .accent ? "accent" : "chart" }
+    }
+
+    private let restOptions = [60, 90, 120, 180]
+    private let legalBase = "https://emayan08.github.io/workout-tracker"
+
+    var body: some View {
+        let palette = themeStore.palette
+        let isDark = themeStore.isDark
+
+        ZStack {
+            AmbientBackdrop(palette: palette, isDark: isDark)
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Color.clear.frame(height: 1).id("settings.top")
+
+                        if let msg = statusMessage {
+                            HStack(spacing: 8) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(palette.accentColor)
+                                Text(msg)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(palette.textColor)
+                                Spacer()
+                                Button {
+                                    statusMessage = nil
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(palette.textSubtleColor)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(12)
+                            .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 14)
+                        }
+
+                        // Demo Data
+                        settingsGroup(title: "DEMO", palette: palette, isDark: isDark) {
+                            Toggle(isOn: Binding(
+                                get: { workoutStore.useMock },
+                                set: {
+                                    HapticEngine.selection()
+                                    workoutStore.toggleMock($0)
+                                }
+                            )) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Mock data")
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundStyle(palette.textColor)
+                                    Text("Preview charts & history with 130 days of sample training")
+                                        .font(.caption)
+                                        .foregroundStyle(palette.textMutedColor)
+                                }
+                            }
+                            .tint(palette.accentColor)
+                            .accessibilityIdentifier("settings.mockToggle")
+                        }
+
+                        // Appearance & Units
+                        settingsGroup(title: "APPEARANCE", palette: palette, isDark: isDark) {
+                            VStack(spacing: 14) {
+                                HStack {
+                                    Text("Theme")
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundStyle(palette.textColor)
+                                    Spacer()
+                                    HStack(spacing: 6) {
+                                        optionPill(
+                                            title: "Dark",
+                                            selected: themeStore.isDark,
+                                            id: "settings.theme.dark",
+                                            palette: palette
+                                        ) {
+                                            HapticEngine.selection()
+                                            themeStore.setScheme(.dark)
+                                        }
+                                        optionPill(
+                                            title: "Light",
+                                            selected: !themeStore.isDark,
+                                            id: "settings.theme.light",
+                                            palette: palette
+                                        ) {
+                                            HapticEngine.selection()
+                                            themeStore.setScheme(.light)
+                                        }
+                                    }
+                                }
+
+                                Divider().overlay(palette.borderColor)
+
+                                HStack {
+                                    Text("Units")
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundStyle(palette.textColor)
+                                    Spacer()
+                                    HStack(spacing: 6) {
+                                        optionPill(
+                                            title: "LB",
+                                            selected: workoutStore.unit == .lbs,
+                                            id: "settings.unit.lbs",
+                                            palette: palette
+                                        ) {
+                                            HapticEngine.selection()
+                                            workoutStore.setUnit(.lbs)
+                                        }
+                                        optionPill(
+                                            title: "KG",
+                                            selected: workoutStore.unit == .kgs,
+                                            id: "settings.unit.kgs",
+                                            palette: palette
+                                        ) {
+                                            HapticEngine.selection()
+                                            workoutStore.setUnit(.kgs)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Accent & Graph Color Swatches
+                        settingsGroup(title: "COLOR", palette: palette, isDark: isDark) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                colorSwatchSection(
+                                    title: "Accent Color",
+                                    currentLabel: themeStore.currentAccentLabel,
+                                    selectedId: themeStore.settings.accentId,
+                                    currentColor: palette.accentColor,
+                                    swatches: ThemeTokens.accentSwatches,
+                                    isDark: isDark,
+                                    palette: palette,
+                                    onSelectSwatch: { id in
+                                        HapticEngine.selection()
+                                        themeStore.setAccent(id: id)
+                                    },
+                                    onOpenPicker: {
+                                        HapticEngine.light()
+                                        activeColorPicker = .accent
+                                    }
+                                )
+
+                                Divider().overlay(palette.borderColor)
+
+                                colorSwatchSection(
+                                    title: "Graph Color",
+                                    currentLabel: themeStore.currentChartLabel,
+                                    selectedId: themeStore.settings.chartId,
+                                    currentColor: palette.chartAccentColor,
+                                    swatches: ThemeTokens.chartSwatches,
+                                    isDark: isDark,
+                                    palette: palette,
+                                    onSelectSwatch: { id in
+                                        HapticEngine.selection()
+                                        themeStore.setChart(id: id)
+                                    },
+                                    onOpenPicker: {
+                                        HapticEngine.light()
+                                        activeColorPicker = .chart
+                                    }
+                                )
+                            }
+                        }
+
+                        // Rest Timer
+                        settingsGroup(title: "REST TIMER", palette: palette, isDark: isDark) {
+                            HStack(spacing: 8) {
+                                ForEach(restOptions, id: \.self) { sec in
+                                    let label = sec >= 120 ? "\(sec / 60)m" : "\(sec)s"
+                                    optionPill(
+                                        title: label,
+                                        selected: workoutStore.restTargetSec == sec,
+                                        id: "settings.rest.\(sec)",
+                                        palette: palette,
+                                        expand: true
+                                    ) {
+                                        HapticEngine.selection()
+                                        workoutStore.setRestTargetSec(sec)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Backup
+                        settingsGroup(title: "BACKUP", palette: palette, isDark: isDark) {
+                            VStack(spacing: 12) {
+                                Button {
+                                    prepareExport()
+                                } label: {
+                                    HStack {
+                                        Label("Export Backup (JSON)", systemImage: "square.and.arrow.up")
+                                            .font(.system(size: 15, weight: .semibold))
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption.bold())
+                                            .foregroundStyle(palette.textSubtleColor)
+                                    }
+                                    .foregroundStyle(palette.textColor)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("settings.export")
+
+                                Divider().overlay(palette.borderColor)
+
+                                Button {
+                                    HapticEngine.light()
+                                    showImporter = true
+                                } label: {
+                                    HStack {
+                                        Label("Import Backup (JSON)", systemImage: "square.and.arrow.down")
+                                            .font(.system(size: 15, weight: .semibold))
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption.bold())
+                                            .foregroundStyle(palette.textSubtleColor)
+                                    }
+                                    .foregroundStyle(palette.textColor)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("settings.import")
+                            }
+                        }
+
+                        // Legal
+                        settingsGroup(title: "LEGAL", palette: palette, isDark: isDark) {
+                            VStack(spacing: 12) {
+                                legalRow(title: "Privacy Policy", icon: "shield.fill", path: "/privacy/", palette: palette)
+                                Divider().overlay(palette.borderColor)
+                                legalRow(title: "Support", icon: "lifepreserver.fill", path: "/support/", palette: palette)
+                                Divider().overlay(palette.borderColor)
+                                legalRow(title: "Feedback", icon: "bubble.left.and.bubble.right.fill", path: "/feedback/", palette: palette)
+                            }
+                        }
+
+                        // Danger Zone
+                        settingsGroup(title: "DANGER ZONE", palette: palette, isDark: isDark) {
+                            Button(role: .destructive) {
+                                HapticEngine.warning()
+                                showWipeConfirm = true
+                            } label: {
+                                HStack {
+                                    Label("Delete all data", systemImage: "trash.fill")
+                                        .font(.system(size: 15, weight: .semibold))
+                                    Spacer()
+                                }
+                                .foregroundStyle(palette.dangerColor)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("settings.wipe")
+                        }
+
+                        // About Footer
+                        VStack(spacing: 8) {
+                            Image(isDark ? "BrandIconDark" : "BrandIconLight")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 48, height: 48)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            Text("TRACKHIT")
+                                .font(TrackHitTypography.brand(size: 16))
+                                .kerning(3)
+                                .foregroundStyle(palette.textColor)
+                            Text("Version 2.0.0 (8)")
+                                .font(.caption)
+                                .foregroundStyle(palette.textSubtleColor)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 108)
+                }
+                .accessibilityIdentifier("settings.scroll")
+                .onChange(of: scrollToTopToken) { _, _ in
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        proxy.scrollTo("settings.top", anchor: .top)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Settings")
+        .fileExporter(
+            isPresented: $showExporter,
+            document: exportDocument,
+            contentType: .json,
+            defaultFilename: "TrackHit-Backup.json"
+        ) { result in
+            switch result {
+            case .success:
+                statusMessage = "Backup exported successfully."
+            case .failure(let error):
+                statusMessage = "Export failed: \(error.localizedDescription)"
+            }
+        }
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: [.json],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                let secured = url.startAccessingSecurityScopedResource()
+                defer { if secured { url.stopAccessingSecurityScopedResource() } }
+                if let data = try? Data(contentsOf: url) {
+                    pendingImportData = data
+                    showImportModeDialog = true
+                } else {
+                    statusMessage = "Could not read selected file."
+                }
+            case .failure(let error):
+                statusMessage = "Import failed: \(error.localizedDescription)"
+            }
+        }
+        .confirmationDialog(
+            "Import Backup",
+            isPresented: $showImportModeDialog,
+            titleVisibility: .visible
+        ) {
+            Button("Merge with Existing") {
+                performImport(mode: .merge)
+            }
+            Button("Replace All Data", role: .destructive) {
+                performImport(mode: .replace)
+            }
+            Button("Cancel", role: .cancel) {
+                pendingImportData = nil
+            }
+        } message: {
+            Text("Merge keeps existing entries and updates matching IDs. Replace overwrites everything with the backup.")
+        }
+        .confirmationDialog(
+            "Delete All Data?",
+            isPresented: $showWipeConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Everything", role: .destructive) {
+                workoutStore.wipeAllData()
+                statusMessage = "All local data deleted."
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently clears workouts, routines, and custom exercises from this device.")
+        }
+        .sheet(item: $activeColorPicker) { target in
+            ColorPickerSheet(
+                title: target == .accent ? "Custom Accent Color" : "Custom Graph Color",
+                initialHex: target == .accent ? themeStore.palette.accent : themeStore.palette.chartAccent,
+                palette: themeStore.palette,
+                isDark: themeStore.isDark
+            ) { hex in
+                if target == .accent {
+                    themeStore.setAccentCustom(hex: hex)
+                } else {
+                    themeStore.setChartCustom(hex: hex)
+                }
+            }
+            .preferredColorScheme(themeStore.colorScheme)
+        }
+    }
+
+    private func settingsGroup<Content: View>(
+        title: String,
+        palette: ResolvedPalette,
+        isDark: Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(TrackHitTypography.label())
+                .kerning(1.1)
+                .foregroundStyle(palette.textSubtleColor)
+                .padding(.leading, 4)
+
+            content()
+                .padding(16)
+                .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+        }
+    }
+
+    private func optionPill(
+        title: String,
+        selected: Bool,
+        id: String,
+        palette: ResolvedPalette,
+        expand: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .frame(maxWidth: expand ? .infinity : nil)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(selected ? palette.accentColor : palette.surface2Color)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+
+    private func colorSwatchSection(
+        title: String,
+        currentLabel: String,
+        selectedId: String,
+        currentColor: Color,
+        swatches: [ColorSwatch],
+        isDark: Bool,
+        palette: ResolvedPalette,
+        onSelectSwatch: @escaping (String) -> Void,
+        onOpenPicker: @escaping () -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(palette.textColor)
+                    Text(currentLabel)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(palette.textMutedColor)
+                }
+                Spacer()
+                Button(action: onOpenPicker) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(currentColor)
+                            .frame(width: 14, height: 14)
+                        Text("Picker")
+                            .font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(palette.textColor)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(palette.surface2Color))
+                }
+                .buttonStyle(.plain)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(swatches) { swatch in
+                        let hex = isDark ? swatch.dark : swatch.light
+                        let selected = selectedId == swatch.id
+                        Button {
+                            onSelectSwatch(swatch.id)
+                        } label: {
+                            Circle()
+                                .fill(Color(hex: hex))
+                                .frame(width: 30, height: 30)
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(selected ? palette.textColor : Color.clear, lineWidth: 2.5)
+                                        .padding(-3)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(title) \(swatch.label)")
+                    }
+                }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 2)
+            }
+        }
+    }
+
+    private func legalRow(title: String, icon: String, path: String, palette: ResolvedPalette) -> some View {
+        Button {
+            HapticEngine.light()
+            if let url = URL(string: legalBase + path) {
+                openURL(url)
+            }
+        } label: {
+            HStack {
+                Label(title, systemImage: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(palette.textSubtleColor)
+            }
+            .foregroundStyle(palette.textColor)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func prepareExport() {
+        HapticEngine.light()
+        do {
+            let data = try workoutStore.buildExportBackupData()
+            exportDocument = BackupDocument(data: data)
+            showExporter = true
+        } catch {
+            statusMessage = "Export failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func performImport(mode: BackupImportMode) {
+        guard let data = pendingImportData else { return }
+        pendingImportData = nil
+        do {
+            let parsed = try workoutStore.importBackup(data: data, mode: mode)
+            HapticEngine.success()
+            statusMessage = "Imported \(parsed.workouts.count) workouts, \(parsed.routines.count) routines, \(parsed.customExercises.count) exercises."
+        } catch {
+            HapticEngine.error()
+            statusMessage = "Import failed: \(error.localizedDescription)"
+        }
+    }
+}

@@ -1,0 +1,131 @@
+name: TrackHit
+options:
+  bundleIdPrefix: com.trackhit
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: "8863T44X4L"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "8"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  TrackHitCore:
+    type: framework
+    platform: iOS
+    sources:
+      - path: TrackHitCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.trackhit.app.core
+        DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  TrackHit:
+    type: application
+    platform: iOS
+    sources:
+      - path: TrackHit
+        excludes:
+          - Info.plist
+          - "*.entitlements"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.trackhit.app
+        INFOPLIST_FILE: TrackHit/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TrackHit/TrackHit.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_EMIT_LOC_STRINGS: YES
+    dependencies:
+      - target: TrackHitCore
+        embed: true
+      - target: TrackHitWidget
+        embed: true
+
+  TrackHitWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TrackHitWidget
+        excludes:
+          - Info.plist
+          - "*.entitlements"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.trackhit.app.widget
+        INFOPLIST_FILE: TrackHitWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TrackHitWidget/TrackHitWidget.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"
+    dependencies:
+      - target: TrackHitCore
+        embed: false
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+      - sdk: ActivityKit.framework
+      - sdk: AppIntents.framework
+
+  TrackHitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TrackHitTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.trackhit.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TrackHit.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TrackHit"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+    dependencies:
+      - target: TrackHitCore
+      - target: TrackHit
+
+  TrackHitUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TrackHitUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.trackhit.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TrackHit
+    dependencies:
+      - target: TrackHit
+
+schemes:
+  TrackHit:
+    build:
+      targets:
+        TrackHit: all
+        TrackHitCore: all
+        TrackHitWidget: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - TrackHitTests
+        - TrackHitUITests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

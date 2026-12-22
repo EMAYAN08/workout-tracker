@@ -1,0 +1,261 @@
+name: iOS Swift CI
+
+on:
+  push:
+    branches:
+      - swift-app
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-swift-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (Xcode 26 / iOS 26 Simulator)
+    runs-on: macos-26
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version and simulator runtimes
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Install XcodeGen and generate TrackHit.xcodeproj
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+          chmod +x ./scripts/generate-project.sh
+          ./scripts/generate-project.sh
+          ls -la TrackHit.xcodeproj
+
+      - name: Select and boot newest iPhone Pro simulator
+        run: |
+          SIM_INFO="$(python3 - <<'PY'
+          import json
+          import re
+          import subprocess
+          import sys
+
+          raw = subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"],
+              text=True,
+          )
+          data = json.loads(raw)
+          devices_by_runtime = data.get("devices", {})
+
+          def runtime_version(runtime_id):
+              match = re.search(r"iOS[- ](\d+)(?:[-.](\d+))?", runtime_id)
+              if not match:
+                  return None
+              major = int(match.group(1))
+              minor = int(match.group(2) or 0)
+              return (major, minor)
+
+          candidates = []
+          for runtime_id, devices in devices_by_runtime.items():
+              ver = runtime_version(runtime_id)
+              if ver is None:
+                  continue
+              for dev in devices:
+                  if not dev.get("isAvailable", False):
+                      continue
+                  name = dev.get("name", "")
+                  if "iPhone" not in name:
+                      continue
+                  # Prefer newest iOS runtime, then Pro models (17 Pro > 16 Pro > other Pro > other iPhones)
+                  if "iPhone 17 Pro" in name and "Max" not in name:
+                      model_rank = 5
+                  elif "iPhone 17 Pro" in name:
+                      model_rank = 4
+                  elif "iPhone 16 Pro" in name and "Max" not in name:
+                      model_rank = 3
+                  elif "Pro" in name:
+                      model_rank = 2
+                  else:
+                      model_rank = 1
+                  candidates.append((ver, model_rank, name, dev["udid"], dev.get("state", "")))
+
+          if not candidates:
+              print("No available iPhone simulator found.", file=sys.stderr)
+              sys.exit(1)
+
+          candidates.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+          ver, _, name, udid, state = candidates[0]
+          print(f"{udid}|{name}|iOS {ver[0]}.{ver[1]}|{state}")
+          PY
+          )"
+          SIM_UDID="${SIM_INFO%%|*}"
+          echo "Selected simulator: ${SIM_INFO}"
+          echo "SIM_UDID=${SIM_UDID}" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b || true
+          xcrun simctl list devices booted
+
+      - name: Build TrackHit (app + core + widget) for Simulator
+        run: |
+          mkdir -p build
+          xcodebuild build \
+            -project TrackHit.xcodeproj \
+            -scheme TrackHit \
+            -configuration Debug \
+            -destination "id=${SIM_UDID}" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build unit and UI test bundles
+        run: |
+          xcodebuild build-for-testing \
+            -project TrackHit.xcodeproj \
+            -scheme TrackHit \
+            -configuration Debug \
+            -destination "id=${SIM_UDID}" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Run TrackHitTests and TrackHitUITests
+        run: |
+          rm -rf build/TestResults.xcresult
+          xcodebuild test-without-building \
+            -project TrackHit.xcodeproj \
+            -scheme TrackHit \
+            -configuration Debug \
+            -destination "id=${SIM_UDID}" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/TestResults.xcresult
+
+      - name: Export screenshot attachments from xcresult
+        if: always()
+        run: |
+          mkdir -p build/screenshots
+          if [ ! -d build/TestResults.xcresult ]; then
+            echo "No TestResults.xcresult found; skipping screenshot export."
+            exit 0
+          fi
+
+          if ! xcrun xcresulttool export attachments \
+            --path build/TestResults.xcresult \
+            --output-path build/screenshots; then
+            echo "Warning: xcresulttool export attachments returned non-zero; trying legacy --legacy flag."
+            xcrun xcresulttool export attachments \
+              --legacy \
+              --path build/TestResults.xcresult \
+              --output-path build/screenshots || echo "Warning: attachment export unavailable."
+          fi
+
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import shutil
+          from pathlib import Path
+
+          out_dir = Path("build/screenshots")
+          manifest_path = out_dir / "manifest.json"
+          if not manifest_path.exists():
+              print("No manifest.json found in build/screenshots.")
+              raise SystemExit(0)
+
+          with manifest_path.open("r", encoding="utf-8") as f:
+              manifest = json.load(f)
+
+          def iter_attachments(node):
+              if isinstance(node, list):
+                  for item in node:
+                      yield from iter_attachments(item)
+              elif isinstance(node, dict):
+                  if "exportedFileName" in node:
+                      yield node
+                  for key in ("attachments", "items", "tests", "nodes", "children"):
+                      if key in node:
+                          yield from iter_attachments(node[key])
+
+          def clean_name(suggested, fallback):
+              raw = (suggested or fallback).strip()
+              base, ext = os.path.splitext(raw)
+              if not ext:
+                  _, ext = os.path.splitext(fallback)
+              if not ext:
+                  ext = ".png"
+              base = re.sub(r"_\d+_[0-9A-Fa-f]{8}-[0-9A-Fa-f-]{27,}$", "", base)
+              base = re.sub(r"[^A-Za-z0-9._-]+", "_", base).strip("_")
+              if not base:
+                  base = Path(fallback).stem
+              return f"{base}{ext.lower()}"
+
+          used = set()
+          for att in iter_attachments(manifest):
+              exported = att.get("exportedFileName")
+              if not exported:
+                  continue
+              src = out_dir / exported
+              if not src.exists():
+                  continue
+              target_name = clean_name(att.get("suggestedHumanReadableName"), exported)
+              stem, ext = os.path.splitext(target_name)
+              candidate = target_name
+              idx = 2
+              while candidate in used or ((out_dir / candidate).exists() and (out_dir / candidate) != src):
+                  candidate = f"{stem}_{idx}{ext}"
+                  idx += 1
+              used.add(candidate)
+              dst = out_dir / candidate
+              if src != dst:
+                  shutil.move(str(src), str(dst))
+                  print(f"Renamed {exported} -> {candidate}")
+          PY
+
+          ls -la build/screenshots
+
+      - name: Zip TrackHit.app (for Appetize.io) and TrackHit.xcodeproj
+        if: always()
+        run: |
+          mkdir -p build
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/TrackHit.app"
+          if [ -d "$APP_PATH" ]; then
+            rm -f build/TrackHit-Simulator.app.zip
+            ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/TrackHit-Simulator.app.zip
+            ls -lh build/TrackHit-Simulator.app.zip
+          else
+            echo "TrackHit.app not found at ${APP_PATH}; skipping app zip."
+          fi
+
+          if [ -d TrackHit.xcodeproj ]; then
+            rm -f build/TrackHit-xcodeproj.zip
+            zip -r build/TrackHit-xcodeproj.zip TrackHit.xcodeproj
+            ls -lh build/TrackHit-xcodeproj.zip
+          else
+            echo "TrackHit.xcodeproj not found; skipping xcodeproj zip."
+          fi
+
+      - name: Upload iOS 26 simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios26-simulator-screenshots
+          path: build/screenshots/
+          if-no-files-found: warn
+
+      - name: Upload TrackHit Simulator App (Appetize.io)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrackHit-Simulator-App
+          path: build/TrackHit-Simulator.app.zip
+
+      - name: Upload generated TrackHit.xcodeproj
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrackHit-XcodeProject
+          path: build/TrackHit-xcodeproj.zip
+          if-no-files-found: warn

@@ -3,3 +3,9 @@ dist
 .env
 .DS_Store
 .expo
+*.xcuserdata
+DerivedData/
+.build/
+*.ipa
+*.xcarchive
+build/

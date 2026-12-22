@@ -1,0 +1,266 @@
+import SwiftUI
+import TrackHitCore
+import UIKit
+import UniformTypeIdentifiers
+
+@MainActor
+enum ShareRenderer {
+    static func renderPNG<V: View>(
+        view: V,
+        scale: CGFloat = 3.0,
+        fileName: String = "TrackHit-Share.png"
+    ) -> URL? {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = scale
+        guard let image = renderer.uiImage, let data = image.pngData() else {
+            return nil
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+        do {
+            try data.write(to: url, options: [.atomic])
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// Generates a crisp multi-page PDF matching the legacy `workoutDayPdf.js` layout.
+    static func renderWorkoutDayPDF(
+        dateKey: String,
+        workouts: [WorkoutSession],
+        unit: WeightUnit,
+        palette: ResolvedPalette,
+        isDark: Bool
+    ) -> URL? {
+        let pageSize = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let margin: CGFloat = 36
+        let innerW = pageSize.width - margin * 2
+
+        let bg = UIColor(Color(hex: palette.background))
+        let surface = UIColor(Color(hex: palette.surface))
+        let surface2 = UIColor(Color(hex: palette.surface2))
+        let text = UIColor(Color(hex: palette.text))
+        let muted = UIColor(Color(hex: palette.textMuted))
+        let subtle = UIColor(Color(hex: palette.textSubtle))
+        let border = UIColor(Color(hex: palette.border))
+        let accent = UIColor(Color(hex: palette.chartAccent))
+
+        let displayDate: String = {
+            if let date = DateParsing.parseDate(dateKey) {
+                let f = DateFormatter()
+                f.dateFormat = "EEEE, MMM d, yyyy"
+                return f.string(from: date)
+            }
+            return dateKey.isEmpty ? "Workout" : dateKey
+        }()
+
+        let totalDuration = workouts.reduce(0) { $0 + $1.duration }
+        let totalMinutes = Int((Double(totalDuration) / 60.0).rounded())
+        let totalVolume = Int(workouts.reduce(0.0) { acc, wk in
+            let wkVol = wk.exercises.reduce(0.0) { $0 + Calculations.calculateVolume(sets: $1.sets) }
+            return acc + Calculations.convertWeight(wkVol, from: wk.unitSaved, to: unit)
+        }.rounded())
+        let exerciseCount = workouts.reduce(0) { $0 + $1.exercises.count }
+
+        let numberFormatter = NumberFormatter()
+        numberFormatter.numberStyle = .decimal
+        let volumeString = numberFormatter.string(from: NSNumber(value: totalVolume)) ?? "\(totalVolume)"
+
+        let renderer = UIGraphicsPDFRenderer(bounds: pageSize)
+        let data = renderer.pdfData { ctx in
+            var y: CGFloat = margin
+
+            func startPage() {
+                ctx.beginPage()
+                bg.setFill()
+                ctx.fill(pageSize)
+                y = margin
+            }
+
+            func ensureSpace(_ needed: CGFloat) {
+                if y + needed > pageSize.height - margin - 24 {
+                    startPage()
+                }
+            }
+
+            func drawText(_ string: String, x: CGFloat, y: CGFloat, font: UIFont, color: UIColor, width: CGFloat = 460) {
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: font,
+                    .foregroundColor: color,
+                ]
+                (string as NSString).draw(
+                    with: CGRect(x: x, y: y, width: width, height: 40),
+                    options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                    attributes: attrs,
+                    context: nil
+                )
+            }
+
+            startPage()
+
+            // Header
+            drawText("TRACKHIT", x: margin, y: y, font: .systemFont(ofSize: 10, weight: .bold), color: subtle, width: 180)
+            let unitLabel = unit.rawValue.uppercased()
+            let unitAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 10, weight: .bold), .foregroundColor: subtle]
+            let unitSize = (unitLabel as NSString).size(withAttributes: unitAttrs)
+            (unitLabel as NSString).draw(at: CGPoint(x: pageSize.width - margin - unitSize.width, y: y), withAttributes: unitAttrs)
+            y += 22
+
+            drawText(displayDate, x: margin, y: y, font: .systemFont(ofSize: 23, weight: .bold), color: text, width: innerW)
+            y += 34
+
+            let meta = "\(totalMinutes) mins    \(volumeString) \(unit.rawValue)    \(exerciseCount) Exercises"
+            drawText(meta, x: margin, y: y, font: .systemFont(ofSize: 11, weight: .medium), color: muted, width: innerW)
+            y += 22
+
+            border.setFill()
+            ctx.fill(CGRect(x: margin, y: y, width: innerW, height: 0.75))
+            y += 18
+
+            let timeFormatter = DateFormatter()
+            timeFormatter.dateFormat = "h:mm a"
+
+            for (wIdx, workout) in workouts.enumerated() {
+                let isRest = workout.exercises.isEmpty
+                let title = isRest ? "Rest Day" : (workout.routineName ?? "Workout \(wIdx + 1)")
+                let timeText = workout.resolvedDate.map { timeFormatter.string(from: $0) } ?? "Completed"
+
+                let headerH: CGFloat = 38
+                ensureSpace(isRest ? 96 : 120)
+
+                // Session Header Banner
+                let headerRect = CGRect(x: margin, y: y, width: innerW, height: headerH)
+                let headerPath = UIBezierPath(roundedRect: headerRect, cornerRadius: 8)
+                surface2.setFill()
+                headerPath.fill()
+                border.setStroke()
+                headerPath.lineWidth = 0.75
+                headerPath.stroke()
+
+                drawText(title, x: margin + 14, y: y + 11, font: .systemFont(ofSize: 13, weight: .bold), color: text, width: innerW - 120)
+                let timeAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: muted]
+                let tSize = (timeText as NSString).size(withAttributes: timeAttrs)
+                (timeText as NSString).draw(at: CGPoint(x: pageSize.width - margin - 14 - tSize.width, y: y + 13), withAttributes: timeAttrs)
+                y += headerH + 8
+
+                if isRest {
+                    let restRect = CGRect(x: margin, y: y, width: innerW, height: 54)
+                    let restPath = UIBezierPath(roundedRect: restRect, cornerRadius: 8)
+                    surface.setFill()
+                    restPath.fill()
+                    border.setStroke()
+                    restPath.lineWidth = 0.75
+                    restPath.stroke()
+                    drawText("Active Recovery Logged", x: margin + 14, y: y + 12, font: .systemFont(ofSize: 13, weight: .semibold), color: text, width: innerW - 28)
+                    drawText("Rest day logged so your consistency map stays honest.", x: margin + 14, y: y + 30, font: .systemFont(ofSize: 11, weight: .regular), color: muted, width: innerW - 28)
+                    y += 70
+                    continue
+                }
+
+                for exercise in workout.exercises {
+                    let setsCount = max(exercise.sets.count, 1)
+                    let cardH: CGFloat = 68 + CGFloat(setsCount) * 19
+                    ensureSpace(min(cardH + 12, 220))
+
+                    let exCard = CGRect(x: margin, y: y, width: innerW, height: cardH)
+                    let exPath = UIBezierPath(roundedRect: exCard, cornerRadius: 8)
+                    surface.setFill()
+                    exPath.fill()
+                    border.setStroke()
+                    exPath.lineWidth = 0.75
+                    exPath.stroke()
+
+                    var cy = y + 12
+                    drawText(exercise.name, x: margin + 14, y: cy, font: .systemFont(ofSize: 12, weight: .bold), color: text, width: innerW - 140)
+
+                    let tagStyle = MuscleTagPalette.colors(for: exercise.muscleGroup, isDark: isDark)
+                    let tagLabel = MuscleTagPalette.titleCase(exercise.muscleGroup).uppercased()
+                    let tagAttrs: [NSAttributedString.Key: Any] = [
+                        .font: UIFont.systemFont(ofSize: 8, weight: .bold),
+                        .foregroundColor: UIColor(Color(hex: tagStyle.foreground)),
+                    ]
+                    let tagTextSize = (tagLabel as NSString).size(withAttributes: tagAttrs)
+                    let pillW = max(44, tagTextSize.width + 14)
+                    let pillRect = CGRect(x: pageSize.width - margin - 14 - pillW, y: cy - 1, width: pillW, height: 16)
+                    let pillPath = UIBezierPath(roundedRect: pillRect, cornerRadius: 8)
+                    UIColor(Color(hex: tagStyle.background)).setFill()
+                    pillPath.fill()
+                    (tagLabel as NSString).draw(at: CGPoint(x: pillRect.midX - tagTextSize.width / 2, y: pillRect.midY - tagTextSize.height / 2), withAttributes: tagAttrs)
+
+                    cy += 24
+                    drawText("SET", x: margin + 18, y: cy, font: .systemFont(ofSize: 9, weight: .bold), color: muted, width: 60)
+                    drawText("TYPE", x: margin + 90, y: cy, font: .systemFont(ofSize: 9, weight: .bold), color: muted, width: 90)
+                    drawText("WEIGHT", x: margin + 210, y: cy, font: .systemFont(ofSize: 9, weight: .bold), color: muted, width: 120)
+                    drawText("REPS", x: margin + 360, y: cy, font: .systemFont(ofSize: 9, weight: .bold), color: muted, width: 90)
+                    cy += 14
+
+                    border.setFill()
+                    ctx.fill(CGRect(x: margin + 14, y: cy, width: innerW - 28, height: 0.5))
+                    cy += 6
+
+                    for (sIdx, set) in exercise.sets.enumerated() {
+                        if cy > pageSize.height - margin - 36 {
+                            startPage()
+                            cy = y + 12
+                        }
+                        let w = Calculations.convertWeight(set.weight, from: workout.unitSaved, to: unit)
+                        let wStr = "\(Calculations.formatWeight(w, unit: unit)) \(unit.rawValue)"
+                        let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
+                        drawText("\(sIdx + 1)", x: margin + 18, y: cy, font: .monospacedDigitSystemFont(ofSize: 11, weight: .semibold), color: muted, width: 50)
+                        drawText(set.type, x: margin + 90, y: cy, font: .systemFont(ofSize: 10, weight: .medium), color: muted, width: 90)
+                        drawText(wStr, x: margin + 210, y: cy, font: .monospacedDigitSystemFont(ofSize: 11, weight: .bold), color: accent, width: 120)
+                        drawText(rStr, x: margin + 360, y: cy, font: .monospacedDigitSystemFont(ofSize: 11, weight: .bold), color: text, width: 90)
+                        cy += 19
+                    }
+
+                    y += cardH + 10
+                }
+                y += 8
+            }
+
+            // Footer on final page
+            drawText("Logged on this device · TrackHit", x: margin, y: pageSize.height - margin - 10, font: .systemFont(ofSize: 9, weight: .medium), color: subtle, width: innerW)
+        }
+
+        let stamp = dateKey.isEmpty ? "workout" : dateKey
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("TrackHit-\(stamp).pdf")
+        do {
+            try data.write(to: url, options: [.atomic])
+            return url
+        } catch {
+            return nil
+        }
+    }
+}
+
+struct ShareItem: Identifiable {
+    let id = UUID()
+    let items: [Any]
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+struct BackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var data: Data
+
+    init(data: Data) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        self.data = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}

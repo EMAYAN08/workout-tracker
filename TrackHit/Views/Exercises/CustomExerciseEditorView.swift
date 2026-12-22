@@ -1,0 +1,239 @@
+import SwiftUI
+import TrackHitCore
+
+struct CustomExerciseEditorView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(ThemeStore.self) private var themeStore
+    @Environment(WorkoutStore.self) private var workoutStore
+
+    let existing: ExerciseTemplate?
+
+    @State private var name = ""
+    @State private var muscleGroup = "chest"
+    @State private var sets: [ActiveSet] = [ActiveSet(type: SetType.working.rawValue, weightText: "", repsText: "10")]
+
+    @State private var showNumpad = false
+    @State private var numpadSetIndex = 0
+    @State private var numpadField: NumpadField = .weight
+
+    private let muscleOptions = ["chest", "back", "legs", "shoulders", "arms", "core", "cardio", "other"]
+
+    var body: some View {
+        let palette = themeStore.palette
+        let isDark = themeStore.isDark
+
+        ZStack {
+            NavigationStack {
+                ZStack {
+                    AmbientBackdrop(palette: palette, isDark: isDark)
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            // Details card
+                            VStack(alignment: .leading, spacing: 14) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("EXERCISE NAME")
+                                        .font(TrackHitTypography.label())
+                                        .kerning(1.0)
+                                        .foregroundStyle(palette.textSubtleColor)
+                                    TextField("e.g., Cable Lateral Raise", text: $name)
+                                        .font(.system(size: 17, weight: .semibold))
+                                        .foregroundStyle(palette.textColor)
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 12)
+                                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
+                                }
+
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("MUSCLE GROUP")
+                                        .font(TrackHitTypography.label())
+                                        .kerning(1.0)
+                                        .foregroundStyle(palette.textSubtleColor)
+                                    Picker("Muscle Group", selection: $muscleGroup) {
+                                        ForEach(muscleOptions, id: \.self) { g in
+                                            Text(MuscleTagPalette.titleCase(g)).tag(g)
+                                        }
+                                    }
+                                    .pickerStyle(.menu)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
+                                }
+                            }
+                            .padding(16)
+                            .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+
+                            // Default Sets card
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("DEFAULT SETS")
+                                    .font(TrackHitTypography.label())
+                                    .kerning(1.0)
+                                    .foregroundStyle(palette.textSubtleColor)
+
+                                HStack {
+                                    Text("SET").frame(width: 38, alignment: .leading)
+                                    Text(workoutStore.unit.rawValue.uppercased()).frame(maxWidth: .infinity)
+                                    Text("REPS").frame(maxWidth: .infinity)
+                                    Color.clear.frame(width: 32)
+                                }
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .kerning(0.6)
+                                .foregroundStyle(palette.textSubtleColor)
+
+                                ForEach(Array(sets.enumerated()), id: \.element.id) { si, set in
+                                    HStack(spacing: 8) {
+                                        Text("\(si + 1)")
+                                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                                            .monospacedDigit()
+                                            .foregroundStyle(palette.textMutedColor)
+                                            .frame(width: 38, alignment: .leading)
+
+                                        Button {
+                                            numpadSetIndex = si
+                                            numpadField = .weight
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) { showNumpad = true }
+                                        } label: {
+                                            Text(set.weightText.isEmpty ? "0" : set.weightText)
+                                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                                .monospacedDigit()
+                                                .foregroundStyle(palette.textColor)
+                                                .frame(maxWidth: .infinity)
+                                                .frame(height: 38)
+                                                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.surface2Color))
+                                        }
+                                        .buttonStyle(.plain)
+
+                                        Button {
+                                            numpadSetIndex = si
+                                            numpadField = .reps
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) { showNumpad = true }
+                                        } label: {
+                                            Text(set.repsText.isEmpty ? "0" : set.repsText)
+                                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                                .monospacedDigit()
+                                                .foregroundStyle(palette.textColor)
+                                                .frame(maxWidth: .infinity)
+                                                .frame(height: 38)
+                                                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.surface2Color))
+                                        }
+                                        .buttonStyle(.plain)
+
+                                        Button {
+                                            removeSet(at: si)
+                                        } label: {
+                                            Image(systemName: "trash")
+                                                .font(.system(size: 13))
+                                                .foregroundStyle(sets.count > 1 ? palette.dangerColor : palette.textSubtleColor.opacity(0.4))
+                                                .frame(width: 32, height: 32)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .disabled(sets.count <= 1)
+                                    }
+                                }
+
+                                Button {
+                                    addSet()
+                                } label: {
+                                    Label("Add Default Set", systemImage: "plus")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundStyle(palette.accentColor)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accentSoftFillColor))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(16)
+                            .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                        .padding(.bottom, 100)
+                    }
+                }
+                .navigationTitle(existing == nil ? "New Exercise" : "Edit Exercise")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") { save() }
+                            .fontWeight(.bold)
+                            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+
+            if showNumpad {
+                CustomNumpadOverlay(
+                    isPresented: $showNumpad,
+                    sets: $sets,
+                    activeSetIndex: $numpadSetIndex,
+                    activeField: $numpadField,
+                    exerciseName: name.isEmpty ? "Exercise" : name,
+                    unit: workoutStore.unit,
+                    palette: palette,
+                    isDark: isDark,
+                    onAddSet: addSet,
+                    onRemoveSet: removeSet
+                )
+                .transition(.opacity)
+                .zIndex(50)
+            }
+        }
+        .onAppear {
+            if let existing = existing {
+                name = existing.name
+                muscleGroup = existing.muscleGroup.lowercased()
+                let converted = existing.defaultSets.map { s in
+                    let w = Calculations.convertWeight(s.weight, from: existing.unitSaved, to: workoutStore.unit)
+                    return ActiveSet(
+                        type: s.type,
+                        weightText: w > 0 ? Calculations.formatWeight(w, unit: workoutStore.unit) : "",
+                        repsText: s.reps > 0 ? (s.reps.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(s.reps)) : String(s.reps)) : ""
+                    )
+                }
+                if !converted.isEmpty {
+                    sets = converted
+                }
+            }
+        }
+    }
+
+    private func addSet() {
+        HapticEngine.light()
+        let last = sets.last
+        sets.append(ActiveSet(type: last?.type ?? SetType.working.rawValue, weightText: last?.weightText ?? "", repsText: last?.repsText ?? ""))
+    }
+
+    private func removeSet(at index: Int) {
+        guard sets.count > 1, index >= 0, index < sets.count else { return }
+        HapticEngine.light()
+        sets.remove(at: index)
+        if numpadSetIndex >= sets.count {
+            numpadSetIndex = max(0, sets.count - 1)
+        }
+    }
+
+    private func save() {
+        let convertedSets = sets.map { $0.toWorkoutSet() }
+        if let existing = existing {
+            workoutStore.updateCustomExercise(
+                id: existing.id,
+                name: name,
+                muscleGroup: muscleGroup,
+                defaultSets: convertedSets
+            )
+        } else {
+            workoutStore.createCustomExercise(
+                name: name,
+                muscleGroup: muscleGroup,
+                defaultSets: convertedSets
+            )
+        }
+        HapticEngine.success()
+        dismiss()
+    }
+}
