@@ -9,11 +9,11 @@ on:
       runner:
         description: "GitHub-hosted macOS runner"
         required: false
-        default: "macos-15"
+        default: "macos-26-intel"
         type: choice
         options:
-          - macos-15
           - macos-26-intel
+          - macos-15
           - macos-26
       build_number:
         description: "Optional CFBundleVersion override (leave blank to auto-increment > 8)"
@@ -31,7 +31,7 @@ concurrency:
 jobs:
   upload-testflight:
     name: Archive & Upload to TestFlight (Skip Tests)
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 35
 
     steps:
