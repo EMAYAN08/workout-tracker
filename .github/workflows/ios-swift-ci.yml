@@ -9,11 +9,11 @@ on:
       runner:
         description: "GitHub-hosted macOS runner label"
         required: false
-        default: "macos-15"
+        default: "macos-26-intel"
         type: choice
         options:
-          - macos-15
           - macos-26-intel
+          - macos-15
           - xcode-27
           - macos-26
 
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   build-and-test:
     name: Build & Test (Xcode 26 / iOS 26 Simulator)
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 45
 
     steps:
@@ -86,7 +86,18 @@ jobs:
       - name: Install XcodeGen and generate TrackHit.xcodeproj
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
+            echo "Downloading prebuilt universal XcodeGen 2.49.1..."
+            mkdir -p /tmp/xcodegen-bin
+            if curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.artifactbundle.zip" -o /tmp/xcodegen.zip \
+              && unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen-bin; then
+              XCODEGEN_DIR="$(dirname "$(find /tmp/xcodegen-bin -name xcodegen -type f | head -n 1)")"
+              chmod +x "${XCODEGEN_DIR}/xcodegen"
+              export PATH="${XCODEGEN_DIR}:${PATH}"
+              echo "${XCODEGEN_DIR}" >> "$GITHUB_PATH"
+            else
+              echo "Prebuilt download failed; falling back to Homebrew..."
+              HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+            fi
           fi
           xcodegen --version
           chmod +x ./scripts/generate-project.sh
