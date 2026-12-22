@@ -31,7 +31,7 @@ enum TrackHitTypography {
 
 // MARK: - Liquid Glass View Modifiers
 
-struct TrackHitGlassModifier<S: Shape>: ViewModifier {
+struct TrackHitGlassModifier<S: InsettableShape>: ViewModifier {
     let shape: S
     let interactive: Bool
     let tint: Color?
@@ -193,7 +193,7 @@ struct TrackHitCardModifier: ViewModifier {
 }
 
 extension View {
-    func trackHitGlass<S: Shape>(
+    func trackHitGlass<S: InsettableShape>(
         in shape: S = Capsule(),
         interactive: Bool = false,
         tint: Color? = nil

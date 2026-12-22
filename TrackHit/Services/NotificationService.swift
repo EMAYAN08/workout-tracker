@@ -5,11 +5,11 @@ import UserNotifications
 final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationService()
 
-    static let restDoneIdentifier = "trackitRestDone"
-    static let restDoneCategoryIdentifier = "TRACKHIT_REST_DONE"
-    static let actionStartNextSet = "TRACKHIT_START_NEXT_SET"
-    static let actionDismiss = "TRACKHIT_DISMISS"
-    static let startNextSetNotification = Notification.Name("TrackHitNotificationStartNextSet")
+    nonisolated static let restDoneIdentifier = "trackitRestDone"
+    nonisolated static let restDoneCategoryIdentifier = "TRACKHIT_REST_DONE"
+    nonisolated static let actionStartNextSet = "TRACKHIT_START_NEXT_SET"
+    nonisolated static let actionDismiss = "TRACKHIT_DISMISS"
+    nonisolated static let startNextSetNotification = Notification.Name("TrackHitNotificationStartNextSet")
 
     private var donePresented = false
     private var doneScheduled = false

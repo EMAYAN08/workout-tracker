@@ -209,7 +209,7 @@ struct RoutineBuilderView: View {
                         }
                         Button(role: .destructive) {
                             withAnimation {
-                                exercises.remove(at: ei)
+                                removeExercise(at: ei)
                             }
                         } label: {
                             Label("Remove Exercise", systemImage: "trash")
@@ -222,7 +222,9 @@ struct RoutineBuilderView: View {
                     }
                 } else {
                     Button {
-                        withAnimation { exercises.remove(at: ei) }
+                        withAnimation {
+                            removeExercise(at: ei)
+                        }
                     } label: {
                         Image(systemName: "trash")
                             .font(.system(size: 14, weight: .semibold))
@@ -395,6 +397,15 @@ struct RoutineBuilderView: View {
         exercises[ei].sets.remove(at: si)
         if numpadExerciseIndex == ei && numpadSetIndex >= exercises[ei].sets.count {
             numpadSetIndex = max(0, exercises[ei].sets.count - 1)
+        }
+    }
+
+    private func removeExercise(at index: Int) {
+        guard index >= 0, index < exercises.count else { return }
+        let removed = exercises.remove(at: index)
+        expandedIds.remove(removed.id)
+        if numpadExerciseIndex >= exercises.count {
+            numpadExerciseIndex = max(0, exercises.count - 1)
         }
     }
 
