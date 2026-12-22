@@ -401,15 +401,23 @@ final class PlateAudioEngine: @unchecked Sendable {
         for i in 0..<Int(frameCount) {
             let t = Double(i) / sampleRate
             let attack = min(1.0, t / 0.001)
-            let thud = 0.55 * sin(2.0 * .pi * (128.0 - 32.0 * min(t * 14.0, 1.0)) * t) * exp(-36.0 * t)
-            let ring = 0.30 * sin(2.0 * .pi * 560.0 * t) * exp(-28.0 * t)
-                + 0.22 * sin(2.0 * .pi * 1545.0 * t) * exp(-46.0 * t)
-                + 0.14 * sin(2.0 * .pi * 3024.0 * t) * exp(-78.0 * t)
+
+            // Pitch glides 128 Hz → 96 Hz over the first ~70ms. `min` is pulled out so
+            // the Swift type checker does not time out on the nested expression (CI).
+            let sweep = min(t * 14.0, 1.0)
+            let pitch = 128.0 - 32.0 * sweep
+            let thud = decayingSine(frequency: pitch, time: t, amplitude: 0.55, decay: 36.0)
+            let ringLow = decayingSine(frequency: 560.0, time: t, amplitude: 0.30, decay: 28.0)
+            let ringMid = decayingSine(frequency: 1545.0, time: t, amplitude: 0.22, decay: 46.0)
+            let ringHigh = decayingSine(frequency: 3024.0, time: t, amplitude: 0.14, decay: 78.0)
+            let ring = ringLow + ringMid + ringHigh
+
             let settle: Double
             if t >= 0.038 {
                 let ts = t - 0.038
-                settle = 0.28 * sin(2.0 * .pi * 880.0 * ts) * exp(-55.0 * ts)
-                    + 0.16 * sin(2.0 * .pi * 2410.0 * ts) * exp(-85.0 * ts)
+                let settleLow = decayingSine(frequency: 880.0, time: ts, amplitude: 0.28, decay: 55.0)
+                let settleHigh = decayingSine(frequency: 2410.0, time: ts, amplitude: 0.16, decay: 85.0)
+                settle = settleLow + settleHigh
             } else {
                 settle = 0
             }
@@ -419,9 +427,17 @@ final class PlateAudioEngine: @unchecked Sendable {
             let impact = 0.38 * noise * exp(-650.0 * t)
 
             let tailFade = i > Int(frameCount) - 220 ? Double(Int(frameCount) - i) / 220.0 : 1.0
-            channel[i] = Float(tanh((thud + ring + settle + impact) * attack) * tailFade * 0.76)
+            let mixed = (thud + ring + settle + impact) * attack
+            channel[i] = Float(tanh(mixed) * tailFade * 0.76)
         }
         return buffer
+    }
+
+    /// One decaying sine partial. Kept as its own function so synthesis loops stay
+    /// type-checkable under Xcode 26 (nested `sin` / `min` / `exp` chains time out).
+    @inline(__always)
+    private func decayingSine(frequency: Double, time: Double, amplitude: Double, decay: Double) -> Double {
+        amplitude * sin(2.0 * Double.pi * frequency * time) * exp(-decay * time)
     }
 
     /// Warm metallic harmonic bell shimmer for Personal Records.
