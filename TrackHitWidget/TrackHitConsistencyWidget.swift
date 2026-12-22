@@ -293,7 +293,7 @@ private struct ConsistencyGrid: View {
                         }
                         ForEach(0..<cols.count, id: \.self) { i in
                             Text(monthLabel(cols, i))
-                                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                .font(WidgetFonts.ui(size: 9, weight: .semibold))
                                 .foregroundStyle(Color(trackHitWidgetHex: model.colors.textMuted))
                                 .fixedSize()
                                 .frame(width: cell, height: monthH, alignment: .leading)
@@ -305,7 +305,7 @@ private struct ConsistencyGrid: View {
                         VStack(spacing: gap) {
                             ForEach(0..<7, id: \.self) { r in
                                 Text(weekdayLabels[r])
-                                    .font(.system(size: 8, weight: .semibold, design: .rounded))
+                                    .font(WidgetFonts.ui(size: 8, weight: .semibold))
                                     .foregroundStyle(Color(trackHitWidgetHex: model.colors.textSubtle))
                                     .frame(width: labelW, height: cell)
                             }
@@ -374,14 +374,14 @@ private struct ConsistencyStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value)
-                .font(.system(size: big ? 22 : 17, weight: .bold, design: .rounded))
+                .font(WidgetFonts.display(size: big ? 22 : 17))
                 .monospacedDigit()
                 .foregroundStyle(Color(trackHitWidgetHex: colors.text))
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
                 .modifier(AccentableWhenWork(isWork: accented))
             Text(label.uppercased())
-                .font(.system(size: 8, weight: .semibold))
+                .font(WidgetFonts.ui(size: 8, weight: .semibold))
                 .kerning(0.7)
                 .foregroundStyle(Color(trackHitWidgetHex: colors.textSubtle))
         }
@@ -398,7 +398,7 @@ private struct ConsistencyTitle: View {
                 .foregroundStyle(Color(trackHitWidgetHex: colors.work))
                 .widgetAccentable()
             Text("CONSISTENCY")
-                .font(.system(size: 10, weight: .semibold))
+                .font(WidgetFonts.ui(size: 10, weight: .semibold))
                 .kerning(0.9)
                 .foregroundStyle(Color(trackHitWidgetHex: colors.textSubtle))
         }
@@ -414,10 +414,10 @@ private struct ConsistencyEmptyView: View {
             ConsistencyTitle(colors: colors)
             Spacer(minLength: 0)
             Text("No workouts yet")
-                .font(.system(size: compact ? 14 : 16, weight: .semibold))
+                .font(WidgetFonts.display(size: compact ? 14 : 16))
                 .foregroundStyle(Color(trackHitWidgetHex: colors.text))
             Text("Log a workout in TrackHit to start your map.")
-                .font(.system(size: 11))
+                .font(WidgetFonts.ui(size: 11))
                 .foregroundStyle(Color(trackHitWidgetHex: colors.textMuted))
                 .lineLimit(3)
             Spacer(minLength: 0)
@@ -445,7 +445,7 @@ private struct ConsistencyLegend: View {
                 .modifier(AccentableWhenWork(isWork: accented))
                 .frame(width: 9, height: 9)
             Text(label)
-                .font(.system(size: 9, weight: .medium))
+                .font(WidgetFonts.ui(size: 9, weight: .medium))
                 .foregroundStyle(Color(trackHitWidgetHex: model.colors.textMuted))
         }
     }
@@ -501,7 +501,7 @@ struct ConsistencyWidgetView: View {
                         ConsistencyStat(value: "\(s.score)%", label: "Score", colors: colors, big: true, accented: true)
                         ConsistencyStat(value: "\(s.days)", label: "Days", colors: colors)
                         Text("LAST 2 MO")
-                            .font(.system(size: 8, weight: .bold, design: .rounded))
+                            .font(WidgetFonts.ui(size: 8, weight: .bold))
                             .kerning(0.7)
                             .foregroundStyle(Color(trackHitWidgetHex: colors.textSubtle))
                     }
@@ -528,14 +528,14 @@ struct ConsistencyWidgetView: View {
                     ConsistencyTitle(colors: colors)
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
                         Text("\(s.score)%")
-                            .font(.system(size: 21, weight: .bold, design: .rounded))
+                            .font(WidgetFonts.display(size: 21))
                             .monospacedDigit()
                             .foregroundStyle(Color(trackHitWidgetHex: colors.text))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .widgetAccentable()
                         Text("\(s.days) days")
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .font(WidgetFonts.ui(size: 10, weight: .semibold))
                             .foregroundStyle(Color(trackHitWidgetHex: colors.textSubtle))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)

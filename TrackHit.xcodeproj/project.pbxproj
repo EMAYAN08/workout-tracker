@@ -43,6 +43,12 @@
 		A11C0DE0AA00001C5A550004 /* PublicSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F004 /* PublicSans-Bold.ttf */; };
 		A11C0DE0AA00001C5A550005 /* OFL-PublicSans.txt in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F005 /* OFL-PublicSans.txt */; };
 		691765B753554ED762DB8001 /* TrackHitLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */; };
+		B17E7001A11C0000000000A1 /* PublicSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F001 /* PublicSans-Regular.ttf */; };
+		B17E7001A11C0000000000A2 /* PublicSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F002 /* PublicSans-Medium.ttf */; };
+		B17E7001A11C0000000000A3 /* PublicSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F003 /* PublicSans-SemiBold.ttf */; };
+		B17E7001A11C0000000000A4 /* PublicSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F004 /* PublicSans-Bold.ttf */; };
+		B17E7001A11C0000000000A5 /* VioletSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7B24ECB1E54352C7BC902E14 /* VioletSans-Regular.ttf */; };
+		B17E7001A11C0000000000C1 /* WidgetFonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17E7001A11C0000000000C2 /* WidgetFonts.swift */; };
 		752D027E0C86420CC63D8127 /* CustomExercisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6332BD52FC1CEAF879F428ED /* CustomExercisesView.swift */; };
 		75B70C69FE560036D83CA888 /* CatalogThemeAndMockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471D09E16BC6DBA12587532D /* CatalogThemeAndMockTests.swift */; };
 		75C9CEEEB14EE81EFC27D745 /* ActiveWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C458D793F5D829B8747319 /* ActiveWorkoutView.swift */; };
@@ -227,6 +233,7 @@
 		9D6DC5C2DB40D7859A015DA5 /* WorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStore.swift; sourceTree = "<group>"; };
 		9F77904F039B1EC91AB8A116 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitLiveActivity.swift; sourceTree = "<group>"; };
+		B17E7001A11C0000000000C2 /* WidgetFonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetFonts.swift; sourceTree = "<group>"; };
 		BE15F5AEED41A51E4CB2D18D /* ConsistencyMapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsistencyMapCard.swift; sourceTree = "<group>"; };
 		C1A1515665026B10FA84E652 /* PerformanceAndEdgeCaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceAndEdgeCaseTests.swift; sourceTree = "<group>"; };
 		C3D75C62BD437697CA2952FE /* TactilePlateDialSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TactilePlateDialSheet.swift; sourceTree = "<group>"; };
@@ -386,6 +393,7 @@
 			children = (
 				1C93E87CC6ED2D9C58E14609 /* TrackHitConsistencyWidget.swift */,
 				A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */,
+				B17E7001A11C0000000000C2 /* WidgetFonts.swift */,
 			);
 			path = TrackHitWidget;
 			sourceTree = "<group>";
@@ -601,6 +609,7 @@
 			buildPhases = (
 				180F2B0456145B4288B8D942 /* Sources */,
 				70E7741CE5A378B4163889BE /* Frameworks */,
+				B17E7001A11C0000000000B0 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -686,6 +695,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B17E7001A11C0000000000B0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B17E7001A11C0000000000A5 /* VioletSans-Regular.ttf in Resources */,
+				B17E7001A11C0000000000A1 /* PublicSans-Regular.ttf in Resources */,
+				B17E7001A11C0000000000A2 /* PublicSans-Medium.ttf in Resources */,
+				B17E7001A11C0000000000A3 /* PublicSans-SemiBold.ttf in Resources */,
+				B17E7001A11C0000000000A4 /* PublicSans-Bold.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -703,6 +724,7 @@
 			files = (
 				560FF8A68661045C9CCEF3A4 /* TrackHitConsistencyWidget.swift in Sources */,
 				691765B753554ED762DB8001 /* TrackHitLiveActivity.swift in Sources */,
+				B17E7001A11C0000000000C1 /* WidgetFonts.swift in Sources */,
 				FB8AFAE377B634AC45ADC829 /* TrackHitSetActionIntent.swift in Sources */,
 				D6F3CA0FCC9D6A3FED0D5376 /* TrackHitWorkoutAttributes.swift in Sources */,
 			);

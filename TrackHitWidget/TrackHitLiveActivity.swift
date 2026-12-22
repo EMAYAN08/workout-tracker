@@ -5,6 +5,10 @@ import WidgetKit
 
 @main
 struct TrackHitWidgetBundle: WidgetBundle {
+    init() {
+        WidgetFonts.register()
+    }
+
     var body: some Widget {
         TrackHitWorkoutLiveActivity()
         TrackHitConsistencyWidget()
@@ -93,7 +97,7 @@ private struct LiveMainTimerText: View {
                 Text(state.workoutStartDate, style: .timer)
             }
         }
-        .font(.system(size: size, weight: .bold, design: .rounded))
+        .font(WidgetFonts.display(size: size))
         .monospacedDigit()
         .foregroundStyle(.white)
         .lineLimit(1)
@@ -107,7 +111,7 @@ private struct LiveWorkoutClock: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(state.workoutStartDate, style: .timer)
-                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .font(WidgetFonts.ui(size: 12, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Color.white.opacity(0.88))
                 .multilineTextAlignment(.trailing)
@@ -160,7 +164,7 @@ private struct LiveSetProgressDots: View {
 
     private func statusPill(_ text: String, fg: Color, bg: Color) -> some View {
         Text(text)
-            .font(.system(size: 12, weight: .bold, design: .rounded))
+            .font(WidgetFonts.ui(size: 12, weight: .bold))
             .foregroundStyle(fg)
             .lineLimit(1)
             .padding(.horizontal, 10)
@@ -234,11 +238,11 @@ private struct LiveExerciseRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(state.exerciseName)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(WidgetFonts.ui(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                 Text(state.detail)
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(WidgetFonts.ui(size: 12, weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(Color.white.opacity(0.78))
                     .lineLimit(1)
@@ -287,7 +291,7 @@ private struct LiveActionButtons17: View {
                         Image(systemName: "forward.end.fill")
                             .font(.system(size: 11, weight: .bold))
                         Text("Skip")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .font(WidgetFonts.ui(size: 11, weight: .bold))
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
@@ -348,7 +352,7 @@ struct TrackHitLockScreenView: View {
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(phase.accent.opacity(isLuminanceReduced ? 0.7 : 1.0))
                     Text(context.attributes.workoutName)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(WidgetFonts.display(size: 13))
                         .foregroundStyle(Color.white.opacity(isLuminanceReduced ? 0.65 : 0.88))
                         .lineLimit(1)
                 }
@@ -414,7 +418,7 @@ struct TrackHitWorkoutLiveActivity: Widget {
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(phase.accent)
                         Text(context.attributes.workoutName)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(WidgetFonts.display(size: 13))
                             .foregroundStyle(Color.white.opacity(0.85))
                             .lineLimit(1)
                     }
@@ -448,7 +452,7 @@ struct TrackHitWorkoutLiveActivity: Widget {
                         Text(state.workoutStartDate, style: .timer)
                     }
                 }
-                .font(.system(.caption, design: .rounded).weight(.bold))
+                .font(WidgetFonts.display(size: 12))
                 .monospacedDigit()
                 .foregroundStyle(phase == .idle || phase == .done ? .white : phase.accent)
                 .frame(maxWidth: 56)
