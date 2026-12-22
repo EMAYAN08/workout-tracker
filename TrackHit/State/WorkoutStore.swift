@@ -590,8 +590,8 @@ final class WorkoutStore {
     func removeSet(exerciseIndex: Int, setIndex: Int) {
         guard var active = activeWorkout,
               exerciseIndex >= 0, exerciseIndex < active.exercises.count,
-              active.exercises[exerciseIndex].sets.count > 1,
               setIndex >= 0, setIndex < active.exercises[exerciseIndex].sets.count else { return }
+        let removed = active.exercises[exerciseIndex].sets[setIndex]
         active.exercises[exerciseIndex].sets.remove(at: setIndex)
         if let p = playingSet, p.exerciseIndex == exerciseIndex {
             if p.setIndex == setIndex {
@@ -604,6 +604,13 @@ final class WorkoutStore {
                     startTimeMs: p.startTimeMs
                 )
             }
+        }
+        if removed.isCompleted {
+            lastSetCompletedAtMs = nil
+            restTimer = 0
+            restOverrideTargetSec = nil
+            restDoneFallbackTriggered = false
+            NotificationService.shared.cancelRest()
         }
         activeWorkout = active
         persistSessionDebounced()

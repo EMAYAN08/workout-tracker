@@ -120,8 +120,11 @@ struct CustomExercisesView: View {
                 }
                 .scrollIndicators(.hidden)
                 .trackHitHideHardTopEdge()
+                .trackHitHideHardBottomEdge()
+                .trackHitReportScrollOffset()
                 .overlay(alignment: .bottom) {
-                    ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 44)
+                    SoftBottomBlur(tint: palette.backgroundColor)
+                        .frame(height: 148)
                         .ignoresSafeArea(edges: .bottom)
                 }
                 .onChange(of: scrollToTopToken) { _, _ in

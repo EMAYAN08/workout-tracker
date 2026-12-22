@@ -236,6 +236,22 @@ struct TactilePlateDialSheet: View {
                                 .accessibilityIdentifier("dial.addSet")
                                 .accessibilityLabel("Add set")
                             }
+
+                            if onRemoveSet != nil && !sets.isEmpty {
+                                Button {
+                                    HapticEngine.warning()
+                                    onRemoveSet?(safeSetIndex)
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(palette.dangerColor)
+                                        .frame(width: 30, height: 30)
+                                        .background(Circle().fill(palette.dangerColor.opacity(0.14)))
+                                }
+                                .buttonStyle(PressScaleButtonStyle())
+                                .accessibilityIdentifier("dial.deleteSet")
+                                .accessibilityLabel("Delete set")
+                            }
                         }
                     }
                     .scrollIndicators(.hidden)

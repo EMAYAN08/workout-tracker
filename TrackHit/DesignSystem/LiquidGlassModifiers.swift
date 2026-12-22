@@ -304,36 +304,137 @@ struct SoftTopBlur: View {
     }
 }
 
-/// Pinned screen title. The heading stays put; scrolled content passes under a
-/// fading blur instead of a material bar with a bottom edge.
+/// Same feather as the top veil, flipped so content dissolves under the tab bar.
+struct SoftBottomBlur: View {
+    let tint: Color
+
+    var body: some View {
+        ZStack {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+            LinearGradient(
+                stops: [
+                    .init(color: tint.opacity(0.0), location: 0.0),
+                    .init(color: tint.opacity(0.16), location: 0.55),
+                    .init(color: tint.opacity(0.42), location: 1.0),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.0),
+                    .init(color: .black.opacity(0.06), location: 0.16),
+                    .init(color: .black.opacity(0.22), location: 0.32),
+                    .init(color: .black.opacity(0.62), location: 0.52),
+                    .init(color: .black, location: 0.72),
+                    .init(color: .black, location: 1.0),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct TrackHitScrollOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+private struct HeadingTitleWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 140
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+private struct TrackHitScrollOffsetReporter: ViewModifier {
+    @State private var offset: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: CGFloat.self) { geo in
+                max(0, geo.contentOffset.y + geo.contentInsets.top)
+            } action: { _, new in
+                if abs(new - offset) > 0.5 {
+                    offset = new
+                }
+            }
+            .preference(key: TrackHitScrollOffsetKey.self, value: offset)
+    }
+}
+
+/// Pinned screen title. At rest it sits large and left. As the page scrolls it
+/// eases to a smaller centered title in the frost, and content passes under it.
 struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
     let title: String
     let palette: ResolvedPalette
     @ViewBuilder var trailing: () -> Trailing
 
+    @State private var scrollOffset: CGFloat = 0
+    @State private var titleWidth: CGFloat = 140
+
+    private var collapse: CGFloat {
+        let t = min(1, max(0, scrollOffset / 64))
+        return t * t * (3 - 2 * t)
+    }
+
     func body(content: Content) -> some View {
+        let progress = collapse
+        let fontSize = 34 - 14 * progress
+
         content
+            .onPreferenceChange(TrackHitScrollOffsetKey.self) { scrollOffset = $0 }
             .overlay(alignment: .top) {
                 ZStack(alignment: .top) {
                     SoftTopBlur(tint: palette.backgroundColor)
                         .frame(height: 156)
                         .ignoresSafeArea(edges: .top)
 
-                    HStack(alignment: .center, spacing: 12) {
-                        Text(title)
-                            .font(TrackHitTypography.display(size: 34))
-                            .kerning(-0.8)
-                            .foregroundStyle(palette.textColor)
-                            .shadow(color: palette.backgroundColor.opacity(0.95), radius: 8, y: 1)
-                            .shadow(color: palette.backgroundColor.opacity(0.72), radius: 18, y: 8)
-                            .shadow(color: palette.backgroundColor.opacity(0.45), radius: 28, y: 14)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: 8)
-                        trailing()
+                    GeometryReader { geo in
+                        let centered = max(20, (geo.size.width - titleWidth) / 2)
+                        let maxLead = max(20, geo.size.width - 68 - titleWidth)
+                        let lead = 20 + (min(centered, maxLead) - 20) * progress
+
+                        ZStack(alignment: .topLeading) {
+                            Text(title)
+                                .font(TrackHitTypography.display(size: fontSize))
+                                .kerning(-0.8 + 0.35 * progress)
+                                .foregroundStyle(palette.textColor)
+                                .shadow(color: palette.backgroundColor.opacity(0.95), radius: 8, y: 1)
+                                .shadow(color: palette.backgroundColor.opacity(0.72), radius: 18, y: 8)
+                                .shadow(color: palette.backgroundColor.opacity(0.45), radius: 28, y: 14)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .background {
+                                    GeometryReader { textGeo in
+                                        Color.clear.preference(
+                                            key: HeadingTitleWidthKey.self,
+                                            value: textGeo.size.width
+                                        )
+                                    }
+                                }
+                                .padding(.leading, lead)
+                                .padding(.top, 4 - 2 * progress)
+                                .accessibilityAddTraits(.isHeader)
+
+                            HStack {
+                                Spacer(minLength: 0)
+                                trailing()
+                            }
+                            .padding(.trailing, 16)
+                            .padding(.top, 2)
+                        }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 2)
-                    .padding(.bottom, 8)
+                    .frame(height: 56)
+                    .onPreferenceChange(HeadingTitleWidthKey.self) { titleWidth = $0 }
                 }
             }
             .background {
@@ -358,12 +459,27 @@ extension View {
         trackHitPinnedHeading(title, palette: palette) { EmptyView() }
     }
 
+    /// Root scroll views publish offset so the pinned heading can ease to center.
+    func trackHitReportScrollOffset() -> some View {
+        modifier(TrackHitScrollOffsetReporter())
+    }
+
     /// iOS 26/27 draws a hard scroll-edge blur under the status bar by default.
     /// Root tabs draw their own feathered veil, so the system edge has to go.
     @ViewBuilder
     func trackHitHideHardTopEdge() -> some View {
         if #available(iOS 26.0, *) {
             self.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            self
+        }
+    }
+
+    /// The tab bar draws its own glass. Hide the hard system cut so the custom frost is the only edge.
+    @ViewBuilder
+    func trackHitHideHardBottomEdge() -> some View {
+        if #available(iOS 26.0, *) {
+            self.scrollEdgeEffectHidden(true, for: .bottom)
         } else {
             self
         }

@@ -439,8 +439,11 @@ struct SettingsView: View {
                 }
                 .scrollIndicators(.hidden)
                 .trackHitHideHardTopEdge()
+                .trackHitHideHardBottomEdge()
+                .trackHitReportScrollOffset()
                 .overlay(alignment: .bottom) {
-                    ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 48)
+                    SoftBottomBlur(tint: palette.backgroundColor)
+                        .frame(height: 148)
                         .ignoresSafeArea(edges: .bottom)
                 }
                 .accessibilityIdentifier("settings.scroll")

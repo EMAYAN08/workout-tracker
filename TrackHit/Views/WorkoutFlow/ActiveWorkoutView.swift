@@ -103,7 +103,10 @@ struct ActiveWorkoutView: View {
                                             workoutStore.startSet(exerciseIndex: ei, setIndex: si)
                                         },
                                         onRemoveSet: { si in
-                                            workoutStore.removeSet(exerciseIndex: ei, setIndex: si)
+                                            HapticEngine.warning()
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+                                                workoutStore.removeSet(exerciseIndex: ei, setIndex: si)
+                                            }
                                         },
                                         onToggleComplete: { si, currentlyCompleted in
                                             if currentlyCompleted {
@@ -217,9 +220,17 @@ struct ActiveWorkoutView: View {
                         workoutStore.addSetToExercise(at: dialExerciseIndex)
                     },
                     onRemoveSet: { setIdx in
+                        HapticEngine.warning()
                         workoutStore.removeSet(exerciseIndex: dialExerciseIndex, setIndex: setIdx)
-                        if let count = workoutStore.activeWorkout?.exercises[dialExerciseIndex].sets.count,
-                           dialSetIndex >= count {
+                        guard let exercises = workoutStore.activeWorkout?.exercises,
+                              dialExerciseIndex < exercises.count else {
+                            showDial = false
+                            return
+                        }
+                        let count = exercises[dialExerciseIndex].sets.count
+                        if count == 0 {
+                            showDial = false
+                        } else if dialSetIndex >= count {
                             dialSetIndex = max(0, count - 1)
                         }
                     }
@@ -783,12 +794,13 @@ private struct ActiveExerciseCardView: View {
                 // Gold-Standard Set Table Headers: SET | PREV | LBS | REPS | ✓
                 HStack(spacing: 6) {
                     Text("SET").frame(width: 34, alignment: .center)
-                    Text("PREV").frame(width: 64, alignment: .center)
+                    Text("PREV").frame(width: 56, alignment: .center)
                     Text(unit.rawValue.uppercased()).frame(maxWidth: .infinity)
                     Text("REPS").frame(maxWidth: .infinity)
                     Image(systemName: "checkmark")
                         .font(.system(size: 9, weight: .bold))
-                        .frame(width: 44, alignment: .center)
+                        .frame(width: 40, alignment: .center)
+                    Color.clear.frame(width: 32, height: 1)
                 }
                 .font(TrackHitTypography.ui(size: 10, weight: .bold))
                 .kerning(0.6)
@@ -840,7 +852,6 @@ private struct ActiveExerciseCardView: View {
         let isPlaying = playingSetIndex == si
         let isWeightFocused = focusedDial?.setIndex == si && focusedDial?.field == .weight
         let isRepsFocused = focusedDial?.setIndex == si && focusedDial?.field == .reps
-        let totalSets = exercise.sets.count
 
         let badge = setTypeBadge(set: set, index: si)
         let prevText: String = {
@@ -872,13 +883,11 @@ private struct ActiveExerciseCardView: View {
                         Label("Start Set Timer", systemImage: "play.fill")
                     }
                 }
-                if totalSets > 1 {
-                    Divider()
-                    Button(role: .destructive) {
-                        onRemoveSet(si)
-                    } label: {
-                        Label("Remove Set", systemImage: "trash")
-                    }
+                Divider()
+                Button(role: .destructive) {
+                    onRemoveSet(si)
+                } label: {
+                    Label("Delete Set", systemImage: "trash")
                 }
             } label: {
                 Text(badge.label)
@@ -901,7 +910,7 @@ private struct ActiveExerciseCardView: View {
                 .foregroundStyle(palette.textSubtleColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .frame(width: 64, alignment: .center)
+                .frame(width: 56, alignment: .center)
 
             // Weight Cell
             Button {
@@ -987,15 +996,28 @@ private struct ActiveExerciseCardView: View {
                                 lineWidth: 1.0
                             )
                     )
-                    .frame(width: 44, height: 42)
+                    .frame(width: 40, height: 42)
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressScaleButtonStyle(scale: 0.90))
             .disabled(!set.isCompleted && !set.hasReps)
             .accessibilityIdentifier("workout.set.complete.\(ei).\(si)")
             .accessibilityLabel(set.isCompleted ? "Undo completed set \(si + 1)" : "Complete set \(si + 1)")
+
+            Button {
+                onRemoveSet(si)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(palette.dangerColor)
+                    .frame(width: 32, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressScaleButtonStyle(scale: 0.9))
+            .accessibilityIdentifier("workout.set.delete.\(ei).\(si)")
+            .accessibilityLabel("Delete set \(si + 1)")
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 2)
         .padding(.vertical, 3)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -1005,6 +1027,13 @@ private struct ActiveExerciseCardView: View {
                         : (isPlaying ? Color(hex: "#FF453A").opacity(0.11) : Color.clear)
                 )
         )
+        .contextMenu {
+            Button(role: .destructive) {
+                onRemoveSet(si)
+            } label: {
+                Label("Delete Set", systemImage: "trash")
+            }
+        }
         .animation(.spring(response: 0.28, dampingFraction: 0.84), value: set.isCompleted)
         .accessibilityElement(children: .contain)
     }
