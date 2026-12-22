@@ -5,6 +5,17 @@ on:
     branches:
       - swift-app
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "GitHub-hosted macOS runner label"
+        required: false
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-26-intel
+          - xcode-27
+          - macos-26
 
 permissions:
   contents: read
@@ -16,12 +27,56 @@ concurrency:
 jobs:
   build-and-test:
     name: Build & Test (Xcode 26 / iOS 26 Simulator)
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Select Xcode 26+
+        run: |
+          echo "Installed Xcode bundles:"
+          ls -d /Applications/Xcode*.app || true
+          SELECTED_XCODE="$(python3 - <<'PY'
+          import glob
+          import os
+          import re
+
+          apps = sorted(glob.glob("/Applications/Xcode*.app"))
+
+          def parse_ver(path, major):
+              name = os.path.basename(path)
+              match = re.match(rf"^Xcode_{major}(?:[._](\d+))?(?:[._](\d+))?(?:[._](\d+))?.*\.app$", name)
+              if not match:
+                  return None
+              parts = tuple(int(g or 0) for g in match.groups())
+              return (parts, name, path)
+
+          chosen = None
+          for major in (26, 27):
+              matches = [parse_ver(p, major) for p in apps]
+              matches = [m for m in matches if m is not None]
+              if matches:
+                  matches.sort(key=lambda item: (item[0], item[1]), reverse=True)
+                  chosen = matches[0][2]
+                  break
+
+          if chosen is None and os.path.isdir("/Applications/Xcode.app"):
+              chosen = "/Applications/Xcode.app"
+
+          if chosen:
+              print(chosen)
+          PY
+          )"
+          if [ -n "$SELECTED_XCODE" ]; then
+            echo "Selecting Xcode: ${SELECTED_XCODE}"
+            sudo xcode-select -s "${SELECTED_XCODE}"
+          else
+            echo "Warning: no matching Xcode bundle found; keeping default xcode-select."
+          fi
+          sw_vers
+          xcodebuild -version
 
       - name: Show Xcode version and simulator runtimes
         run: |
