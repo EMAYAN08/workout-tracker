@@ -149,7 +149,7 @@ struct TactilePlateDialSheet: View {
                             .foregroundStyle(palette.textColor)
                             .lineLimit(1)
                         Text("Set \(safeSetIndex + 1) of \(max(sets.count, 1))")
-                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 11, weight: .semibold))
                             .foregroundStyle(palette.textMutedColor)
                     }
 
@@ -177,7 +177,7 @@ struct TactilePlateDialSheet: View {
                         dismissDial()
                     } label: {
                         Text("Done")
-                            .font(.system(size: 13, weight: .bold))
+                            .font(TrackHitTypography.ui(size: 13, weight: .bold))
                             .foregroundStyle(palette.textColor)
                             .padding(.horizontal, 14)
                             .frame(height: 34)
@@ -202,10 +202,10 @@ struct TactilePlateDialSheet: View {
                                 } label: {
                                     HStack(spacing: 5) {
                                         Text(set.type == SetType.warmup.rawValue ? "W" : "S\(idx + 1)")
-                                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                                            .font(TrackHitTypography.ui(size: 10, weight: .bold))
                                             .foregroundStyle(isSelected ? palette.accentFgColor.opacity(0.82) : palette.textSubtleColor)
                                         Text("\(set.weightText.isEmpty ? "0" : set.weightText)×\(set.repsText.isEmpty ? "0" : set.repsText)")
-                                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                                             .monospacedDigit()
                                             .foregroundStyle(isSelected ? palette.accentFgColor : palette.textColor)
                                     }
@@ -270,11 +270,11 @@ struct TactilePlateDialSheet: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text("LAST")
-                                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 9, weight: .bold))
                                     .kerning(0.5)
                                     .foregroundStyle(palette.textSubtleColor)
                                 Text(recallText)
-                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                     .monospacedDigit()
                                     .foregroundStyle(palette.accentColor)
                             }
@@ -302,7 +302,7 @@ struct TactilePlateDialSheet: View {
                             applyNumericValue(nextVal, playClinkHeavy: opt.heavy)
                         } label: {
                             Text(opt.label)
-                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 15, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(opt.delta > 0 ? palette.accentColor : palette.textColor)
                                 .frame(maxWidth: .infinity)
@@ -454,7 +454,7 @@ struct TactilePlateDialSheet: View {
                     commitManualTextIfNeeded()
                 } label: {
                     Text("Set")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(TrackHitTypography.ui(size: 14, weight: .bold))
                         .foregroundStyle(palette.accentFgColor)
                         .padding(.horizontal, 16)
                         .frame(height: 44)
@@ -482,12 +482,12 @@ struct TactilePlateDialSheet: View {
                         .animation(.snappy(duration: 0.16), value: displayStr)
 
                     Text(activeField == .weight ? unit.rawValue : "reps")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                         .foregroundStyle(palette.textMutedColor)
 
                     if activeField == .weight && currentNumericValue == 0 {
                         Text("BODYWEIGHT")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 9, weight: .bold))
                             .kerning(0.7)
                             .foregroundStyle(palette.accentColor)
                             .padding(.horizontal, 7)
@@ -607,7 +607,7 @@ struct TactilePlateDialSheet: View {
             if isMajor || isMilestone {
                 let val = Double(tick) * stepSize
                 Text(val.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(val))" : String(format: "%.1f", val))
-                    .font(.system(size: 9, weight: isMilestone ? .bold : .semibold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 9, weight: isMilestone ? .bold : .semibold))
                     .monospacedDigit()
                     .foregroundStyle(isMilestone ? palette.accentColor : palette.textSubtleColor)
                     .fixedSize()
@@ -634,7 +634,7 @@ struct TactilePlateDialSheet: View {
             }
         } label: {
             Text(label)
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 12, weight: .bold))
                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                 .padding(.horizontal, 16)
                 .frame(height: 32)
@@ -689,7 +689,7 @@ struct TactilePlateDialSheet: View {
         } label: {
             HStack(spacing: 8) {
                 Text(title)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(TrackHitTypography.ui(size: 16, weight: .bold))
                 Image(systemName: iconName)
                     .font(.system(size: 14, weight: .bold))
             }

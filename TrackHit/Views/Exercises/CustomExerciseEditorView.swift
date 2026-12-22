@@ -77,7 +77,7 @@ struct CustomExerciseEditorView: View {
                                     Text("REPS").frame(maxWidth: .infinity)
                                     Color.clear.frame(width: 32)
                                 }
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 10, weight: .bold))
                                 .kerning(0.6)
                                 .foregroundStyle(palette.textSubtleColor)
 
@@ -87,7 +87,7 @@ struct CustomExerciseEditorView: View {
 
                                     HStack(spacing: 8) {
                                         Text("\(si + 1)")
-                                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                                            .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                             .monospacedDigit()
                                             .foregroundStyle(palette.textMutedColor)
                                             .frame(width: 38, alignment: .leading)
@@ -99,7 +99,7 @@ struct CustomExerciseEditorView: View {
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) { showDial = true }
                                         } label: {
                                             Text(set.weightText.isEmpty ? "0" : set.weightText)
-                                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                                .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                                 .monospacedDigit()
                                                 .foregroundStyle(palette.textColor)
                                                 .frame(maxWidth: .infinity)
@@ -119,7 +119,7 @@ struct CustomExerciseEditorView: View {
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) { showDial = true }
                                         } label: {
                                             Text(set.repsText.isEmpty ? "0" : set.repsText)
-                                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                                .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                                 .monospacedDigit()
                                                 .foregroundStyle(palette.textColor)
                                                 .frame(maxWidth: .infinity)
@@ -149,7 +149,7 @@ struct CustomExerciseEditorView: View {
                                     addSet()
                                 } label: {
                                     Label("Add Default Set", systemImage: "plus")
-                                        .font(.system(size: 14, weight: .bold))
+                                        .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                         .foregroundStyle(palette.accentColor)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 10)
@@ -165,6 +165,7 @@ struct CustomExerciseEditorView: View {
                         .padding(.bottom, showDial ? 340 : 100)
                     }
                     .scrollIndicators(.hidden)
+                    .trackHitSoftSystemEdge()
                 }
                 .navigationTitle(existing == nil ? "New Exercise" : "Edit Exercise")
                 .navigationBarTitleDisplayMode(.inline)

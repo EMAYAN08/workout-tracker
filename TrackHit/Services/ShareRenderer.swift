@@ -17,6 +17,25 @@ enum ShareRenderer {
         return f
     }()
 
+    private static func uiFont(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
+        let name: String
+        switch weight {
+        case .bold, .heavy, .black:
+            name = ThemeTokens.uiFontBold
+        case .semibold:
+            name = ThemeTokens.uiFontSemibold
+        case .medium:
+            name = ThemeTokens.uiFontMedium
+        default:
+            name = ThemeTokens.uiFontRegular
+        }
+        return UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: weight)
+    }
+
+    private static func displayFont(_ size: CGFloat) -> UIFont {
+        UIFont(name: ThemeTokens.fontName, size: size) ?? .systemFont(ofSize: size, weight: .bold)
+    }
+
     private static let pdfDecimalFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.numberStyle = .decimal
@@ -113,18 +132,18 @@ enum ShareRenderer {
             startPage()
 
             // Header
-            drawText("TRACKHIT", x: margin, y: y, font: .systemFont(ofSize: 10, weight: .bold), color: subtle, width: 180)
+            drawText("TRACKHIT", x: margin, y: y, font: displayFont(10), color: subtle, width: 180)
             let unitLabel = unit.rawValue.uppercased()
-            let unitAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 10, weight: .bold), .foregroundColor: subtle]
+            let unitAttrs: [NSAttributedString.Key: Any] = [.font: uiFont(10, .bold), .foregroundColor: subtle]
             let unitSize = (unitLabel as NSString).size(withAttributes: unitAttrs)
             (unitLabel as NSString).draw(at: CGPoint(x: pageSize.width - margin - unitSize.width, y: y), withAttributes: unitAttrs)
             y += 22
 
-            drawText(displayDate, x: margin, y: y, font: .systemFont(ofSize: 23, weight: .bold), color: text, width: innerW)
+            drawText(displayDate, x: margin, y: y, font: displayFont(23), color: text, width: innerW)
             y += 34
 
             let meta = "\(totalMinutes) mins    \(volumeString) \(unit.rawValue)    \(exerciseCount) Exercises"
-            drawText(meta, x: margin, y: y, font: .systemFont(ofSize: 11, weight: .medium), color: muted, width: innerW)
+            drawText(meta, x: margin, y: y, font: uiFont(11, .medium), color: muted, width: innerW)
             y += 22
 
             border.setFill()
@@ -148,8 +167,8 @@ enum ShareRenderer {
                 headerPath.lineWidth = 0.75
                 headerPath.stroke()
 
-                drawText(title, x: margin + 14, y: y + 11, font: .systemFont(ofSize: 13, weight: .bold), color: text, width: innerW - 120)
-                let timeAttrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: muted]
+                drawText(title, x: margin + 14, y: y + 11, font: uiFont(13, .bold), color: text, width: innerW - 120)
+                let timeAttrs: [NSAttributedString.Key: Any] = [.font: uiFont(10, .semibold), .foregroundColor: muted]
                 let tSize = (timeText as NSString).size(withAttributes: timeAttrs)
                 (timeText as NSString).draw(at: CGPoint(x: pageSize.width - margin - 14 - tSize.width, y: y + 13), withAttributes: timeAttrs)
                 y += headerH + 8
@@ -162,8 +181,8 @@ enum ShareRenderer {
                     border.setStroke()
                     restPath.lineWidth = 0.75
                     restPath.stroke()
-                    drawText("Active Recovery Logged", x: margin + 14, y: y + 12, font: .systemFont(ofSize: 13, weight: .semibold), color: text, width: innerW - 28)
-                    drawText("Rest day logged so your consistency map stays honest.", x: margin + 14, y: y + 30, font: .systemFont(ofSize: 11, weight: .regular), color: muted, width: innerW - 28)
+                    drawText("Active Recovery Logged", x: margin + 14, y: y + 12, font: uiFont(13, .semibold), color: text, width: innerW - 28)
+                    drawText("Rest day logged so your consistency map stays honest.", x: margin + 14, y: y + 30, font: uiFont(11, .regular), color: muted, width: innerW - 28)
                     y += 70
                     continue
                 }
@@ -182,12 +201,12 @@ enum ShareRenderer {
                     exPath.stroke()
 
                     var cy = y + 12
-                    drawText(exercise.name, x: margin + 14, y: cy, font: .systemFont(ofSize: 12, weight: .bold), color: text, width: innerW - 140)
+                    drawText(exercise.name, x: margin + 14, y: cy, font: uiFont(12, .bold), color: text, width: innerW - 140)
 
                     let tagStyle = MuscleTagPalette.colors(for: exercise.muscleGroup, isDark: isDark)
                     let tagLabel = MuscleTagPalette.titleCase(exercise.muscleGroup).uppercased()
                     let tagAttrs: [NSAttributedString.Key: Any] = [
-                        .font: UIFont.systemFont(ofSize: 8, weight: .bold),
+                        .font: uiFont(8, .bold),
                         .foregroundColor: UIColor(Color(hex: tagStyle.foreground)),
                     ]
                     let tagTextSize = (tagLabel as NSString).size(withAttributes: tagAttrs)
@@ -199,10 +218,10 @@ enum ShareRenderer {
                     (tagLabel as NSString).draw(at: CGPoint(x: pillRect.midX - tagTextSize.width / 2, y: pillRect.midY - tagTextSize.height / 2), withAttributes: tagAttrs)
 
                     cy += 24
-                    drawText("SET", x: margin + 18, y: cy, font: .systemFont(ofSize: 9, weight: .bold), color: muted, width: 60)
-                    drawText("TYPE", x: margin + 90, y: cy, font: .systemFont(ofSize: 9, weight: .bold), color: muted, width: 90)
-                    drawText("WEIGHT", x: margin + 210, y: cy, font: .systemFont(ofSize: 9, weight: .bold), color: muted, width: 120)
-                    drawText("REPS", x: margin + 360, y: cy, font: .systemFont(ofSize: 9, weight: .bold), color: muted, width: 90)
+                    drawText("SET", x: margin + 18, y: cy, font: uiFont(9, .bold), color: muted, width: 60)
+                    drawText("TYPE", x: margin + 90, y: cy, font: uiFont(9, .bold), color: muted, width: 90)
+                    drawText("WEIGHT", x: margin + 210, y: cy, font: uiFont(9, .bold), color: muted, width: 120)
+                    drawText("REPS", x: margin + 360, y: cy, font: uiFont(9, .bold), color: muted, width: 90)
                     cy += 14
 
                     border.setFill()
@@ -217,10 +236,10 @@ enum ShareRenderer {
                         let w = Calculations.convertWeight(set.weight, from: workout.unitSaved, to: unit)
                         let wStr = "\(Calculations.formatWeight(w, unit: unit)) \(unit.rawValue)"
                         let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
-                        drawText("\(sIdx + 1)", x: margin + 18, y: cy, font: .monospacedDigitSystemFont(ofSize: 11, weight: .semibold), color: muted, width: 50)
-                        drawText(set.type, x: margin + 90, y: cy, font: .systemFont(ofSize: 10, weight: .medium), color: muted, width: 90)
-                        drawText(wStr, x: margin + 210, y: cy, font: .monospacedDigitSystemFont(ofSize: 11, weight: .bold), color: accent, width: 120)
-                        drawText(rStr, x: margin + 360, y: cy, font: .monospacedDigitSystemFont(ofSize: 11, weight: .bold), color: text, width: 90)
+                        drawText("\(sIdx + 1)", x: margin + 18, y: cy, font: uiFont(11, .semibold), color: muted, width: 50)
+                        drawText(set.type, x: margin + 90, y: cy, font: uiFont(10, .medium), color: muted, width: 90)
+                        drawText(wStr, x: margin + 210, y: cy, font: uiFont(11, .bold), color: accent, width: 120)
+                        drawText(rStr, x: margin + 360, y: cy, font: uiFont(11, .bold), color: text, width: 90)
                         cy += 19
                     }
 
@@ -230,7 +249,7 @@ enum ShareRenderer {
             }
 
             // Footer on final page
-            drawText("Logged on this device · TrackHit", x: margin, y: pageSize.height - margin - 10, font: .systemFont(ofSize: 9, weight: .medium), color: subtle, width: innerW)
+            drawText("Logged on this device · TrackHit", x: margin, y: pageSize.height - margin - 10, font: uiFont(9, .medium), color: subtle, width: innerW)
         }
 
         let stamp = dateKey.isEmpty ? "workout" : dateKey

@@ -88,19 +88,31 @@ struct TrackHitApp: App {
     // MARK: - Font Registration, Navigation Bar & ScrollView Appearance
 
     private static func ensureBrandFontRegistered() {
-        if UIFont(name: ThemeTokens.fontName, size: 17) != nil {
-            return
-        }
-        let candidates: [URL?] = [
-            Bundle.main.url(forResource: "VioletSans-Regular", withExtension: "ttf"),
-            Bundle.main.url(forResource: "VioletSans-Regular", withExtension: "ttf", subdirectory: "Fonts"),
-            Bundle.main.url(forResource: "VioletSans-Regular", withExtension: "ttf", subdirectory: "Resources/Fonts"),
+        let names = [
+            ThemeTokens.fontName,
+            ThemeTokens.uiFontRegular,
+            ThemeTokens.uiFontMedium,
+            ThemeTokens.uiFontSemibold,
+            ThemeTokens.uiFontBold,
         ]
-        for candidate in candidates {
-            if let url = candidate {
-                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-                if UIFont(name: ThemeTokens.fontName, size: 17) != nil {
-                    return
+        let files = [
+            "VioletSans-Regular",
+            "PublicSans-Regular",
+            "PublicSans-Medium",
+            "PublicSans-SemiBold",
+            "PublicSans-Bold",
+        ]
+        for (name, file) in zip(names, files) {
+            if UIFont(name: name, size: 17) != nil { continue }
+            let candidates: [URL?] = [
+                Bundle.main.url(forResource: file, withExtension: "ttf"),
+                Bundle.main.url(forResource: file, withExtension: "ttf", subdirectory: "Fonts"),
+                Bundle.main.url(forResource: file, withExtension: "ttf", subdirectory: "Resources/Fonts"),
+            ]
+            for candidate in candidates {
+                if let url = candidate {
+                    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+                    if UIFont(name: name, size: 17) != nil { break }
                 }
             }
         }
@@ -121,22 +133,20 @@ struct TrackHitApp: App {
             .kern: -0.2,
         ]
 
-        let standard = UINavigationBarAppearance()
-        standard.configureWithDefaultBackground()
-        standard.largeTitleTextAttributes = largeAttrs
-        standard.titleTextAttributes = inlineAttrs
-
-        let scrollEdge = UINavigationBarAppearance()
-        scrollEdge.configureWithTransparentBackground()
-        scrollEdge.largeTitleTextAttributes = largeAttrs
-        scrollEdge.titleTextAttributes = inlineAttrs
+        let clear = UINavigationBarAppearance()
+        clear.configureWithTransparentBackground()
+        clear.shadowColor = .clear
+        clear.shadowImage = UIImage()
+        clear.backgroundColor = .clear
+        clear.largeTitleTextAttributes = largeAttrs
+        clear.titleTextAttributes = inlineAttrs
 
         let navBar = UINavigationBar.appearance()
         navBar.largeTitleTextAttributes = largeAttrs
         navBar.titleTextAttributes = inlineAttrs
-        navBar.standardAppearance = standard
-        navBar.scrollEdgeAppearance = scrollEdge
-        navBar.compactAppearance = standard
+        navBar.standardAppearance = clear
+        navBar.scrollEdgeAppearance = clear
+        navBar.compactAppearance = clear
     }
 
     private static func configureScrollViewAppearance() {

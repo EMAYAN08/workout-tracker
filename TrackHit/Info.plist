@@ -44,6 +44,10 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>VioletSans-Regular.ttf</string>
+		<string>PublicSans-Regular.ttf</string>
+		<string>PublicSans-Medium.ttf</string>
+		<string>PublicSans-SemiBold.ttf</string>
+		<string>PublicSans-Bold.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

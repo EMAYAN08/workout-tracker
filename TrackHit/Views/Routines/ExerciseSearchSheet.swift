@@ -84,7 +84,7 @@ struct ExerciseSearchSheet: View {
                                     selectedGroup = group
                                 } label: {
                                     Text(group == "all" ? "All" : MuscleTagPalette.titleCase(group))
-                                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                        .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                                         .foregroundStyle(isSelected ? palette.accentFgColor : palette.textMutedColor)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 7)
@@ -114,7 +114,7 @@ struct ExerciseSearchSheet: View {
                                         Image(systemName: "plus.square.fill")
                                             .foregroundStyle(palette.accentColor)
                                         Text("Create \"\(trimmedQuery)\"")
-                                            .font(.system(size: 15, weight: .semibold))
+                                            .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                             .foregroundStyle(palette.textColor)
                                             .lineLimit(1)
                                     }
@@ -137,7 +137,7 @@ struct ExerciseSearchSheet: View {
                                         dismiss()
                                     } label: {
                                         Text("Add Custom Exercise")
-                                            .font(.system(size: 14, weight: .bold))
+                                            .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 8)
                                     }
@@ -159,7 +159,7 @@ struct ExerciseSearchSheet: View {
                                     HStack(spacing: 12) {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text(exercise.name)
-                                                .font(.system(size: 15, weight: .semibold))
+                                                .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                                 .foregroundStyle(palette.textColor)
                                             MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
                                         }

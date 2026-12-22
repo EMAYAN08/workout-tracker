@@ -1,7 +1,8 @@
 import SwiftUI
 import TrackHitCore
+import UIKit
 
-// MARK: - Editorial Typography (VioletSans Display + Crisp Tabular Utility)
+// MARK: - Editorial Typography (VioletSans display + Public Sans UI)
 
 enum TrackHitTypography {
     static func brand(size: CGFloat) -> Font {
@@ -32,14 +33,31 @@ enum TrackHitTypography {
         .custom(ThemeTokens.fontName, size: size, relativeTo: .largeTitle)
     }
 
-    /// Tabular SF Rounded for live 1Hz clocks & aligned multi-column numeric tables so ticking never jitters.
-    static func timer(size: CGFloat = 20) -> Font {
-        .system(size: size, weight: .semibold, design: .rounded)
+    /// Public Sans — the body face from knowyourrights.thisisunsafe.org.
+    /// Used for every non-display string so the UI stops mixing SF, Rounded, and VioletSans.
+    static func ui(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        let name: String
+        switch weight {
+        case .black, .heavy, .bold:
+            name = ThemeTokens.uiFontBold
+        case .semibold:
+            name = ThemeTokens.uiFontSemibold
+        case .medium:
+            name = ThemeTokens.uiFontMedium
+        default:
+            name = ThemeTokens.uiFontRegular
+        }
+        return .custom(name, size: size, relativeTo: .body)
     }
 
-    /// Crisp uppercase eyebrow micro-label paired against VioletSans headings for architectural contrast.
+    /// Tabular UI face for live clocks. Public Sans keeps the columns from jittering.
+    static func timer(size: CGFloat = 20) -> Font {
+        ui(size: size, weight: .semibold)
+    }
+
+    /// Uppercase eyebrow paired against VioletSans headings.
     static func label() -> Font {
-        .system(size: 11, weight: .semibold, design: .default)
+        ui(size: 11, weight: .semibold)
     }
 }
 
@@ -248,33 +266,175 @@ struct ScrollEdgeFadeOverlay: View {
     }
 }
 
-/// Covers the full system status bar safe area on root tabs with a hidden navigation bar
-/// and tapers smoothly into the scroll canvas so scrolled cards/swatches never collide with the clock.
-struct StatusBarScrimOverlay: View {
-    let color: Color
-    var fadeHeight: CGFloat = 14
+/// Soft top veil. Scrolled content dissolves under a pinned heading.
+/// The mask is a long falloff so there is never a hairline or a frosted slab.
+struct SoftTopBlur: View {
+    let tint: Color
 
     var body: some View {
-        VStack(spacing: 0) {
-            Color.clear
-                .frame(height: 1)
-                .background(
-                    ZStack {
-                        Rectangle()
-                            .fill(.ultraThinMaterial)
-                        color.opacity(0.94)
-                    }
-                    .ignoresSafeArea(edges: .top)
-                )
+        ZStack {
+            Rectangle()
+                .fill(.ultraThinMaterial)
             LinearGradient(
-                colors: [color.opacity(0.94), color.opacity(0.0)],
+                stops: [
+                    .init(color: tint.opacity(0.42), location: 0.0),
+                    .init(color: tint.opacity(0.16), location: 0.42),
+                    .init(color: tint.opacity(0.0), location: 1.0),
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: fadeHeight)
         }
-        .frame(maxWidth: .infinity)
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .black, location: 0.0),
+                    .init(color: .black, location: 0.30),
+                    .init(color: .black.opacity(0.62), location: 0.48),
+                    .init(color: .black.opacity(0.22), location: 0.68),
+                    .init(color: .black.opacity(0.06), location: 0.84),
+                    .init(color: .clear, location: 1.0),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Pinned screen title. The heading stays put; scrolled content passes under a
+/// fading blur instead of a material bar with a bottom edge.
+struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
+    let title: String
+    let palette: ResolvedPalette
+    @ViewBuilder var trailing: () -> Trailing
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                ZStack(alignment: .top) {
+                    SoftTopBlur(tint: palette.backgroundColor)
+                        .frame(height: 156)
+                        .ignoresSafeArea(edges: .top)
+
+                    HStack(alignment: .center, spacing: 12) {
+                        Text(title)
+                            .font(TrackHitTypography.display(size: 34))
+                            .kerning(-0.8)
+                            .foregroundStyle(palette.textColor)
+                            .shadow(color: palette.backgroundColor.opacity(0.95), radius: 8, y: 1)
+                            .shadow(color: palette.backgroundColor.opacity(0.72), radius: 18, y: 8)
+                            .shadow(color: palette.backgroundColor.opacity(0.45), radius: 28, y: 14)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 8)
+                        trailing()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 2)
+                    .padding(.bottom, 8)
+                }
+            }
+            .background {
+                NavigationBarHider(hidden: true)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
+    }
+}
+
+extension View {
+    /// Reserve this much scroll padding so the first row sits just under the pinned title.
+    func trackHitPinnedHeading<Trailing: View>(
+        _ title: String,
+        palette: ResolvedPalette,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        modifier(TrackHitPinnedHeadingModifier(title: title, palette: palette, trailing: trailing))
+    }
+
+    func trackHitPinnedHeading(_ title: String, palette: ResolvedPalette) -> some View {
+        trackHitPinnedHeading(title, palette: palette) { EmptyView() }
+    }
+
+    /// iOS 26/27 draws a hard scroll-edge blur under the status bar by default.
+    /// Root tabs draw their own feathered veil, so the system edge has to go.
+    @ViewBuilder
+    func trackHitHideHardTopEdge() -> some View {
+        if #available(iOS 26.0, *) {
+            self.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            self
+        }
+    }
+
+    /// Pushed screens keep the system title, but the edge should fade, not cut.
+    @ViewBuilder
+    func trackHitSoftSystemEdge() -> some View {
+        if #available(iOS 26.0, *) {
+            self.scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            self
+        }
+    }
+}
+
+/// UIKit backstop. SwiftUI's toolbar-hidden flag still leaves the iOS 26/27
+/// navigation bar (centered title + hard glass edge) on screen.
+private struct NavigationBarHider: UIViewControllerRepresentable {
+    var hidden: Bool
+
+    func makeUIViewController(context: Context) -> Controller {
+        Controller(hidden: hidden)
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.hidden = hidden
+        controller.apply()
+    }
+
+    final class Controller: UIViewController {
+        var hidden: Bool
+
+        init(hidden: Bool) {
+            self.hidden = hidden
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .clear
+            view.isUserInteractionEnabled = false
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            apply()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            apply()
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            apply()
+        }
+
+        func apply() {
+            guard let nav = navigationController else { return }
+            let host = parent
+            let isCurrent = nav.topViewController === host || nav.topViewController === self
+            guard isCurrent else { return }
+            nav.setNavigationBarHidden(hidden, animated: false)
+        }
     }
 }
 
@@ -367,7 +527,7 @@ struct MuscleTagPill: View {
         let style = MuscleTagPalette.colors(for: group, isDark: isDark)
         let label = MuscleTagPalette.titleCase(group.isEmpty ? "other" : group)
         Text(label.uppercased())
-            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .font(TrackHitTypography.ui(size: 10, weight: .bold))
             .kerning(0.5)
             .foregroundStyle(Color(hex: style.foreground))
             .padding(.horizontal, 8)
@@ -398,7 +558,7 @@ struct RangePillsControl: View {
                         }
                     } label: {
                         Text(range.label)
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
                             .foregroundStyle(isSelected ? palette.accentFgColor : palette.textMutedColor)
                             .frame(maxWidth: .infinity)
                             .frame(height: 30)
@@ -497,7 +657,7 @@ struct SectionInfoHeader: View {
                             .font(TrackHitTypography.cardTitle(size: 16))
                             .foregroundStyle(palette.textColor)
                         Text(infoText)
-                            .font(.subheadline)
+                            .font(TrackHitTypography.ui(size: 15))
                             .foregroundStyle(palette.textMutedColor)
                             .lineLimit(nil)
                             .multilineTextAlignment(.leading)

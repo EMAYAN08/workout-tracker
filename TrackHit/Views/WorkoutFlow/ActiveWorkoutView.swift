@@ -122,7 +122,7 @@ struct ActiveWorkoutView: View {
                                 showSearch = true
                             } label: {
                                 Label("Add Exercise", systemImage: "plus.circle.fill")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
                             }
@@ -135,7 +135,7 @@ struct ActiveWorkoutView: View {
                                 workoutStore.finishWorkout(auto: false)
                             } label: {
                                 Text(workoutStore.isRestSession ? "Log Rest Day" : "Finish Workout")
-                                    .font(.system(size: 16, weight: .bold))
+                                    .font(TrackHitTypography.ui(size: 16, weight: .bold))
                                     .foregroundStyle(palette.accentFgColor)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 13)
@@ -149,6 +149,7 @@ struct ActiveWorkoutView: View {
                         .padding(.bottom, showDial ? 360 : 120)
                     }
                     .scrollIndicators(.hidden)
+                    .trackHitHideHardTopEdge()
                     .safeAreaInset(edge: .top, spacing: 0) {
                         VStack(spacing: 0) {
                             VStack(spacing: 8) {
@@ -162,25 +163,11 @@ struct ActiveWorkoutView: View {
                                 .padding(.horizontal, 16)
                             }
                             .padding(.bottom, 8)
-                            .background(
-                                ZStack {
-                                    Rectangle()
-                                        .fill(.ultraThinMaterial)
-                                    palette.backgroundColor.opacity(isDark ? 0.90 : 0.92)
-                                }
-                                .ignoresSafeArea(edges: .top)
-                            )
-
-                            LinearGradient(
-                                colors: [
-                                    palette.backgroundColor.opacity(isDark ? 0.90 : 0.92),
-                                    palette.backgroundColor.opacity(0.0),
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: 14)
-                            .allowsHitTesting(false)
+                            .background(alignment: .top) {
+                                SoftTopBlur(tint: palette.backgroundColor)
+                                    .frame(height: 168)
+                                    .ignoresSafeArea(edges: .top)
+                            }
                         }
                     }
                     .overlay(alignment: .bottom) {
@@ -307,7 +294,7 @@ struct ActiveWorkoutView: View {
                         .foregroundStyle(palette.textColor)
                         .lineLimit(1)
                     Text(workoutStore.isRestSession ? "Active Recovery" : "\(workout.exercises.count) \(workout.exercises.count == 1 ? "exercise" : "exercises")")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(TrackHitTypography.ui(size: 11, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                 }
 
@@ -332,7 +319,7 @@ struct ActiveWorkoutView: View {
                     workoutStore.finishWorkout(auto: false)
                 } label: {
                     Text(workoutStore.isRestSession ? "Log Rest" : "Finish")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(TrackHitTypography.ui(size: 14, weight: .bold))
                         .foregroundStyle(palette.accentFgColor)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 32)
@@ -357,7 +344,7 @@ struct ActiveWorkoutView: View {
                 .font(TrackHitTypography.cardTitle(size: 22))
                 .foregroundStyle(palette.textColor)
             Text("Tap \"Log Rest\" to record active recovery on your consistency map, or add exercises below to start lifting.")
-                .font(.subheadline)
+                .font(TrackHitTypography.ui(size: 15))
                 .foregroundStyle(palette.textMutedColor)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 12)
@@ -453,7 +440,7 @@ private struct WorkoutTelemetryHUDView: View {
 
                     VStack(alignment: .leading, spacing: 1) {
                         Text("IN SET · S\(playing.setIndex + 1)")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 9, weight: .bold))
                             .kerning(0.8)
                             .foregroundStyle(phaseColor)
                         AnimatedStatNumber(
@@ -469,7 +456,7 @@ private struct WorkoutTelemetryHUDView: View {
                         workoutStore.cancelSet()
                     } label: {
                         Text("Stop")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
                             .foregroundStyle(palette.textMutedColor)
                             .padding(.horizontal, 12)
                             .frame(height: 32)
@@ -487,7 +474,7 @@ private struct WorkoutTelemetryHUDView: View {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 11, weight: .bold))
                             Text("Complete")
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                 .lineLimit(1)
                         }
                         .fixedSize(horizontal: true, vertical: false)
@@ -519,7 +506,7 @@ private struct WorkoutTelemetryHUDView: View {
 
                     VStack(alignment: .leading, spacing: 0) {
                         Text(restOver ? "GO" : "REST")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 9, weight: .bold))
                             .kerning(0.8)
                             .foregroundStyle(phaseColor)
                         AnimatedStatNumber(
@@ -536,7 +523,7 @@ private struct WorkoutTelemetryHUDView: View {
                             workoutStore.adjustRestTimer(deltaSeconds: -15)
                         } label: {
                             Text("-15s")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 11, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.textColor)
                                 .padding(.horizontal, 10)
@@ -553,7 +540,7 @@ private struct WorkoutTelemetryHUDView: View {
                             workoutStore.adjustRestTimer(deltaSeconds: 15)
                         } label: {
                             Text("+15s")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 11, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.textColor)
                                 .padding(.horizontal, 10)
@@ -570,7 +557,7 @@ private struct WorkoutTelemetryHUDView: View {
                             workoutStore.stopRestTimer()
                         } label: {
                             Text("Skip")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 11, weight: .bold))
                                 .foregroundStyle(Color.white)
                                 .padding(.horizontal, 11)
                                 .frame(height: 32)
@@ -623,7 +610,7 @@ private struct WorkoutTelemetryHUDView: View {
                                 Image(systemName: "play.fill")
                                     .font(.system(size: 10, weight: .bold))
                                 Text("Start")
-                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                     .lineLimit(1)
                             }
                             .fixedSize(horizontal: true, vertical: false)
@@ -640,7 +627,7 @@ private struct WorkoutTelemetryHUDView: View {
                         .accessibilityLabel("Start \(next.setLabel)")
                     } else if workoutStore.isRestSession {
                         Text("RECOVERY")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 10, weight: .bold))
                             .kerning(0.9)
                             .foregroundStyle(palette.accentColor)
                             .lineLimit(1)
@@ -677,7 +664,7 @@ private struct WorkoutTelemetryHUDView: View {
     private func hudMetric(label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label)
-                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 8.5, weight: .bold))
                 .kerning(0.6)
                 .foregroundStyle(palette.textSubtleColor)
                 .lineLimit(1)
@@ -735,7 +722,7 @@ private struct ActiveExerciseCardView: View {
                         MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
                         let doneCount = exercise.sets.filter(\.isCompleted).count
                         Text("\(doneCount)/\(exercise.sets.count) sets")
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(doneCount == exercise.sets.count && doneCount > 0 ? completedEmerald : palette.textMutedColor)
                     }
@@ -803,7 +790,7 @@ private struct ActiveExerciseCardView: View {
                         .font(.system(size: 9, weight: .bold))
                         .frame(width: 44, alignment: .center)
                 }
-                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 10, weight: .bold))
                 .kerning(0.6)
                 .foregroundStyle(palette.textSubtleColor)
                 .padding(.top, 2)
@@ -818,7 +805,7 @@ private struct ActiveExerciseCardView: View {
                 // Single Clean Add Set Action
                 Button(action: onAddSet) {
                     Label("Add Set", systemImage: "plus")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(TrackHitTypography.ui(size: 13, weight: .bold))
                         .foregroundStyle(palette.accentColor)
                         .frame(maxWidth: .infinity)
                         .frame(height: 40)
@@ -839,11 +826,11 @@ private struct ActiveExerciseCardView: View {
     private func compactPrevToken(_ label: String, _ value: String, accent: Bool) -> some View {
         HStack(spacing: 4) {
             Text(label)
-                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 9, weight: .bold))
                 .kerning(0.5)
                 .foregroundStyle(palette.textSubtleColor)
             Text(value)
-                .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(accent ? palette.accentColor : palette.textColor)
         }
@@ -895,7 +882,7 @@ private struct ActiveExerciseCardView: View {
                 }
             } label: {
                 Text(badge.label)
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 13, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(badge.foreground)
                     .frame(width: 30, height: 30)
@@ -909,7 +896,7 @@ private struct ActiveExerciseCardView: View {
 
             // Inline PREV Column
             Text(prevText)
-                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                .font(TrackHitTypography.ui(size: 11.5, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(palette.textSubtleColor)
                 .lineLimit(1)
@@ -921,7 +908,7 @@ private struct ActiveExerciseCardView: View {
                 onOpenDial(si, .weight)
             } label: {
                 Text(set.weightText.isEmpty ? "0" : set.weightText)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 16, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(set.weightText.isEmpty ? palette.textSubtleColor : palette.textColor)
                     .contentTransition(.numericText())
@@ -948,7 +935,7 @@ private struct ActiveExerciseCardView: View {
                 onOpenDial(si, .reps)
             } label: {
                 Text(set.repsText.isEmpty ? "0" : set.repsText)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 16, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(set.repsText.isEmpty ? palette.textSubtleColor : palette.textColor)
                     .contentTransition(.numericText())

@@ -51,7 +51,7 @@ struct WelcomeSplashView: View {
                         .opacity(wordmarkOpacity)
 
                     Text(visiblePhrase + (typedCount < phrase.count ? "_" : ""))
-                        .font(.system(size: 16, weight: .medium, design: .rounded))
+                        .font(TrackHitTypography.ui(size: 16, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                         .multilineTextAlignment(.center)
                         .frame(minHeight: 24)

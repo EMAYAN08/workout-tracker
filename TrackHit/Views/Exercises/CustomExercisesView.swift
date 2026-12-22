@@ -42,30 +42,6 @@ struct CustomExercisesView: View {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         Color.clear.frame(height: 1).id("exercises.top")
 
-                        HStack(alignment: .center) {
-                            Text("Exercises")
-                                .font(TrackHitTypography.display(size: 32))
-                                .kerning(-0.6)
-                                .foregroundStyle(palette.textColor)
-                            Spacer()
-                            Button {
-                                HapticEngine.light()
-                                editorContext = EditorContext(exercise: nil)
-                            } label: {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 16, weight: .bold))
-                                    .foregroundStyle(palette.textColor)
-                                    .frame(width: 40, height: 40)
-                                    .contentShape(Circle())
-                            }
-                            .trackHitGlass(in: Circle(), interactive: true)
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("exercises.addButton")
-                            .accessibilityLabel("Add custom exercise")
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.top, 2)
-
                         // Search bar
                         HStack(spacing: 10) {
                             Image(systemName: "magnifyingglass")
@@ -105,7 +81,7 @@ struct CustomExercisesView: View {
                                         selectedGroup = group
                                     } label: {
                                         Text(group == "all" ? "All" : MuscleTagPalette.titleCase(group))
-                                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                                             .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                                             .padding(.horizontal, 14)
                                             .frame(minHeight: 34)
@@ -139,13 +115,11 @@ struct CustomExercisesView: View {
                             }
                         }
                     }
-                    .padding(.top, 0)
+                    .padding(.top, 64)
                     .padding(.bottom, 120)
                 }
                 .scrollIndicators(.hidden)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    StatusBarScrimOverlay(color: palette.backgroundColor)
-                }
+                .trackHitHideHardTopEdge()
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 44)
                         .ignoresSafeArea(edges: .bottom)
@@ -157,8 +131,22 @@ struct CustomExercisesView: View {
                 }
             }
         }
-        .navigationTitle("Exercises")
-        .toolbar(.hidden, for: .navigationBar)
+        .trackHitPinnedHeading("Exercises", palette: palette) {
+            Button {
+                HapticEngine.light()
+                editorContext = EditorContext(exercise: nil)
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(palette.textColor)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Circle())
+            }
+            .trackHitGlass(in: Circle(), interactive: true)
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("exercises.addButton")
+            .accessibilityLabel("Add custom exercise")
+        }
         .sheet(item: $editorContext) { ctx in
             CustomExerciseEditorView(existing: ctx.exercise)
                 .environment(themeStore)
@@ -200,7 +188,7 @@ struct CustomExercisesView: View {
                     HStack(spacing: 8) {
                         MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
                         Text("\(exercise.defaultSets.count) default \(exercise.defaultSets.count == 1 ? "set" : "sets")")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(TrackHitTypography.ui(size: 12, weight: .medium))
                             .foregroundStyle(palette.textMutedColor)
                     }
                 }
@@ -252,7 +240,7 @@ struct CustomExercisesView: View {
                         Text("WEIGHT").frame(maxWidth: .infinity, alignment: .leading)
                         Text("REPS").frame(width: 60, alignment: .trailing)
                     }
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 10, weight: .bold))
                     .kerning(0.6)
                     .foregroundStyle(palette.textSubtleColor)
 
@@ -263,17 +251,17 @@ struct CustomExercisesView: View {
                         let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
                         HStack {
                             Text("\(si + 1)")
-                                .font(.system(size: 13, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 13, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.textMutedColor)
                                 .frame(width: 40, alignment: .leading)
                             Text("\(Calculations.formatWeight(convertedW, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 14, weight: .semibold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.accentColor)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(rStr)
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.textColor)
                                 .frame(width: 60, alignment: .trailing)
@@ -313,7 +301,7 @@ struct CustomExercisesView: View {
                 .font(TrackHitTypography.cardTitle(size: 20))
                 .foregroundStyle(palette.textColor)
             Text(hasFilter ? "Try clearing your search or switching muscle group." : "Create custom movements with default weights and reps that sync into routines.")
-                .font(.subheadline)
+                .font(TrackHitTypography.ui(size: 15))
                 .foregroundStyle(palette.textMutedColor)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
@@ -322,7 +310,7 @@ struct CustomExercisesView: View {
                     editorContext = EditorContext(exercise: nil)
                 } label: {
                     Label("Add Custom Exercise", systemImage: "plus")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(TrackHitTypography.ui(size: 14, weight: .bold))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                 }

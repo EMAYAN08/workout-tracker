@@ -37,6 +37,11 @@
 		604C4E036ED106A9BA296786 /* ConsistencyMapCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE15F5AEED41A51E4CB2D18D /* ConsistencyMapCard.swift */; };
 		631C992DF7D0351D518E848E /* WidgetSnapshotBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ABDBA8677026102BFF98CC1 /* WidgetSnapshotBuilder.swift */; };
 		670F78CF300E1AA3128E2A61 /* VioletSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7B24ECB1E54352C7BC902E14 /* VioletSans-Regular.ttf */; };
+		A11C0DE0AA00001C5A550001 /* PublicSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F001 /* PublicSans-Regular.ttf */; };
+		A11C0DE0AA00001C5A550002 /* PublicSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F002 /* PublicSans-Medium.ttf */; };
+		A11C0DE0AA00001C5A550003 /* PublicSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F003 /* PublicSans-SemiBold.ttf */; };
+		A11C0DE0AA00001C5A550004 /* PublicSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F004 /* PublicSans-Bold.ttf */; };
+		A11C0DE0AA00001C5A550005 /* OFL-PublicSans.txt in Resources */ = {isa = PBXBuildFile; fileRef = A11C0DE0AA00001C5A55F005 /* OFL-PublicSans.txt */; };
 		691765B753554ED762DB8001 /* TrackHitLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */; };
 		752D027E0C86420CC63D8127 /* CustomExercisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6332BD52FC1CEAF879F428ED /* CustomExercisesView.swift */; };
 		75B70C69FE560036D83CA888 /* CatalogThemeAndMockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471D09E16BC6DBA12587532D /* CatalogThemeAndMockTests.swift */; };
@@ -205,6 +210,11 @@
 		6DA15B4E7BCFCA1D3CB6415F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		7ABDBA8677026102BFF98CC1 /* WidgetSnapshotBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotBuilder.swift; sourceTree = "<group>"; };
 		7B24ECB1E54352C7BC902E14 /* VioletSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "VioletSans-Regular.ttf"; sourceTree = "<group>"; };
+		A11C0DE0AA00001C5A55F001 /* PublicSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PublicSans-Regular.ttf"; sourceTree = "<group>"; };
+		A11C0DE0AA00001C5A55F002 /* PublicSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PublicSans-Medium.ttf"; sourceTree = "<group>"; };
+		A11C0DE0AA00001C5A55F003 /* PublicSans-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PublicSans-SemiBold.ttf"; sourceTree = "<group>"; };
+		A11C0DE0AA00001C5A55F004 /* PublicSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PublicSans-Bold.ttf"; sourceTree = "<group>"; };
+		A11C0DE0AA00001C5A55F005 /* OFL-PublicSans.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-PublicSans.txt"; sourceTree = "<group>"; };
 		7BF56032E84A418F499BC963 /* TrackHitSnapshotUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitSnapshotUITests.swift; sourceTree = "<group>"; };
 		82CA34EF856781A07F2A755F /* LiveActivityAndWidgetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityAndWidgetTests.swift; sourceTree = "<group>"; };
 		84956EE60F0DFFAEEFF493C1 /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
@@ -350,7 +360,12 @@
 			isa = PBXGroup;
 			children = (
 				D994E61968CF21E7CE2392D9 /* OFL.txt */,
+				A11C0DE0AA00001C5A55F005 /* OFL-PublicSans.txt */,
 				7B24ECB1E54352C7BC902E14 /* VioletSans-Regular.ttf */,
+				A11C0DE0AA00001C5A55F001 /* PublicSans-Regular.ttf */,
+				A11C0DE0AA00001C5A55F002 /* PublicSans-Medium.ttf */,
+				A11C0DE0AA00001C5A55F003 /* PublicSans-SemiBold.ttf */,
+				A11C0DE0AA00001C5A55F004 /* PublicSans-Bold.ttf */,
 			);
 			path = Fonts;
 			sourceTree = "<group>";
@@ -661,8 +676,13 @@
 			files = (
 				112ECDCF0211703EFB347303 /* Assets.xcassets in Resources */,
 				90136BCF725F92120A668319 /* OFL.txt in Resources */,
+				A11C0DE0AA00001C5A550005 /* OFL-PublicSans.txt in Resources */,
 				B1EE5C61EDBB04266A0BB042 /* PrivacyInfo.xcprivacy in Resources */,
 				670F78CF300E1AA3128E2A61 /* VioletSans-Regular.ttf in Resources */,
+				A11C0DE0AA00001C5A550001 /* PublicSans-Regular.ttf in Resources */,
+				A11C0DE0AA00001C5A550002 /* PublicSans-Medium.ttf in Resources */,
+				A11C0DE0AA00001C5A550003 /* PublicSans-SemiBold.ttf in Resources */,
+				A11C0DE0AA00001C5A550004 /* PublicSans-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

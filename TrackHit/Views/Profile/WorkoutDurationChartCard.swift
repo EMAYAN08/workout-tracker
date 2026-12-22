@@ -67,7 +67,7 @@ struct WorkoutDurationChartCard: View {
                             }
                         } label: {
                             Text(u.label)
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 30)
@@ -103,20 +103,20 @@ struct WorkoutDurationChartCard: View {
                             monospaced: false
                         )
                         Text("Avg per session · \(avg.sessions) \(avg.sessions == 1 ? "session" : "sessions")")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(TrackHitTypography.ui(size: 11, weight: .medium))
                             .foregroundStyle(palette.textMutedColor)
                     }
                     Spacer()
                     if let sel = selectedBucket {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(sel.fullDate)
-                                .font(.system(size: 10, weight: .medium))
+                                .font(TrackHitTypography.ui(size: 10, weight: .medium))
                                 .foregroundStyle(palette.textMutedColor)
                             let vStr = displayUnit == .mins
                                 ? "\(Int(sel.value.rounded())) min"
                                 : String(format: "%.1f hr", sel.value)
                             Text(vStr)
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.chartAccentColor)
                         }
@@ -130,7 +130,7 @@ struct WorkoutDurationChartCard: View {
 
                 if data.allSatisfy({ $0.value == 0 }) {
                     Text("No timed sessions in this range.")
-                        .font(.subheadline)
+                        .font(TrackHitTypography.ui(size: 15))
                         .foregroundStyle(palette.textSubtleColor)
                         .frame(maxWidth: .infinity)
                         .frame(height: 160)
@@ -160,7 +160,7 @@ struct WorkoutDurationChartCard: View {
                                     : (key == keysToShow.last ? .topTrailing : .top)
                                 AxisValueLabel(anchor: anchor) {
                                     Text(bucket.dateLabel)
-                                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                                        .font(TrackHitTypography.ui(size: 10, weight: .medium))
                                         .foregroundStyle(palette.chartAxisColor)
                                         .fixedSize()
                                 }
@@ -172,7 +172,7 @@ struct WorkoutDurationChartCard: View {
                             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                                 .foregroundStyle(palette.chartGridColor.opacity(0.55))
                             AxisValueLabel()
-                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 10, weight: .medium))
                                 .foregroundStyle(palette.chartAxisColor)
                         }
                     }

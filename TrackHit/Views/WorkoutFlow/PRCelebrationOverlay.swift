@@ -38,7 +38,7 @@ struct PRCelebrationOverlay: View {
                             Image(systemName: "sparkles")
                                 .foregroundStyle(gold)
                             Text("NEW PERSONAL RECORD")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 11, weight: .bold))
                                 .kerning(1.2)
                                 .foregroundStyle(gold)
                         }
@@ -96,7 +96,7 @@ struct PRCelebrationOverlay: View {
                             return "Estimated 1RM PR"
                         }()
                         Text(badgeLabel)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                             .foregroundStyle(gold.opacity(0.95))
                     }
 
@@ -110,7 +110,7 @@ struct PRCelebrationOverlay: View {
                                 .minimumScaleFactor(0.7)
                             let rStr = event.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(event.reps))" : "\(event.reps)"
                             Text("× \(rStr) reps")
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 12, weight: .medium))
                                 .foregroundStyle(Color.white.opacity(0.7))
                         }
                         .frame(maxWidth: .infinity)
@@ -126,7 +126,7 @@ struct PRCelebrationOverlay: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                             Text("Est. 1RM")
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 12, weight: .medium))
                                 .foregroundStyle(Color.white.opacity(0.7))
                         }
                         .frame(maxWidth: .infinity)

@@ -42,29 +42,6 @@ struct RoutinesListView: View {
                     LazyVStack(alignment: .leading, spacing: 16) {
                         Color.clear.frame(height: 1).id("routines.top")
 
-                        HStack(alignment: .center) {
-                            Text("Routines")
-                                .font(TrackHitTypography.display(size: 32))
-                                .kerning(-0.6)
-                                .foregroundStyle(palette.textColor)
-                            Spacer()
-                            Button {
-                                HapticEngine.light()
-                                builderContext = RoutineBuilderContext(routine: nil)
-                            } label: {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 16, weight: .bold))
-                                    .foregroundStyle(palette.textColor)
-                                    .frame(width: 40, height: 40)
-                                    .contentShape(Circle())
-                            }
-                            .trackHitGlass(in: Circle(), interactive: true)
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("routines.addButton")
-                            .accessibilityLabel("Create routine")
-                        }
-                        .padding(.top, 2)
-
                         // Hero Start Empty Workout + Dedicated Rest Day Action
                         VStack(spacing: 10) {
                             Button {
@@ -77,7 +54,7 @@ struct RoutinesListView: View {
                                         Text("Start Empty Workout")
                                             .font(TrackHitTypography.cardTitle(size: 18))
                                         Text("Log sets on the fly with zero setup")
-                                            .font(.system(size: 12, weight: .medium))
+                                            .font(TrackHitTypography.ui(size: 12, weight: .medium))
                                             .opacity(0.9)
                                     }
                                     Spacer()
@@ -101,11 +78,11 @@ struct RoutinesListView: View {
                                         .font(.system(size: 13, weight: .semibold))
                                         .foregroundStyle(palette.accentColor)
                                     Text("Log Rest Day")
-                                        .font(.system(size: 13.5, weight: .semibold))
+                                        .font(TrackHitTypography.ui(size: 13.5, weight: .semibold))
                                         .foregroundStyle(palette.textColor)
                                     Spacer()
                                     Text("Active recovery")
-                                        .font(.system(size: 11.5, weight: .medium))
+                                        .font(TrackHitTypography.ui(size: 11.5, weight: .medium))
                                         .foregroundStyle(palette.textSubtleColor)
                                     Image(systemName: "chevron.right")
                                         .font(.system(size: 10, weight: .bold))
@@ -129,7 +106,7 @@ struct RoutinesListView: View {
                             Spacer()
                             if !routines.isEmpty {
                                 Text("\(routines.count)")
-                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                     .monospacedDigit()
                                     .foregroundStyle(palette.textMutedColor)
                             }
@@ -155,13 +132,11 @@ struct RoutinesListView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 0)
+                    .padding(.top, 64)
                     .padding(.bottom, 120)
                 }
                 .scrollIndicators(.hidden)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    StatusBarScrimOverlay(color: palette.backgroundColor)
-                }
+                .trackHitHideHardTopEdge()
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 44)
                         .ignoresSafeArea(edges: .bottom)
@@ -173,8 +148,22 @@ struct RoutinesListView: View {
                 }
             }
         }
-        .navigationTitle("Routines")
-        .toolbar(.hidden, for: .navigationBar)
+        .trackHitPinnedHeading("Routines", palette: palette) {
+            Button {
+                HapticEngine.light()
+                builderContext = RoutineBuilderContext(routine: nil)
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(palette.textColor)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Circle())
+            }
+            .trackHitGlass(in: Circle(), interactive: true)
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("routines.addButton")
+            .accessibilityLabel("Create routine")
+        }
         .sheet(item: $builderContext) { ctx in
             RoutineBuilderView(existingRoutine: ctx.routine)
                 .environment(themeStore)
@@ -270,7 +259,7 @@ struct RoutinesListView: View {
 
                     if routine.exercises.isEmpty {
                         Text("Active Recovery · Rest Day")
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(TrackHitTypography.ui(size: 12.5, weight: .medium))
                             .foregroundStyle(palette.textMutedColor)
                     } else {
                         let exPart = "\(routine.exercises.count) \(routine.exercises.count == 1 ? "exercise" : "exercises")"
@@ -281,7 +270,7 @@ struct RoutinesListView: View {
                             return "\(exPart) · ~\(estMins)m"
                         }()
                         Text(metaLine)
-                            .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 12.5, weight: .medium))
                             .foregroundStyle(palette.textMutedColor)
                             .lineLimit(1)
                     }
@@ -398,7 +387,7 @@ struct RoutinesListView: View {
                 .font(TrackHitTypography.cardTitle(size: 20))
                 .foregroundStyle(palette.textColor)
             Text("Build your Push, Pull, Legs split or tap Start Empty Workout above.")
-                .font(.subheadline)
+                .font(TrackHitTypography.ui(size: 15))
                 .foregroundStyle(palette.textMutedColor)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
@@ -407,7 +396,7 @@ struct RoutinesListView: View {
                 builderContext = RoutineBuilderContext(routine: nil)
             } label: {
                 Label("Create Routine", systemImage: "plus")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
             }

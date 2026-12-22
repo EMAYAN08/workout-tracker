@@ -244,11 +244,11 @@ struct MiniWorkoutAccessoryView: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(copy.heading)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(TrackHitTypography.ui(size: 13, weight: .semibold))
                         .foregroundStyle(palette.textColor)
                         .lineLimit(1)
                     Text(copy.detail)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(TrackHitTypography.ui(size: 11, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                         .lineLimit(1)
                 }
@@ -267,7 +267,7 @@ struct MiniWorkoutAccessoryView: View {
                             .foregroundStyle(palette.textColor)
                     }
                 }
-                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 14, weight: .bold))
                 .monospacedDigit()
 
                 Image(systemName: "chevron.up.circle.fill")
@@ -311,7 +311,7 @@ private struct AdaptiveMiniWorkoutContent: View {
                         .fill(phaseColor)
                         .frame(width: 7, height: 7)
                     Text(copy.heading)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                         .foregroundStyle(palette.textColor)
                         .lineLimit(1)
                     Spacer(minLength: 4)
@@ -327,7 +327,7 @@ private struct AdaptiveMiniWorkoutContent: View {
                                 .foregroundStyle(palette.textColor)
                         }
                     }
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
                     .monospacedDigit()
                 }
                 .padding(.horizontal, 12)
@@ -346,11 +346,11 @@ private struct AdaptiveMiniWorkoutContent: View {
 
                     VStack(alignment: .leading, spacing: 1) {
                         Text(copy.heading)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(TrackHitTypography.ui(size: 13, weight: .semibold))
                             .foregroundStyle(palette.textColor)
                             .lineLimit(1)
                         Text(copy.detail)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(TrackHitTypography.ui(size: 11, weight: .medium))
                             .foregroundStyle(palette.textMutedColor)
                             .lineLimit(1)
                     }
@@ -369,7 +369,7 @@ private struct AdaptiveMiniWorkoutContent: View {
                                 .foregroundStyle(palette.textColor)
                         }
                     }
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 14, weight: .bold))
                     .monospacedDigit()
 
                     Image(systemName: "chevron.up.circle.fill")

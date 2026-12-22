@@ -147,7 +147,7 @@ struct CalendarView: View {
                         HStack(spacing: 6) {
                             ForEach(weekdays, id: \.self) { label in
                                 Text(label)
-                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 11, weight: .bold))
                                     .foregroundStyle(palette.textSubtleColor)
                                     .frame(maxWidth: .infinity)
                             }
@@ -207,7 +207,7 @@ struct CalendarView: View {
                                     Button("Clear filter") {
                                         spotlightKey = nil
                                     }
-                                    .font(.caption.weight(.semibold))
+                                    .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                                     .foregroundStyle(palette.accentColor)
                                 }
                             }
@@ -226,11 +226,11 @@ struct CalendarView: View {
                                                 .fill(Color(hex: entry.color))
                                                 .frame(width: 14, height: 14)
                                             Text(entry.label)
-                                                .font(.system(size: 14, weight: .semibold))
+                                                .font(TrackHitTypography.ui(size: 14, weight: .semibold))
                                                 .foregroundStyle(palette.textColor)
                                             Spacer()
                                             Text("\(entry.count) \(entry.count == 1 ? "day" : "days")")
-                                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                                .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                                 .monospacedDigit()
                                                 .foregroundStyle(palette.textMutedColor)
                                         }
@@ -253,7 +253,7 @@ struct CalendarView: View {
                         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
                     } else {
                         Text("No sessions logged in \(monthTitle).")
-                            .font(.subheadline)
+                            .font(TrackHitTypography.ui(size: 15))
                             .foregroundStyle(palette.textSubtleColor)
                             .padding(.top, 12)
                     }
@@ -263,10 +263,12 @@ struct CalendarView: View {
                 .padding(.bottom, 48)
             }
             .scrollIndicators(.hidden)
+            .trackHitSoftSystemEdge()
         }
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
     }
 
@@ -327,7 +329,7 @@ struct CalendarView: View {
             }
 
             Text("\(dayNum)")
-                .font(.system(size: 14, weight: hasWorkouts ? .bold : .medium, design: .rounded))
+                .font(TrackHitTypography.ui(size: 14, weight: hasWorkouts ? .bold : .medium))
                 .monospacedDigit()
                 .foregroundStyle(digitColor)
                 .padding(.horizontal, isSplit ? 5 : 0)

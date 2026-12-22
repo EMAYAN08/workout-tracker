@@ -121,7 +121,7 @@ struct ConsistencyMapCard: View {
                         Image(systemName: "calendar")
                             .font(.system(size: 12, weight: .semibold))
                         Text("History")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
                     }
                     .foregroundStyle(palette.accentFgColor)
                     .padding(.horizontal, 12)
@@ -165,20 +165,20 @@ struct ConsistencyMapCard: View {
                         HStack(alignment: .lastTextBaseline, spacing: 4) {
                             AnimatedStatNumber(text: "\(s.score)%", font: TrackHitTypography.kpi(size: 24), color: palette.textColor, monospaced: false)
                             Text("SCORE")
-                                .font(.system(size: 9, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 9, weight: .bold))
                                 .kerning(0.7)
                                 .foregroundStyle(palette.textSubtleColor)
                         }
                         HStack(alignment: .lastTextBaseline, spacing: 4) {
                             AnimatedStatNumber(text: "\(s.activeDays)", font: TrackHitTypography.kpi(size: 24), color: palette.textColor, monospaced: false)
                             Text("DAYS")
-                                .font(.system(size: 9, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 9, weight: .bold))
                                 .kerning(0.7)
                                 .foregroundStyle(palette.textSubtleColor)
                         }
                     }
                     Text(w.yearLabel)
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(TrackHitTypography.ui(size: 11.5, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                 }
                 Spacer()
@@ -231,7 +231,7 @@ struct ConsistencyMapCard: View {
                         Color.clear.frame(width: max(0, labelW + labelGap - gap), height: monthHeaderH)
                         ForEach(0..<w.monthColumns.count, id: \.self) { ci in
                             Text(monthLabel(for: w.monthColumns, index: ci, windowStart: w.start, windowEnd: w.end))
-                                .font(.system(size: 8.5, weight: .semibold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 8.5, weight: .semibold))
                                 .foregroundStyle(palette.textMutedColor)
                                 .fixedSize()
                                 .frame(width: cellSize, height: monthHeaderH, alignment: .leading)
@@ -243,7 +243,7 @@ struct ConsistencyMapCard: View {
                         VStack(spacing: gap) {
                             ForEach(0..<7, id: \.self) { row in
                                 Text(weekdayLabels[row])
-                                    .font(.system(size: 8, weight: .semibold, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 8, weight: .semibold))
                                     .foregroundStyle(palette.textSubtleColor)
                                     .frame(width: labelW, height: cellSize)
                             }
@@ -325,7 +325,7 @@ struct ConsistencyMapCard: View {
                 .fill(color)
                 .frame(width: 9, height: 9)
             Text(label)
-                .font(.system(size: 11, weight: .medium))
+                .font(TrackHitTypography.ui(size: 11, weight: .medium))
                 .foregroundStyle(palette.textMutedColor)
         }
     }
@@ -342,7 +342,7 @@ struct ConsistencyMapCard: View {
                     .foregroundStyle(palette.textSubtleColor)
                 Spacer()
                 Text("CONSISTENCY")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 10, weight: .bold))
                     .kerning(1)
                     .foregroundStyle(palette.textMutedColor)
             }

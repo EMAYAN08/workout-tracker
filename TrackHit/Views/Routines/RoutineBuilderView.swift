@@ -82,7 +82,7 @@ struct RoutineBuilderView: View {
                                     if !exercises.isEmpty {
                                         let totalSets = exercises.reduce(0) { $0 + $1.sets.count }
                                         Text("\(exercises.count) ex · \(totalSets) sets")
-                                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                            .font(TrackHitTypography.ui(size: 11, weight: .semibold))
                                             .monospacedDigit()
                                             .foregroundStyle(palette.textMutedColor)
                                     }
@@ -128,7 +128,7 @@ struct RoutineBuilderView: View {
                                             .font(TrackHitTypography.cardTitle(size: 19))
                                             .foregroundStyle(palette.textColor)
                                         Text("Add movements below with default target weights and reps so you can start lifting in one tap.")
-                                            .font(.subheadline)
+                                            .font(TrackHitTypography.ui(size: 15))
                                             .foregroundStyle(palette.textMutedColor)
                                             .multilineTextAlignment(.center)
                                             .padding(.horizontal, 10)
@@ -157,7 +157,7 @@ struct RoutineBuilderView: View {
                                 showSearch = true
                             } label: {
                                 Label("Add Exercise", systemImage: "plus.circle.fill")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
                             }
@@ -170,6 +170,7 @@ struct RoutineBuilderView: View {
                         .padding(.bottom, showDial ? 340 : 120)
                     }
                     .scrollIndicators(.hidden)
+                    .trackHitSoftSystemEdge()
                 }
                 .navigationTitle(existingRoutine == nil ? "New Routine" : "Edit Routine")
                 .navigationBarTitleDisplayMode(.inline)
@@ -246,7 +247,7 @@ struct RoutineBuilderView: View {
                     HStack(spacing: 8) {
                         MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
                         Text("\(exercise.sets.count) \(exercise.sets.count == 1 ? "set" : "sets")")
-                            .font(.caption.weight(.medium))
+                            .font(TrackHitTypography.ui(size: 12, weight: .medium))
                             .foregroundStyle(palette.textMutedColor)
                     }
                 }
@@ -310,7 +311,7 @@ struct RoutineBuilderView: View {
                         Text("REPS").frame(maxWidth: .infinity)
                         Color.clear.frame(width: 32)
                     }
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .font(TrackHitTypography.ui(size: 10, weight: .bold))
                     .kerning(0.6)
                     .foregroundStyle(palette.textSubtleColor)
 
@@ -320,7 +321,7 @@ struct RoutineBuilderView: View {
 
                         HStack(spacing: 8) {
                             Text("\(si + 1)")
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.textMutedColor)
                                 .frame(width: 38, alignment: .leading)
@@ -329,7 +330,7 @@ struct RoutineBuilderView: View {
                                 openDial(exerciseIndex: ei, setIndex: si, field: .weight)
                             } label: {
                                 Text(set.weightText.isEmpty ? "0" : set.weightText)
-                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                     .monospacedDigit()
                                     .foregroundStyle(set.weightText.isEmpty ? palette.textSubtleColor : palette.textColor)
                                     .frame(maxWidth: .infinity)
@@ -346,7 +347,7 @@ struct RoutineBuilderView: View {
                                 openDial(exerciseIndex: ei, setIndex: si, field: .reps)
                             } label: {
                                 Text(set.repsText.isEmpty ? "0" : set.repsText)
-                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                     .monospacedDigit()
                                     .foregroundStyle(set.repsText.isEmpty ? palette.textSubtleColor : palette.textColor)
                                     .frame(maxWidth: .infinity)
@@ -376,7 +377,7 @@ struct RoutineBuilderView: View {
                         addSet(to: ei)
                     } label: {
                         Label("Add Set", systemImage: "plus")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(TrackHitTypography.ui(size: 13, weight: .semibold))
                             .foregroundStyle(palette.accentColor)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)

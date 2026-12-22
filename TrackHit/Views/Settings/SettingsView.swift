@@ -48,21 +48,12 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         Color.clear.frame(height: 1).id("settings.top")
 
-                        HStack(alignment: .center) {
-                            Text("Settings")
-                                .font(TrackHitTypography.display(size: 32))
-                                .kerning(-0.6)
-                                .foregroundStyle(palette.textColor)
-                            Spacer()
-                        }
-                        .padding(.top, 2)
-
                         if let msg = statusMessage {
                             HStack(spacing: 8) {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(palette.accentColor)
                                 Text(msg)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(TrackHitTypography.ui(size: 13, weight: .semibold))
                                     .foregroundStyle(palette.textColor)
                                 Spacer()
                                 Button {
@@ -89,10 +80,10 @@ struct SettingsView: View {
                             )) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Mock data")
-                                        .font(.system(size: 16, weight: .semibold))
+                                        .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                         .foregroundStyle(palette.textColor)
                                     Text("Preview charts & history with 130 days of sample training")
-                                        .font(.caption)
+                                        .font(TrackHitTypography.ui(size: 12))
                                         .foregroundStyle(palette.textMutedColor)
                                 }
                             }
@@ -105,7 +96,7 @@ struct SettingsView: View {
                             VStack(spacing: 14) {
                                 HStack {
                                     Text("Theme")
-                                        .font(.system(size: 16, weight: .semibold))
+                                        .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                         .foregroundStyle(palette.textColor)
                                     Spacer()
                                     HStack(spacing: 3) {
@@ -151,7 +142,7 @@ struct SettingsView: View {
 
                                 HStack {
                                     Text("Units")
-                                        .font(.system(size: 16, weight: .semibold))
+                                        .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                         .foregroundStyle(palette.textColor)
                                     Spacer()
                                     HStack(spacing: 3) {
@@ -247,10 +238,10 @@ struct SettingsView: View {
                                 )) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("Plate Sound Effects")
-                                            .font(.system(size: 16, weight: .semibold))
+                                            .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                             .foregroundStyle(palette.textColor)
                                         Text("Cast-iron ticks & barbell clinks — never interrupts your music")
-                                            .font(.caption)
+                                            .font(TrackHitTypography.ui(size: 12))
                                             .foregroundStyle(palette.textMutedColor)
                                     }
                                 }
@@ -265,10 +256,10 @@ struct SettingsView: View {
                                 )) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("Haptic Feedback")
-                                            .font(.system(size: 16, weight: .semibold))
+                                            .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                             .foregroundStyle(palette.textColor)
                                         Text("Precision tactile clicks on the vernier dial & set logging")
-                                            .font(.caption)
+                                            .font(TrackHitTypography.ui(size: 12))
                                             .foregroundStyle(palette.textMutedColor)
                                     }
                                 }
@@ -277,7 +268,7 @@ struct SettingsView: View {
 
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("Preview tactile feel")
-                                        .font(.system(size: 13, weight: .medium))
+                                        .font(TrackHitTypography.ui(size: 13, weight: .medium))
                                         .foregroundStyle(palette.textMutedColor)
                                     HStack(spacing: 8) {
                                         Button {
@@ -288,7 +279,7 @@ struct SettingsView: View {
                                                 Image(systemName: "scalemass.fill")
                                                     .font(.system(size: 11, weight: .bold))
                                                 Text("Weight Plate")
-                                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                                     .lineLimit(1)
                                             }
                                             .foregroundStyle(palette.accentColor)
@@ -309,7 +300,7 @@ struct SettingsView: View {
                                                 Image(systemName: "dumbbell.fill")
                                                     .font(.system(size: 11, weight: .bold))
                                                 Text("Bench Reps")
-                                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                                     .lineLimit(1)
                                             }
                                             .foregroundStyle(palette.textColor)
@@ -332,7 +323,7 @@ struct SettingsView: View {
 
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("Default Rest Timer")
-                                        .font(.system(size: 15, weight: .semibold))
+                                        .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                         .foregroundStyle(palette.textColor)
                                     HStack(spacing: 8) {
                                         ForEach(restOptions, id: \.self) { sec in
@@ -361,7 +352,7 @@ struct SettingsView: View {
                                 } label: {
                                     HStack {
                                         Label("Export Backup (JSON)", systemImage: "square.and.arrow.up")
-                                            .font(.system(size: 15, weight: .semibold))
+                                            .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                         Spacer()
                                         Image(systemName: "chevron.right")
                                             .font(.caption.bold())
@@ -381,7 +372,7 @@ struct SettingsView: View {
                                 } label: {
                                     HStack {
                                         Label("Import Backup (JSON)", systemImage: "square.and.arrow.down")
-                                            .font(.system(size: 15, weight: .semibold))
+                                            .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                         Spacer()
                                         Image(systemName: "chevron.right")
                                             .font(.caption.bold())
@@ -414,7 +405,7 @@ struct SettingsView: View {
                             } label: {
                                 HStack {
                                     Label("Delete all data", systemImage: "trash.fill")
-                                        .font(.system(size: 15, weight: .semibold))
+                                        .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                     Spacer()
                                 }
                                 .foregroundStyle(palette.dangerColor)
@@ -436,20 +427,18 @@ struct SettingsView: View {
                                 .kerning(3)
                                 .foregroundStyle(palette.textColor)
                             Text(versionText)
-                                .font(.caption)
+                                .font(TrackHitTypography.ui(size: 12))
                                 .foregroundStyle(palette.textSubtleColor)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 0)
+                    .padding(.top, 64)
                     .padding(.bottom, 136)
                 }
                 .scrollIndicators(.hidden)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    StatusBarScrimOverlay(color: palette.backgroundColor)
-                }
+                .trackHitHideHardTopEdge()
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 48)
                         .ignoresSafeArea(edges: .bottom)
@@ -462,8 +451,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .navigationTitle("Settings")
-        .toolbar(.hidden, for: .navigationBar)
+        .trackHitPinnedHeading("Settings", palette: palette)
         .fileExporter(
             isPresented: $showExporter,
             document: exportDocument,
@@ -574,7 +562,7 @@ struct SettingsView: View {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 13, weight: .bold))
                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 32)
@@ -602,7 +590,7 @@ struct SettingsView: View {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 13, weight: .bold))
                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 38)
@@ -633,10 +621,10 @@ struct SettingsView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                         .foregroundStyle(palette.textColor)
                     Text(currentLabel)
-                        .font(.caption.weight(.medium))
+                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                 }
                 Spacer()
@@ -646,7 +634,7 @@ struct SettingsView: View {
                             .fill(currentColor)
                             .frame(width: 14, height: 14)
                         Text("Picker")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
                     }
                     .foregroundStyle(palette.textColor)
                     .padding(.horizontal, 12)
@@ -698,7 +686,7 @@ struct SettingsView: View {
         } label: {
             HStack {
                 Label(title, systemImage: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(.caption.bold())

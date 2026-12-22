@@ -163,7 +163,7 @@ struct StrengthRadarCard: View {
                 } label: {
                     HStack(spacing: 5) {
                         Text(metric.label)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                             .foregroundStyle(palette.textColor)
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 9, weight: .bold))
@@ -233,10 +233,10 @@ struct StrengthRadarCard: View {
                             } label: {
                                 VStack(spacing: 1) {
                                     Text(sector.label)
-                                        .font(.system(size: 11, weight: selectedSectorId == sector.id ? .bold : .semibold))
+                                        .font(TrackHitTypography.ui(size: 11, weight: selectedSectorId == sector.id ? .bold : .semibold))
                                         .foregroundStyle(selectedSectorId == sector.id ? palette.textColor : palette.textMutedColor)
                                     Text(sector.formattedValue)
-                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .font(TrackHitTypography.ui(size: 13, weight: .bold))
                                         .monospacedDigit()
                                         .foregroundStyle(sector.level > 0 ? palette.chartAccentColor : palette.textSubtleColor)
                                 }
@@ -257,7 +257,7 @@ struct StrengthRadarCard: View {
                             .foregroundStyle(palette.textColor)
                         Spacer()
                         Text("\(match.formattedValue) \(unitHint)")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 14, weight: .bold))
                             .monospacedDigit()
                             .foregroundStyle(palette.chartAccentColor)
                     }
@@ -270,7 +270,7 @@ struct StrengthRadarCard: View {
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(palette.chartAccentColor)
                         Text(insight)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(TrackHitTypography.ui(size: 12, weight: .medium))
                             .foregroundStyle(palette.textMutedColor)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)

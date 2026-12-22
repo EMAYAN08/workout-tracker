@@ -80,15 +80,12 @@ struct WorkoutDetailView: View {
                     .padding(.bottom, 48)
             }
             .scrollIndicators(.hidden)
-            .overlay(alignment: .top) {
-                ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 18)
-            }
+            .trackHitSoftSystemEdge()
         }
         .navigationTitle(compactDisplayDate)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -131,7 +128,7 @@ struct WorkoutDetailView: View {
 
             if dayWorkouts.isEmpty {
                 Text("No workouts logged for this day.")
-                    .font(.subheadline)
+                    .font(TrackHitTypography.ui(size: 15))
                     .foregroundStyle(palette.textMutedColor)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 40)
@@ -153,7 +150,7 @@ struct WorkoutDetailView: View {
                 monospaced: false
             )
             Text(label)
-                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 9, weight: .bold))
                 .kerning(0.7)
                 .foregroundStyle(palette.textSubtleColor)
         }
@@ -185,13 +182,13 @@ struct WorkoutDetailView: View {
                         .kerning(-0.2)
                         .foregroundStyle(palette.textColor)
                     Text(timeStr)
-                        .font(.caption.weight(.medium))
+                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                 }
                 Spacer()
                 if !workout.isRestDay && workout.exercises.count > 0 {
                     Text("\(workout.exercises.count) \(workout.exercises.count == 1 ? "exercise" : "exercises")")
-                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                        .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
                         .foregroundStyle(palette.accentColor)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -209,7 +206,7 @@ struct WorkoutDetailView: View {
                             .font(TrackHitTypography.cardTitle(size: 16))
                             .foregroundStyle(palette.textColor)
                         Text("Rest day logged so your consistency map stays honest.")
-                            .font(.caption)
+                            .font(TrackHitTypography.ui(size: 12))
                             .foregroundStyle(palette.textMutedColor)
                     }
                 }
@@ -235,7 +232,7 @@ struct WorkoutDetailView: View {
                                 Text("WEIGHT").frame(width: 90, alignment: .trailing)
                                 Text("REPS").frame(width: 48, alignment: .trailing)
                             }
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 9, weight: .bold))
                             .kerning(0.6)
                             .foregroundStyle(palette.textSubtleColor)
 
@@ -249,7 +246,7 @@ struct WorkoutDetailView: View {
 
                                 HStack(spacing: 10) {
                                     Text(badge.label)
-                                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                                        .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
                                         .monospacedDigit()
                                         .foregroundStyle(badge.foreground)
                                         .frame(width: 26, height: 24)
@@ -264,7 +261,7 @@ struct WorkoutDetailView: View {
                                             Image(systemName: "trophy.fill")
                                                 .font(.system(size: 8.5, weight: .bold))
                                             Text("TOP")
-                                                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                                                .font(TrackHitTypography.ui(size: 8.5, weight: .bold))
                                                 .kerning(0.4)
                                         }
                                         .foregroundStyle(Color(hex: "#EAB308"))
@@ -276,13 +273,13 @@ struct WorkoutDetailView: View {
                                     Spacer(minLength: 8)
 
                                     Text("\(Calculations.formatWeight(w, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
-                                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                                        .font(TrackHitTypography.ui(size: 13.5, weight: .bold))
                                         .monospacedDigit()
                                         .foregroundStyle(palette.chartAccentColor)
                                         .frame(width: 90, alignment: .trailing)
 
                                     Text(rStr)
-                                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                                        .font(TrackHitTypography.ui(size: 13.5, weight: .bold))
                                         .monospacedDigit()
                                         .foregroundStyle(palette.textColor)
                                         .frame(width: 48, alignment: .trailing)
@@ -341,7 +338,7 @@ struct WorkoutDetailView: View {
                     .foregroundStyle(palette.textSubtleColor)
                 Spacer()
                 Text(displayDate)
-                    .font(.caption.weight(.semibold))
+                    .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                     .foregroundStyle(palette.textMutedColor)
             }
             detailContent(palette: palette, isDark: isDark)

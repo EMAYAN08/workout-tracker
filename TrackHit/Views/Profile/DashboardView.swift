@@ -30,15 +30,6 @@ struct DashboardView: View {
                     LazyVStack(alignment: .leading, spacing: 18) {
                         Color.clear.frame(height: 1).id("dashboard.top")
 
-                        HStack(alignment: .center) {
-                            Text("Profile")
-                                .font(TrackHitTypography.display(size: 32))
-                                .kerning(-0.6)
-                                .foregroundStyle(palette.textColor)
-                            Spacer()
-                        }
-                        .padding(.top, 2)
-
                         if workoutStore.useMock {
                             Button {
                                 onOpenSettings?()
@@ -48,7 +39,7 @@ struct DashboardView: View {
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(palette.accentColor)
                                     Text("Demo data — toggle off in Settings.")
-                                        .font(.system(size: 12, weight: .medium))
+                                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
                                         .foregroundStyle(palette.textMutedColor)
                                     Image(systemName: "chevron.right")
                                         .font(.system(size: 10, weight: .bold))
@@ -115,13 +106,11 @@ struct DashboardView: View {
                             .accessibilityIdentifier("dashboard.durationChart")
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 0)
+                    .padding(.top, 64)
                     .padding(.bottom, 128)
                 }
                 .scrollIndicators(.hidden)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    StatusBarScrimOverlay(color: palette.backgroundColor)
-                }
+                .trackHitHideHardTopEdge()
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 48)
                         .ignoresSafeArea(edges: .bottom)
@@ -134,8 +123,7 @@ struct DashboardView: View {
                 }
             }
         }
-        .navigationTitle("Profile")
-        .toolbar(.hidden, for: .navigationBar)
+        .trackHitPinnedHeading("Profile", palette: palette)
     }
 
     private func kpiCard(
@@ -155,7 +143,7 @@ struct DashboardView: View {
                     .background(Circle().fill(palette.accentSoftFillColor))
 
                 Text(title)
-                    .font(.system(size: 10, weight: .bold, design: .default))
+                    .font(TrackHitTypography.ui(size: 10, weight: .bold))
                     .kerning(0.7)
                     .foregroundStyle(palette.textSubtleColor)
                     .lineLimit(1)
@@ -171,7 +159,7 @@ struct DashboardView: View {
                 )
                 if let subtitle = subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                         .foregroundStyle(palette.textMutedColor)
                 }
             }

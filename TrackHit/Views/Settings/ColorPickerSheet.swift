@@ -40,7 +40,7 @@ struct ColorPickerSheet: View {
                                 .kerning(0.9)
                                 .foregroundStyle(palette.textSubtleColor)
                             Text(previewHex)
-                                .font(.system(size: 22, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 22, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.textColor)
                         }
@@ -136,7 +136,7 @@ struct ColorPickerSheet: View {
                             .kerning(1.0)
                             .foregroundStyle(palette.textSubtleColor)
                         TextField("#4A7C9B", text: $hexInput)
-                            .font(.system(size: 16, weight: .bold, design: .monospaced))
+                            .font(TrackHitTypography.ui(size: 16, weight: .bold))
                             .foregroundStyle(palette.textColor)
                             .textInputAutocapitalization(.characters)
                             .autocorrectionDisabled()

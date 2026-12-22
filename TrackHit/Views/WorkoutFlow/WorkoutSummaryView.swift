@@ -80,7 +80,7 @@ struct WorkoutSummaryView: View {
                         shareSummary()
                     } label: {
                         Label("Share", systemImage: "square.and.arrow.up")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(TrackHitTypography.ui(size: 14, weight: .semibold))
                             .foregroundStyle(palette.textColor)
                             .padding(.horizontal, 14)
                             .frame(minHeight: 34)
@@ -103,6 +103,7 @@ struct WorkoutSummaryView: View {
                         .frame(minHeight: geo.size.height)
                     }
                     .scrollIndicators(.hidden)
+                    .trackHitHideHardTopEdge()
                 }
 
                 // Bottom Done CTA
@@ -111,7 +112,7 @@ struct WorkoutSummaryView: View {
                     onClose()
                 } label: {
                     Text("Done")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(TrackHitTypography.ui(size: 17, weight: .bold))
                         .foregroundStyle(palette.accentFgColor)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
@@ -193,18 +194,18 @@ struct WorkoutSummaryView: View {
                     .kerning(-0.5)
                     .foregroundStyle(palette.textColor)
                 Text(workout.routineName ?? (s.isRest ? "Active Recovery" : "Workout"))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                     .foregroundStyle(palette.accentColor)
                 if workout.autoFinished == true {
                     Text("Auto-finished after 2h 30m")
-                        .font(.caption.weight(.medium))
+                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
                         .foregroundStyle(palette.textSubtleColor)
                 }
             }
 
             if s.isRest {
                 Text("Recovery builds strength. Your consistency map stays honest.")
-                    .font(.subheadline)
+                    .font(TrackHitTypography.ui(size: 15))
                     .foregroundStyle(palette.textMutedColor)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
@@ -262,7 +263,7 @@ struct WorkoutSummaryView: View {
                     .foregroundStyle(palette.textSubtleColor)
                 Spacer()
                 Text(formattedDate)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(TrackHitTypography.ui(size: 11, weight: .medium))
                     .foregroundStyle(palette.textSubtleColor)
             }
         }
@@ -289,7 +290,7 @@ struct WorkoutSummaryView: View {
                 monospaced: false
             )
             Text(subtitle.map { "\(title) (\($0.uppercased()))" } ?? title)
-                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .font(TrackHitTypography.ui(size: 9, weight: .bold))
                 .kerning(0.6)
                 .foregroundStyle(palette.textSubtleColor)
                 .lineLimit(1)

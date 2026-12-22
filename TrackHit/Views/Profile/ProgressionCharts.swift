@@ -105,11 +105,11 @@ struct ProgressionChartCard: View {
                 if let peak = peakValue, peak > 0 {
                     HStack(spacing: 4) {
                         Text("PEAK")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 9, weight: .bold))
                             .kerning(0.6)
                             .foregroundStyle(palette.textSubtleColor)
                         Text("\(Calculations.formatWeight(peak, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
-                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                            .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
                             .monospacedDigit()
                             .foregroundStyle(lineColor)
                     }
@@ -148,7 +148,7 @@ struct ProgressionChartCard: View {
                             }
                         } label: {
                             Text(m.label)
-                                .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                                .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
                                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
@@ -236,7 +236,7 @@ struct ProgressionChartCard: View {
                                         : (key == keysToShow.last ? .topTrailing : .top)
                                     AxisValueLabel(anchor: anchor) {
                                         Text(bucket.dateLabel)
-                                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                                            .font(TrackHitTypography.ui(size: 10, weight: .medium))
                                             .foregroundStyle(palette.chartAxisColor)
                                             .fixedSize()
                                     }
@@ -248,7 +248,7 @@ struct ProgressionChartCard: View {
                                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                                     .foregroundStyle(palette.chartGridColor.opacity(0.55))
                                 AxisValueLabel()
-                                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                                    .font(TrackHitTypography.ui(size: 10, weight: .medium))
                                     .foregroundStyle(palette.chartAxisColor)
                             }
                         }
@@ -312,7 +312,7 @@ private func chartExerciseMenu(
     } label: {
         HStack(spacing: 6) {
             Text(selectedName)
-                .font(.system(size: 13, weight: .semibold))
+                .font(TrackHitTypography.ui(size: 13, weight: .semibold))
                 .foregroundStyle(palette.textColor)
                 .lineLimit(1)
             Image(systemName: "chevron.up.chevron.down")
@@ -334,7 +334,7 @@ private func chartExerciseMenu(
 @ViewBuilder
 private func emptyChartPlaceholder(text: String, palette: ResolvedPalette) -> some View {
     Text(text)
-        .font(.subheadline)
+        .font(TrackHitTypography.ui(size: 15))
         .foregroundStyle(palette.textSubtleColor)
         .frame(maxWidth: .infinity)
         .frame(height: 160)
@@ -343,10 +343,10 @@ private func emptyChartPlaceholder(text: String, palette: ResolvedPalette) -> so
 private func chartTooltip(title: String, value: String, palette: ResolvedPalette) -> some View {
     VStack(alignment: .trailing, spacing: 2) {
         Text(title)
-            .font(.system(size: 10, weight: .medium))
+            .font(TrackHitTypography.ui(size: 10, weight: .medium))
             .foregroundStyle(palette.textMutedColor)
         Text(value)
-            .font(.system(size: 14, weight: .bold, design: .rounded))
+            .font(TrackHitTypography.ui(size: 14, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(palette.textColor)
     }
