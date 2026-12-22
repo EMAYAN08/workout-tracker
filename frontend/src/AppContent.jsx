@@ -27,6 +27,7 @@ import RoutinesMain from './components/Routines/RoutinesMain';
 import CalendarView from './components/Calendar/CalendarView';
 import WorkoutDetailView from './components/Calendar/WorkoutDetailView';
 import Settings from './components/Settings/Settings';
+import { AmbientBackdrop } from './components/ui/primitives';
 import { fonts, radius, HIT } from './theme';
 import { haptic } from './haptics';
 
@@ -151,7 +152,9 @@ export default function AppContent() {
   const isRestSession = !!activeWorkout && !(activeWorkout.exercises || []).length;
 
   return (
-    <View style={[styles.root, { paddingTop: Math.max(insets.top, 8) }]}>
+    <View style={styles.root}>
+      <AmbientBackdrop />
+      <View style={{ flex: 1, paddingTop: Math.max(insets.top, 8) }}>
       {showWorkout && (
         <View style={styles.workoutBar}>
           <Pressable
@@ -244,7 +247,7 @@ export default function AppContent() {
 
       {browsing && !tabBarHidden && (
         <View style={styles.navWrap} pointerEvents="box-none">
-          <BlurView intensity={36} tint={isDark ? 'dark' : 'light'} style={styles.navBar}>
+          <BlurView intensity={48} tint={isDark ? 'dark' : 'light'} style={styles.navBar}>
             <View style={[styles.navRow, { paddingBottom: Math.max(insets.bottom, 8) }]}>
               {tabs.map((t) => {
                 const active = t.id === 'dashboard' ? onProfile : currentTab === t.id;
@@ -267,6 +270,7 @@ export default function AppContent() {
           </BlurView>
         </View>
       )}
+      </View>
     </View>
   );
 }
@@ -274,7 +278,7 @@ export default function AppContent() {
 function makeStyles(colors, isDark) {
   return StyleSheet.create({
     boot: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-    root: { flex: 1, backgroundColor: colors.background },
+    root: { flex: 1, backgroundColor: colors.background, overflow: 'hidden' },
     workoutBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -323,7 +327,7 @@ function makeStyles(colors, isDark) {
       bottom: 0,
     },
     navBar: {
-      backgroundColor: isDark ? 'rgba(12,12,12,0.72)' : 'rgba(244,242,236,0.78)',
+      backgroundColor: isDark ? 'rgba(12,12,12,0.55)' : 'rgba(244,242,236,0.62)',
       overflow: 'hidden',
     },
     navRow: {

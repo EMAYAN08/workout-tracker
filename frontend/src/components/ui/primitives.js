@@ -32,6 +32,40 @@ function withAlpha(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+export function cardChrome(colors, isDark, corner = 20) {
+  return {
+    backgroundColor: colors.surface,
+    borderRadius: corner,
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.07)',
+    shadowColor: '#000000',
+    shadowOpacity: isDark ? 0.42 : 0.08,
+    shadowRadius: isDark ? 16 : 14,
+    shadowOffset: { width: 0, height: isDark ? 9 : 8 },
+    elevation: 8,
+  };
+}
+
+export function AmbientBackdrop() {
+  const { colors, isDark } = useTheme();
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, overflow: 'hidden' }]}>
+      <LinearGradient
+        colors={[withAlpha(colors.accent, isDark ? 0.2 : 0.1), 'transparent']}
+        start={{ x: 0.15, y: 0 }}
+        end={{ x: 0.85, y: 1 }}
+        style={{ position: 'absolute', top: -90, right: -70, width: 340, height: 340, borderRadius: 170 }}
+      />
+      <LinearGradient
+        colors={[withAlpha(colors.chartAccent, isDark ? 0.14 : 0.08), 'transparent']}
+        start={{ x: 0.8, y: 0.1 }}
+        end={{ x: 0.1, y: 0.9 }}
+        style={{ position: 'absolute', bottom: 20, left: -90, width: 320, height: 320, borderRadius: 160 }}
+      />
+    </View>
+  );
+}
+
 function SoftTopFade({ height }) {
   const { colors, isDark } = useTheme();
   return (
@@ -138,7 +172,7 @@ export function ScreenFrame({
   contentStyle,
   ...scrollProps
 }) {
-  const headerBlock = onBack ? 56 : subtitle ? 78 : 58;
+  const headerBlock = onBack ? 56 : 78;
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
@@ -151,7 +185,7 @@ export function ScreenFrame({
         {children}
       </ScrollView>
       <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-        <SoftTopFade height={headerBlock + 52} />
+        <SoftTopFade height={onBack ? 118 : 156} />
         <ScreenHeader title={title} subtitle={subtitle} right={right} onBack={onBack} />
       </View>
     </View>
@@ -186,16 +220,8 @@ export function CountUp({ value, style, fractionDigits = 0, play = true }) {
 }
 
 export function Panel({ children, style, onPress }) {
-  const { colors } = useTheme();
-  const panelStyle = [
-    {
-      backgroundColor: colors.surface,
-      borderRadius: radius.sm,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    style,
-  ];
+  const { colors, isDark } = useTheme();
+  const panelStyle = [cardChrome(colors, isDark, radius.lg), style];
   if (onPress) {
     return (
       <Pressable
@@ -629,13 +655,23 @@ export function MuscleTag({ group, style }) {
           backgroundColor: tone.bg,
           paddingHorizontal: 8,
           paddingVertical: 4,
-          borderRadius: radius.xs,
+          borderRadius: 999,
           flexShrink: 0,
         },
         style,
       ]}
     >
-      <Text style={{ color: tone.fg, fontSize: 11, fontFamily: fonts.semibold }}>{titleCase(group)}</Text>
+      <Text
+        style={{
+          color: tone.fg,
+          fontSize: 10,
+          fontFamily: fonts.bold,
+          letterSpacing: 0.5,
+          textTransform: 'uppercase',
+        }}
+      >
+        {titleCase(group)}
+      </Text>
     </View>
   );
 }

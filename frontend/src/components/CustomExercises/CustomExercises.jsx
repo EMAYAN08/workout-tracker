@@ -385,7 +385,6 @@ export default function CustomExercises({ scrollRef, popRef }) {
   return (
     <ScreenFrame
       title="Exercises"
-      subtitle="Create your own exercise"
       scrollRef={scrollRef}
       contentStyle={{ padding: 16, paddingBottom: 120, flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
@@ -455,7 +454,7 @@ function makeStyles(colors) {
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: colors.surface,
+      backgroundColor: 'rgba(255,255,255,0.08)',
       borderWidth: 1,
       borderColor: colors.border,
       alignItems: 'center',

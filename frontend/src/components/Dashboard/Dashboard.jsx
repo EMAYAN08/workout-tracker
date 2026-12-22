@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Activity, TrendingUp, Flame, Trophy } from 'lucide-react-native';
-import { Select, ScreenFrame, CountUp } from '../ui/primitives';
+import { Select, ScreenFrame, CountUp, cardChrome } from '../ui/primitives';
 import { useWorkout } from '../../context/WorkoutContext';
 import { useTheme } from '../../context/ThemeContext';
 import { getBest1RM, calculateVolume, convertWeight } from '../../utils/calculations';
@@ -11,16 +11,18 @@ import WorkoutDurationChart from './WorkoutDurationChart';
 import StrengthChart from './StrengthChart';
 import AreaChart from '../charts/AreaChart';
 import RangePills from '../charts/RangePills';
-import { fonts, radius } from '../../theme';
+import { fonts } from '../../theme';
 import { seriesFromWorkouts } from '../../utils/chartRange';
 
-const StatCard = ({ icon: Icon, iconColor, title, value, unit, description, colors, styles, fractionDigits, play }) => {
+const StatCard = ({ icon: Icon, title, value, unit, description, colors, styles, fractionDigits, play }) => {
   const [open, setOpen] = useState(false);
   const numeric = typeof value === 'number';
   return (
     <Pressable onPress={() => setOpen(!open)} style={styles.statCard}>
       <View style={styles.statHead}>
-        <Icon size={16} color={iconColor} strokeWidth={2.2} />
+        <View style={styles.iconBubble}>
+          <Icon size={12} color={colors.accent} strokeWidth={2.4} />
+        </View>
         <Text style={styles.statTitle}>{title}</Text>
       </View>
       <View style={styles.statValRow}>
@@ -40,8 +42,8 @@ const StatCard = ({ icon: Icon, iconColor, title, value, unit, description, colo
 
 export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
   const { workoutHistory, unit, getStreaks, useMock } = useWorkout();
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
+  const { colors, isDark } = useTheme();
+  const styles = makeStyles(colors, isDark);
   const { current, best } = getStreaks();
   const [metric, setMetric] = useState('1rm');
   const [selectedExerciseId, setSelectedExerciseId] = useState('');
@@ -112,7 +114,6 @@ export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
   return (
     <ScreenFrame
       title="Profile"
-      subtitle={useMock ? 'Demo data — toggle off in Settings.' : 'On this phone. Yours alone.'}
       scrollRef={scrollRef}
       contentStyle={styles.scroll}
       scrollEnabled={profileScroll}
@@ -122,11 +123,15 @@ export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
       }}
       keyboardShouldPersistTaps="handled"
     >
+        {useMock ? (
+          <View style={styles.demo}>
+            <Text style={styles.demoText}>Demo data — toggle off in Settings.</Text>
+          </View>
+        ) : null}
         <View style={styles.grid}>
           <StatCard
             icon={Activity}
-            iconColor={colors.accent}
-            title="Total Workouts"
+            title="Workouts"
             value={workoutCount}
             description="The total number of workout sessions you've logged."
             colors={colors}
@@ -135,7 +140,6 @@ export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
           />
           <StatCard
             icon={TrendingUp}
-            iconColor={colors.chartAccent}
             title="Total Volume"
             value={totalVolume}
             unit={unit}
@@ -147,7 +151,6 @@ export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
           />
           <StatCard
             icon={Flame}
-            iconColor="#E25C4A"
             title="Current Streak"
             value={current}
             unit="Days"
@@ -158,7 +161,6 @@ export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
           />
           <StatCard
             icon={Trophy}
-            iconColor="#D4B45A"
             title="Best Streak"
             value={best}
             unit="Days"
@@ -226,27 +228,43 @@ export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
   );
 }
 
-function makeStyles(colors) {
+function makeStyles(colors, isDark) {
   return StyleSheet.create({
-    scroll: { padding: 16, paddingBottom: 140, gap: 12 },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-    statCard: {
-      width: '48%',
-      flexGrow: 1,
+    scroll: { padding: 16, paddingBottom: 140, gap: 14 },
+    demo: {
+      alignSelf: 'flex-start',
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
       backgroundColor: colors.surface,
-      borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: colors.border,
+    },
+    demoText: { color: colors.textMuted, fontFamily: fonts.medium, fontSize: 12 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+    statCard: {
+      width: '47%',
+      flexGrow: 1,
+      ...cardChrome(colors, isDark, 20),
       padding: 14,
       minHeight: 104,
     },
-    statHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
+    statHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    iconBubble: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.accentSoftFill || colors.surface2,
+    },
     statTitle: {
-      color: colors.textMuted,
+      color: colors.textSubtle,
       fontSize: 10,
-      fontFamily: fonts.semibold,
+      fontFamily: fonts.bold,
       textTransform: 'uppercase',
-      letterSpacing: 0.8,
+      letterSpacing: 0.7,
+      flex: 1,
     },
     statValRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 8 },
     statVal: { color: colors.text, fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.6 },
@@ -266,10 +284,7 @@ function makeStyles(colors) {
       textTransform: 'uppercase',
     },
     panel: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
+      ...cardChrome(colors, isDark, 20),
       padding: 14,
     },
     label: {

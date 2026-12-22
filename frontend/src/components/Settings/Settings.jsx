@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet, Alert, Platform, Linking
 import { Moon, Sun, Scale, Palette, ChartLine, Timer, Download, Upload, Beaker, Trash2, Shield, LifeBuoy, MessageCircle, ExternalLink } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { useWorkout } from '../../context/WorkoutContext';
-import { Select, ScreenFrame, hideScroll } from '../ui/primitives';
+import { Select, ScreenFrame, hideScroll, cardChrome } from '../ui/primitives';
 import ColorPicker from '../ui/ColorPicker';
 import {
   ACCENT_SWATCHES,
@@ -39,7 +39,7 @@ export default function Settings({ scrollRef }) {
     setChartCustom,
   } = useTheme();
   const { unit, toggleUnit, restTargetSec, setRestTargetSec, exportData, importData, useMock, toggleMock, wipeAllData } = useWorkout();
-  const styles = makeStyles(colors);
+  const styles = makeStyles(colors, isDark);
   const [busy, setBusy] = useState(false);
 
   const toast = (title, message) => {
@@ -81,7 +81,7 @@ export default function Settings({ scrollRef }) {
   };
 
   return (
-    <ScreenFrame title="Settings" subtitle="Looks, units, rest, and backup." scrollRef={scrollRef} contentStyle={styles.scroll}>
+    <ScreenFrame title="Settings" scrollRef={scrollRef} contentStyle={styles.scroll}>
       <Text style={styles.section}>Demo</Text>
       <View style={styles.card}>
         <View style={styles.row}>
@@ -377,7 +377,7 @@ export default function Settings({ scrollRef }) {
   );
 }
 
-function makeStyles(colors) {
+function makeStyles(colors, isDark) {
   return StyleSheet.create({
     scroll: { padding: 16, paddingBottom: 140 },
     section: {
@@ -390,10 +390,7 @@ function makeStyles(colors) {
       marginBottom: 8,
     },
     card: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
+      ...cardChrome(colors, isDark, 20),
       padding: 14,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12, minHeight: 32 },

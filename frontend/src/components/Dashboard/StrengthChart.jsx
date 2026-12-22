@@ -4,9 +4,9 @@ import Svg, { Path } from 'react-native-svg';
 import { subDays, subMonths, subYears, isAfter } from 'date-fns';
 import { calculateVolume, convertWeight } from '../../utils/calculations';
 import { useWorkout } from '../../context/WorkoutContext';
-import { Select } from '../ui/primitives';
+import { Select, cardChrome } from '../ui/primitives';
 import RangePills from '../charts/RangePills';
-import { fonts, radius } from '../../theme';
+import { fonts } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 
 const CATEGORY_META = [
@@ -83,8 +83,8 @@ function describeArc(x, y, innerRadius, outerRadius, startAngle, endAngle) {
 
 export default function StrengthChart() {
   const { workoutHistory, unit } = useWorkout();
-  const { colors, muscleColors } = useTheme();
-  const styles = makeStyles(colors);
+  const { colors, isDark, muscleColors } = useTheme();
+  const styles = makeStyles(colors, isDark);
   const CATEGORIES = CATEGORY_META.map((c) => ({ ...c, color: muscleColors[c.id] }));
   const emptyFill = colors.chartEmpty;
   const ringFills = colors.chartRings || [
@@ -246,7 +246,7 @@ export default function StrengthChart() {
   );
 }
 
-function makeStyles(colors) {
+function makeStyles(colors, isDark) {
   return StyleSheet.create({
     heading: {
       color: colors.textSubtle,
@@ -257,10 +257,7 @@ function makeStyles(colors) {
       marginBottom: 8,
     },
     panel: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
+      ...cardChrome(colors, isDark, 20),
       padding: 16,
     },
     radarWrap: {

@@ -14,7 +14,7 @@ import { ChevronLeft, ChevronRight, Flame, Share2 } from 'lucide-react-native';
 import { useWorkout } from '../../context/WorkoutContext';
 import { fonts, radius, HIT } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
-import { CountUp } from '../ui/primitives';
+import { CountUp, cardChrome } from '../ui/primitives';
 import { captureHiResPng, shareFile, waitFrames } from '../../utils/shareShot';
 
 const GUTTER = 4;
@@ -54,8 +54,8 @@ const generateMonthGrid = (date, countsMap) => {
 
 export default function ConsistencyMap({ onMapClick, play = true }) {
   const { workoutHistory } = useWorkout();
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
+  const { colors, isDark } = useTheme();
+  const styles = makeStyles(colors, isDark);
   const mapRef = useRef(null);
   const [monthOffset, setMonthOffset] = useState(0);
   const [areaW, setAreaW] = useState(0);
@@ -276,13 +276,10 @@ export default function ConsistencyMap({ onMapClick, play = true }) {
   );
 }
 
-function makeStyles(colors) {
+function makeStyles(colors, isDark) {
   return StyleSheet.create({
     panel: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
+      ...cardChrome(colors, isDark, 20),
       padding: 16,
     },
     topRow: {

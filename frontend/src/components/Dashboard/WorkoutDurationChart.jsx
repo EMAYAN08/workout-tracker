@@ -5,13 +5,14 @@ import { useTheme } from '../../context/ThemeContext';
 import InfoPopover from './InfoPopover';
 import BarChart from '../charts/BarChart';
 import RangePills from '../charts/RangePills';
+import { cardChrome } from '../ui/primitives';
 import { fonts, radius } from '../../theme';
 import { filledBarSeries, inChartRange } from '../../utils/chartRange';
 
 export default function WorkoutDurationChart({ onLockScroll, dismissRef, active = true }) {
   const { workoutHistory } = useWorkout();
-  const { colors } = useTheme();
-  const styles = makeStyles(colors);
+  const { colors, isDark } = useTheme();
+  const styles = makeStyles(colors, isDark);
   const [displayUnit, setDisplayUnit] = useState('mins');
   const [range, setRange] = useState('1m');
 
@@ -114,13 +115,10 @@ export default function WorkoutDurationChart({ onLockScroll, dismissRef, active 
   );
 }
 
-function makeStyles(colors) {
+function makeStyles(colors, isDark) {
   return StyleSheet.create({
     panel: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.border,
+      ...cardChrome(colors, isDark, 20),
       padding: 16,
     },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
