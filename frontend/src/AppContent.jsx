@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurView } from 'expo-blur';
 import {
   User,
   Database,
@@ -56,10 +57,10 @@ export default function AppContent() {
     setCompletedWorkout,
     workoutHistory,
   } = useWorkout();
-  const { colors, tabBarHidden, setTabBarHidden } = useTheme();
+  const { colors, isDark, tabBarHidden, setTabBarHidden } = useTheme();
   useWidgetSync({ hydrated, workoutHistory, colors });
   const insets = useSafeAreaInsets();
-  const styles = makeStyles(colors);
+  const styles = makeStyles(colors, isDark);
 
   const [currentTab, setCurrentTab] = useState('routines');
   const [selectedDate, setSelectedDate] = useState(null);
@@ -242,8 +243,8 @@ export default function AppContent() {
       ) : null}
 
       {browsing && !tabBarHidden && (
-        <View style={styles.navWrap}>
-          <View style={styles.navBar}>
+        <View style={styles.navWrap} pointerEvents="box-none">
+          <BlurView intensity={36} tint={isDark ? 'dark' : 'light'} style={styles.navBar}>
             <View style={[styles.navRow, { paddingBottom: Math.max(insets.bottom, 8) }]}>
               {tabs.map((t) => {
                 const active = t.id === 'dashboard' ? onProfile : currentTab === t.id;
@@ -263,14 +264,14 @@ export default function AppContent() {
                 );
               })}
             </View>
-          </View>
+          </BlurView>
         </View>
       )}
     </View>
   );
 }
 
-function makeStyles(colors) {
+function makeStyles(colors, isDark) {
   return StyleSheet.create({
     boot: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
     root: { flex: 1, backgroundColor: colors.background },
@@ -322,9 +323,8 @@ function makeStyles(colors) {
       bottom: 0,
     },
     navBar: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-      backgroundColor: colors.nav,
+      backgroundColor: isDark ? 'rgba(12,12,12,0.72)' : 'rgba(244,242,236,0.78)',
+      overflow: 'hidden',
     },
     navRow: {
       flexDirection: 'row',

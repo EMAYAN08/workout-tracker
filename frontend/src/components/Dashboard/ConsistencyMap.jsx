@@ -320,7 +320,7 @@ function makeStyles(colors) {
     },
     stat: { gap: 2 },
     statValRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    statVal: { color: colors.text, fontFamily: fonts.monoBold, fontSize: 20, letterSpacing: -0.4 },
+    statVal: { color: colors.text, fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.5 },
     statLbl: {
       color: colors.textSubtle,
       fontFamily: fonts.semibold,

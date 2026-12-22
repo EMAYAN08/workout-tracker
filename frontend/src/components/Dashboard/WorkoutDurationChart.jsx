@@ -150,7 +150,7 @@ function makeStyles(colors) {
     toggleOn: { backgroundColor: colors.text },
     toggleText: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 12 },
     toggleTextOn: { color: colors.background },
-    avg: { fontFamily: fonts.monoBold, fontSize: 22, letterSpacing: -0.4 },
+    avg: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.6 },
     avgUnit: { color: colors.textMuted, fontSize: 12, fontFamily: fonts.regular },
   });
 }

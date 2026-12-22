@@ -9,8 +9,10 @@ import {
   Modal,
   ScrollView,
   Dimensions,
+  Platform,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Check, ChevronDown, ChevronLeft, Search } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { fonts, radius, HIT } from '../../theme';
@@ -22,21 +24,61 @@ export const hideScroll = {
   showsHorizontalScrollIndicator: false,
 };
 
+function withAlpha(hex, alpha) {
+  const h = String(hex || '#000000').replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16) || 0;
+  const g = parseInt(h.slice(2, 4), 16) || 0;
+  const b = parseInt(h.slice(4, 6), 16) || 0;
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function SoftTopFade({ height }) {
+  const { colors, isDark } = useTheme();
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height }}>
+      {Platform.OS === 'web' ? (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backdropFilter: 'blur(18px)',
+              WebkitBackdropFilter: 'blur(18px)',
+              backgroundColor: withAlpha(colors.background, isDark ? 0.28 : 0.18),
+            },
+          ]}
+        />
+      ) : (
+        <BlurView intensity={32} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+      )}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[
+          withAlpha(colors.background, 0.55),
+          withAlpha(colors.background, 0.22),
+          withAlpha(colors.background, 0),
+        ]}
+        locations={[0, 0.46, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+    </View>
+  );
+}
+
 export function ScreenHeader({ title, subtitle, right, onBack, style }) {
   const { colors } = useTheme();
+  const compact = !!onBack;
   return (
     <View
+      pointerEvents="box-none"
       style={[
         {
-          paddingHorizontal: 16,
-          paddingTop: 6,
-          paddingBottom: subtitle ? 12 : 10,
-          backgroundColor: colors.background,
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: colors.border,
+          paddingHorizontal: 20,
+          paddingTop: compact ? 4 : 2,
+          paddingBottom: 8,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 4,
+          gap: 8,
+          backgroundColor: 'transparent',
         },
         style,
       ]}
@@ -51,14 +93,17 @@ export function ScreenHeader({ title, subtitle, right, onBack, style }) {
           <ChevronLeft size={26} color={colors.text} strokeWidth={2.2} />
         </Pressable>
       ) : null}
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flex: 1, minWidth: 0 }} pointerEvents="none">
         <Text
           style={{
             color: colors.text,
-            fontFamily: fonts.bold,
-            fontSize: String(title || '').length > 16 ? 22 : 28,
-            letterSpacing: -0.6,
-            lineHeight: String(title || '').length > 16 ? 26 : 32,
+            fontFamily: fonts.display,
+            fontSize: compact ? 22 : 34,
+            letterSpacing: compact ? -0.3 : -0.8,
+            lineHeight: compact ? 28 : 40,
+            textShadowColor: withAlpha(colors.background, 0.9),
+            textShadowOffset: { width: 0, height: 6 },
+            textShadowRadius: 16,
           }}
           numberOfLines={2}
         >
@@ -68,7 +113,7 @@ export function ScreenHeader({ title, subtitle, right, onBack, style }) {
           <Text
             style={{
               color: colors.textMuted,
-              fontFamily: fonts.regular,
+              fontFamily: fonts.medium,
               fontSize: 13,
               marginTop: 2,
             }}
@@ -79,6 +124,36 @@ export function ScreenHeader({ title, subtitle, right, onBack, style }) {
         ) : null}
       </View>
       {right}
+    </View>
+  );
+}
+
+export function ScreenFrame({
+  title,
+  subtitle,
+  right,
+  onBack,
+  scrollRef,
+  children,
+  contentStyle,
+  ...scrollProps
+}) {
+  const headerBlock = onBack ? 56 : subtitle ? 78 : 58;
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={[contentStyle, { paddingTop: headerBlock }]}
+        {...hideScroll}
+        {...scrollProps}
+      >
+        {children}
+      </ScrollView>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+        <SoftTopFade height={headerBlock + 52} />
+        <ScreenHeader title={title} subtitle={subtitle} right={right} onBack={onBack} />
+      </View>
     </View>
   );
 }

@@ -285,12 +285,12 @@ export const spacing = {
 };
 
 export const radius = {
-  xs: 2,
-  sm: 4,
-  md: 6,
-  lg: 8,
-  xl: 8,
-  xxl: 8,
+  xs: 8,
+  sm: 14,
+  md: 16,
+  lg: 20,
+  xl: 22,
+  xxl: 28,
   full: 999,
 };
 
@@ -308,14 +308,16 @@ export const type = {
 };
 
 export const fonts = {
-  regular: 'VioletSans-Regular',
-  medium: 'VioletSans-Regular',
-  semibold: 'VioletSans-Regular',
-  bold: 'VioletSans-Regular',
-  extrabold: 'VioletSans-Regular',
+  display: 'VioletSans-Regular',
+  brand: 'VioletSans-Regular',
+  regular: 'PublicSans-Regular',
+  medium: 'PublicSans-Medium',
+  semibold: 'PublicSans-SemiBold',
+  bold: 'PublicSans-Bold',
+  extrabold: 'PublicSans-Bold',
   black: 'VioletSans-Regular',
-  mono: 'VioletSans-Regular',
-  monoBold: 'VioletSans-Regular',
+  mono: 'PublicSans-Medium',
+  monoBold: 'PublicSans-SemiBold',
 };
 
 export const HIT = 44;

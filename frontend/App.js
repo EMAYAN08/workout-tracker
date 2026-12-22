@@ -40,6 +40,10 @@ function Root() {
 export default function App() {
   const [fontsLoaded] = useFonts({
     'VioletSans-Regular': require('./assets/fonts/VioletSans-Regular.ttf'),
+    'PublicSans-Regular': require('./assets/fonts/PublicSans-Regular.ttf'),
+    'PublicSans-Medium': require('./assets/fonts/PublicSans-Medium.ttf'),
+    'PublicSans-SemiBold': require('./assets/fonts/PublicSans-SemiBold.ttf'),
+    'PublicSans-Bold': require('./assets/fonts/PublicSans-Bold.ttf'),
   });
 
   if (!fontsLoaded) {

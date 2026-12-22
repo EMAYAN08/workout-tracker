@@ -1,12 +1,12 @@
 import React from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Play, Plus, Edit2, Trash2, ClipboardList } from 'lucide-react-native';
 import { useWorkout } from '../../context/WorkoutContext';
 import { fonts, radius, HIT } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import { confirmAction } from '../../dialog';
 import { haptic } from '../../haptics';
-import { ScreenHeader, hideScroll, MuscleTag } from '../ui/primitives';
+import { ScreenFrame, hideScroll, MuscleTag } from '../ui/primitives';
 
 export default function RoutinesList({ onCreateNew, onEdit, scrollRef }) {
   const { routines, deleteRoutine, startWorkoutFromRoutine, startWorkout, activeWorkout } = useWorkout();
@@ -37,17 +37,17 @@ export default function RoutinesList({ onCreateNew, onEdit, scrollRef }) {
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScreenHeader
-        title="Routines"
-        subtitle="Build templates for faster logging"
-        right={
-          <Pressable onPress={onCreateNew} style={styles.plus} accessibilityLabel="New Routine">
-            <Plus size={24} color={colors.text} strokeWidth={3} />
-          </Pressable>
-        }
-      />
-      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.scroll} {...hideScroll}>
+    <ScreenFrame
+      title="Routines"
+      subtitle="Build templates for faster logging"
+      scrollRef={scrollRef}
+      contentStyle={styles.scroll}
+      right={
+        <Pressable onPress={onCreateNew} style={styles.plus} accessibilityLabel="New Routine">
+          <Plus size={20} color={colors.text} strokeWidth={2.6} />
+        </Pressable>
+      }
+    >
 
       <Pressable
         onPress={() => {
@@ -123,8 +123,7 @@ export default function RoutinesList({ onCreateNew, onEdit, scrollRef }) {
           </Pressable>
         ))
       )}
-      </ScrollView>
-    </View>
+    </ScreenFrame>
   );
 }
 
@@ -132,18 +131,18 @@ function makeStyles(colors) {
   return StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 120 },
   plus: {
-    width: HIT,
-    height: HIT,
-    borderRadius: radius.sm,
-    backgroundColor: 'transparent',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   emptyStart: {
-    minHeight: HIT,
-    borderRadius: radius.sm,
+    minHeight: 56,
+    borderRadius: 22,
     backgroundColor: colors.accent,
     flexDirection: 'row',
     alignItems: 'center',

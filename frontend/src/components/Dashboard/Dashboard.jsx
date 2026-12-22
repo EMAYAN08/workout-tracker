@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Activity, TrendingUp, Flame, Trophy } from 'lucide-react-native';
-import { Select, ScreenHeader, CountUp, hideScroll } from '../ui/primitives';
+import { Select, ScreenFrame, CountUp } from '../ui/primitives';
 import { useWorkout } from '../../context/WorkoutContext';
 import { useTheme } from '../../context/ThemeContext';
 import { getBest1RM, calculateVolume, convertWeight } from '../../utils/calculations';
@@ -110,20 +110,18 @@ export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
   const volumeIsDecimal = totalVolume % 1 !== 0;
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScreenHeader title="Profile" subtitle={useMock ? 'Demo data — toggle off in Settings.' : 'On this phone. Yours alone.'} />
-      <ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.scroll}
-        scrollEnabled={profileScroll}
-        onScrollBeginDrag={() => {
-          durationDismiss.current?.();
-          setProfileScroll(true);
-        }}
-        keyboardShouldPersistTaps="handled"
-        {...hideScroll}
-      >
+    <ScreenFrame
+      title="Profile"
+      subtitle={useMock ? 'Demo data — toggle off in Settings.' : 'On this phone. Yours alone.'}
+      scrollRef={scrollRef}
+      contentStyle={styles.scroll}
+      scrollEnabled={profileScroll}
+      onScrollBeginDrag={() => {
+        durationDismiss.current?.();
+        setProfileScroll(true);
+      }}
+      keyboardShouldPersistTaps="handled"
+    >
         <View style={styles.grid}>
           <StatCard
             icon={Activity}
@@ -224,8 +222,7 @@ export default function Dashboard({ onMapClick, visible = true, scrollRef }) {
           dismissRef={durationDismiss}
           active={visible}
         />
-      </ScrollView>
-    </View>
+    </ScreenFrame>
   );
 }
 
@@ -252,7 +249,7 @@ function makeStyles(colors) {
       letterSpacing: 0.8,
     },
     statValRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 8 },
-    statVal: { color: colors.text, fontFamily: fonts.monoBold, fontSize: 22, letterSpacing: -0.4 },
+    statVal: { color: colors.text, fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.6 },
     statUnit: { color: colors.textMuted, fontSize: 11, fontFamily: fonts.medium },
     statDesc: { color: colors.text, fontSize: 12, fontFamily: fonts.regular, marginTop: 8, lineHeight: 18 },
     sectionHead: {

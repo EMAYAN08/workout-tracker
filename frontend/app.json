@@ -77,7 +77,11 @@
         "expo-font",
         {
           "fonts": [
-            "./assets/fonts/VioletSans-Regular.ttf"
+            "./assets/fonts/VioletSans-Regular.ttf",
+            "./assets/fonts/PublicSans-Regular.ttf",
+            "./assets/fonts/PublicSans-Medium.ttf",
+            "./assets/fonts/PublicSans-SemiBold.ttf",
+            "./assets/fonts/PublicSans-Bold.ttf"
           ]
         }
       ],

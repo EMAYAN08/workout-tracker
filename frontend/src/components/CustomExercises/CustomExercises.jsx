@@ -4,7 +4,7 @@ import { Dumbbell, Plus, Trash2, Search, ChevronDown } from 'lucide-react-native
 import { useWorkout } from '../../context/WorkoutContext';
 import { convertWeight } from '../../utils/calculations';
 import CustomNumpad from '../WorkoutFlow/CustomNumpad';
-import { Select, ScreenHeader, hideScroll, MuscleTag } from '../ui/primitives';
+import { Select, ScreenHeader, ScreenFrame, hideScroll, MuscleTag } from '../ui/primitives';
 import { fonts, radius, HIT } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import { titleCase } from '../../utils/format';
@@ -383,16 +383,18 @@ export default function CustomExercises({ scrollRef, popRef }) {
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScreenHeader
-        title="Exercises"
-        subtitle="Create your own exercise"
-        right={
-          <Pressable onPress={startCreate} style={styles.plusBtn} accessibilityLabel="Create exercise">
-            <Plus size={24} color={colors.text} strokeWidth={3} />
-          </Pressable>
-        }
-      />
+    <ScreenFrame
+      title="Exercises"
+      subtitle="Create your own exercise"
+      scrollRef={scrollRef}
+      contentStyle={{ padding: 16, paddingBottom: 120, flexGrow: 1 }}
+      keyboardShouldPersistTaps="handled"
+      right={
+        <Pressable onPress={startCreate} style={styles.plusBtn} accessibilityLabel="Create exercise">
+          <Plus size={20} color={colors.text} strokeWidth={2.6} />
+        </Pressable>
+      }
+    >
       <View style={styles.searchBar}>
         <View style={styles.searchWrap}>
           <Search size={18} color={colors.textMuted} />
@@ -412,13 +414,6 @@ export default function CustomExercises({ scrollRef, popRef }) {
           />
         </View>
       </View>
-      <ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 16, paddingBottom: 120, flexGrow: 1 }}
-        {...hideScroll}
-      >
       {(searchQuery.trim() || selectedMuscleGroup !== 'All') && (
         <Text style={styles.results}>●  {filteredExercises.length} Results</Text>
       )}
@@ -450,20 +445,19 @@ export default function CustomExercises({ scrollRef, popRef }) {
           />
         ))
       )}
-    </ScrollView>
-    </View>
+    </ScreenFrame>
   );
 }
 
 function makeStyles(colors) {
   return StyleSheet.create({
     plusBtn: {
-      width: HIT,
-      height: HIT,
-      borderRadius: radius.sm,
-      backgroundColor: 'transparent',
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.surface,
       borderWidth: 1,
-      borderColor: colors.borderStrong,
+      borderColor: colors.border,
       alignItems: 'center',
       justifyContent: 'center',
       flexShrink: 0,
@@ -472,12 +466,7 @@ function makeStyles(colors) {
       flexDirection: 'row',
       gap: 8,
       alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingTop: 10,
-      paddingBottom: 8,
-      backgroundColor: colors.background,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      paddingBottom: 12,
     },
     searchWrap: {
       flex: 1,

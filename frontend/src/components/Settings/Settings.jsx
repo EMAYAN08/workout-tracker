@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet, Alert, Platform, Linking
 import { Moon, Sun, Scale, Palette, ChartLine, Timer, Download, Upload, Beaker, Trash2, Shield, LifeBuoy, MessageCircle, ExternalLink } from 'lucide-react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { useWorkout } from '../../context/WorkoutContext';
-import { Select, ScreenHeader, hideScroll } from '../ui/primitives';
+import { Select, ScreenFrame, hideScroll } from '../ui/primitives';
 import ColorPicker from '../ui/ColorPicker';
 import {
   ACCENT_SWATCHES,
@@ -81,9 +81,7 @@ export default function Settings({ scrollRef }) {
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScreenHeader title="Settings" subtitle="Looks, units, rest, and backup." />
-      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.scroll} {...hideScroll}>
+    <ScreenFrame title="Settings" subtitle="Looks, units, rest, and backup." scrollRef={scrollRef} contentStyle={styles.scroll}>
       <Text style={styles.section}>Demo</Text>
       <View style={styles.card}>
         <View style={styles.row}>
@@ -375,8 +373,7 @@ export default function Settings({ scrollRef }) {
           {APP_BUILD ? ` (${APP_BUILD})` : ''}
         </Text>
       </View>
-      </ScrollView>
-    </View>
+    </ScreenFrame>
   );
 }
 
@@ -499,9 +496,9 @@ function makeStyles(colors) {
     },
     aboutName: {
       color: colors.text,
-      fontFamily: fonts.semibold,
-      fontSize: 13,
-      letterSpacing: -0.2,
+      fontFamily: fonts.display,
+      fontSize: 16,
+      letterSpacing: 3,
     },
     aboutVer: {
       color: colors.textSubtle,
