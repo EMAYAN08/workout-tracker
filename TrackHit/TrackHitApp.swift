@@ -17,6 +17,7 @@ struct TrackHitApp: App {
     init() {
         Self.ensureBrandFontRegistered()
         Self.configureNavigationBarTypography()
+        Self.configureScrollViewAppearance()
 
         let args = ProcessInfo.processInfo.arguments
         let uiTesting = args.contains("-UITesting")
@@ -84,7 +85,7 @@ struct TrackHitApp: App {
         }
     }
 
-    // MARK: - Font Registration & Editorial Navigation Bar Typography
+    // MARK: - Font Registration, Navigation Bar & ScrollView Appearance
 
     private static func ensureBrandFontRegistered() {
         if UIFont(name: ThemeTokens.fontName, size: 17) != nil {
@@ -111,14 +112,35 @@ struct TrackHitApp: App {
         let inlineFont = UIFont(name: ThemeTokens.fontName, size: 18)
             ?? UIFont.systemFont(ofSize: 18, weight: .semibold)
 
-        let navBar = UINavigationBar.appearance()
-        navBar.largeTitleTextAttributes = [
+        let largeAttrs: [NSAttributedString.Key: Any] = [
             .font: largeFont,
             .kern: -0.6,
         ]
-        navBar.titleTextAttributes = [
+        let inlineAttrs: [NSAttributedString.Key: Any] = [
             .font: inlineFont,
             .kern: -0.2,
         ]
+
+        let standard = UINavigationBarAppearance()
+        standard.configureWithDefaultBackground()
+        standard.largeTitleTextAttributes = largeAttrs
+        standard.titleTextAttributes = inlineAttrs
+
+        let scrollEdge = UINavigationBarAppearance()
+        scrollEdge.configureWithTransparentBackground()
+        scrollEdge.largeTitleTextAttributes = largeAttrs
+        scrollEdge.titleTextAttributes = inlineAttrs
+
+        let navBar = UINavigationBar.appearance()
+        navBar.largeTitleTextAttributes = largeAttrs
+        navBar.titleTextAttributes = inlineAttrs
+        navBar.standardAppearance = standard
+        navBar.scrollEdgeAppearance = scrollEdge
+        navBar.compactAppearance = standard
+    }
+
+    private static func configureScrollViewAppearance() {
+        UIScrollView.appearance().showsVerticalScrollIndicator = false
+        UIScrollView.appearance().showsHorizontalScrollIndicator = false
     }
 }

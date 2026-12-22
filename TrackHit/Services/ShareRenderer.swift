@@ -5,6 +5,24 @@ import UniformTypeIdentifiers
 
 @MainActor
 enum ShareRenderer {
+    private static let pdfDateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "EEEE, MMM d, yyyy"
+        return f
+    }()
+
+    private static let pdfTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "h:mm a"
+        return f
+    }()
+
+    private static let pdfDecimalFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        return f
+    }()
+
     static func renderPNG<V: View>(
         view: V,
         scale: CGFloat = 3.0,
@@ -47,9 +65,7 @@ enum ShareRenderer {
 
         let displayDate: String = {
             if let date = DateParsing.parseDate(dateKey) {
-                let f = DateFormatter()
-                f.dateFormat = "EEEE, MMM d, yyyy"
-                return f.string(from: date)
+                return Self.pdfDateFormatter.string(from: date)
             }
             return dateKey.isEmpty ? "Workout" : dateKey
         }()
@@ -62,9 +78,7 @@ enum ShareRenderer {
         }.rounded())
         let exerciseCount = workouts.reduce(0) { $0 + $1.exercises.count }
 
-        let numberFormatter = NumberFormatter()
-        numberFormatter.numberStyle = .decimal
-        let volumeString = numberFormatter.string(from: NSNumber(value: totalVolume)) ?? "\(totalVolume)"
+        let volumeString = Self.pdfDecimalFormatter.string(from: NSNumber(value: totalVolume)) ?? "\(totalVolume)"
 
         let renderer = UIGraphicsPDFRenderer(bounds: pageSize)
         let data = renderer.pdfData { ctx in
@@ -117,13 +131,10 @@ enum ShareRenderer {
             ctx.fill(CGRect(x: margin, y: y, width: innerW, height: 0.75))
             y += 18
 
-            let timeFormatter = DateFormatter()
-            timeFormatter.dateFormat = "h:mm a"
-
             for (wIdx, workout) in workouts.enumerated() {
                 let isRest = workout.exercises.isEmpty
                 let title = isRest ? "Rest Day" : (workout.routineName ?? "Workout \(wIdx + 1)")
-                let timeText = workout.resolvedDate.map { timeFormatter.string(from: $0) } ?? "Completed"
+                let timeText = workout.resolvedDate.map { Self.pdfTimeFormatter.string(from: $0) } ?? "Completed"
 
                 let headerH: CGFloat = 38
                 ensureSpace(isRest ? 96 : 120)

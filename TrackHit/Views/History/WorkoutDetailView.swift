@@ -22,18 +22,38 @@ struct WorkoutDetailView: View {
         }
     }
 
-    private var displayDate: String {
-        guard let date = DateParsing.parseDate(dateKey) else { return dateKey }
+    private static let fullDateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "EEEE, MMM d, yyyy"
-        return f.string(from: date)
+        return f
+    }()
+
+    private static let compactDateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MMM d, yyyy"
+        return f
+    }()
+
+    private static let fullTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "h:mm a"
+        return f
+    }()
+
+    private static let shortTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "h:mm"
+        return f
+    }()
+
+    private var displayDate: String {
+        guard let date = DateParsing.parseDate(dateKey) else { return dateKey }
+        return Self.fullDateFormatter.string(from: date)
     }
 
     private var compactDisplayDate: String {
         guard let date = DateParsing.parseDate(dateKey) else { return dateKey }
-        let f = DateFormatter()
-        f.dateFormat = "MMM d, yyyy"
-        return f.string(from: date)
+        return Self.compactDateFormatter.string(from: date)
     }
 
     private var dayStats: (minutes: Int, volume: Int, exercises: Int) {
@@ -53,18 +73,20 @@ struct WorkoutDetailView: View {
         ZStack {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 detailContent(palette: palette, isDark: isDark)
                     .padding(.horizontal, 16)
                     .padding(.top, 10)
                     .padding(.bottom, 48)
             }
+            .scrollIndicators(.hidden)
             .overlay(alignment: .top) {
                 ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 18)
             }
         }
         .navigationTitle(compactDisplayDate)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
@@ -143,20 +165,16 @@ struct WorkoutDetailView: View {
     private func sessionCard(workout: WorkoutSession, index: Int, palette: ResolvedPalette, isDark: Bool) -> some View {
         let timeStr: String = {
             guard let start = DateParsing.parseDate(workout.startTime) ?? workout.resolvedDate else { return "Completed" }
-            let full = DateFormatter()
-            full.dateFormat = "h:mm a"
             if workout.isRestDay || workout.duration <= 0 {
-                return full.string(from: start)
+                return Self.fullTimeFormatter.string(from: start)
             }
             let end = DateParsing.parseDate(workout.endTime) ?? start.addingTimeInterval(TimeInterval(workout.duration))
             let startCal = Calendar.current
             let sameHalf = startCal.component(.hour, from: start) / 12 == startCal.component(.hour, from: end) / 12
             if sameHalf {
-                let short = DateFormatter()
-                short.dateFormat = "h:mm"
-                return "\(short.string(from: start)) – \(full.string(from: end))"
+                return "\(Self.shortTimeFormatter.string(from: start)) – \(Self.fullTimeFormatter.string(from: end))"
             }
-            return "\(full.string(from: start)) – \(full.string(from: end))"
+            return "\(Self.fullTimeFormatter.string(from: start)) – \(Self.fullTimeFormatter.string(from: end))"
         }()
 
         return VStack(alignment: .leading, spacing: 14) {

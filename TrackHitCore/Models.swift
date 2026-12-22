@@ -56,39 +56,211 @@ public enum SetType: String, Codable, Sendable, CaseIterable, Equatable, Hashabl
 // MARK: - Date Parsing Helpers
 
 public enum DateParsing {
+    private static let formatterLock = NSLock()
+
+    private nonisolated(unsafe) static let cachedISOFractional: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private nonisolated(unsafe) static let cachedISOStandard: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    private nonisolated(unsafe) static let cachedLocalDateTime: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        return f
+    }()
+
+    private nonisolated(unsafe) static let cachedLocalDate: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    /// Howard Hinnant's civil-to-days algorithm (days since 1970-01-01 UTC).
+    private static func daysFromCivil(year y: Int, month m: Int, day d: Int) -> Int64 {
+        let yr = Int64(m <= 2 ? y - 1 : y)
+        let era = (yr >= 0 ? yr : yr - 399) / 400
+        let yoe = yr - era * 400
+        let mp = Int64(m) + (m > 2 ? -3 : 9)
+        let doy = (153 * mp + 2) / 5 + Int64(d) - 1
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        return era * 146097 + doe - 719468
+    }
+
+    private static func maxDayInMonth(year: Int, month: Int) -> Int {
+        switch month {
+        case 1, 3, 5, 7, 8, 10, 12: return 31
+        case 4, 6, 9, 11: return 30
+        case 2:
+            let isLeap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+            return isLeap ? 29 : 28
+        default:
+            return 0
+        }
+    }
+
+    /// Zero-allocation ASCII fast path for standard ISO-8601 (`YYYY-MM-DDTHH:mm:ss(.fff)?(Z|±HH:MM|±HHMM)`),
+    /// naive local datetime (`YYYY-MM-DDTHH:mm:ss`), and date-only (`YYYY-MM-DD`).
+    private static func parseASCIIFast(_ raw: String) -> Date? {
+        let bytes = Array(raw.utf8)
+        let n = bytes.count
+        guard n >= 10 else { return nil }
+
+        @inline(__always)
+        func parseDigits(_ start: Int, _ count: Int) -> Int? {
+            guard start + count <= n else { return nil }
+            var value = 0
+            for i in start..<(start + count) {
+                let b = bytes[i]
+                guard b >= 48 && b <= 57 else { return nil }
+                value = value * 10 + Int(b - 48)
+            }
+            return value
+        }
+
+        // YYYY-MM-DD
+        guard bytes[4] == 45, bytes[7] == 45,
+              let year = parseDigits(0, 4),
+              let month = parseDigits(5, 2),
+              let day = parseDigits(8, 2),
+              month >= 1, month <= 12,
+              day >= 1, day <= maxDayInMonth(year: year, month: month) else {
+            return nil
+        }
+
+        // Date-only "YYYY-MM-DD" in local timezone (matches DateFormatter behavior)
+        if n == 10 {
+            var comps = DateComponents()
+            comps.year = year
+            comps.month = month
+            comps.day = day
+            return Calendar.current.date(from: comps)
+        }
+
+        // Expect 'T' (84) or 't' (116) or space (32) followed by HH:mm:ss
+        guard n >= 19,
+              (bytes[10] == 84 || bytes[10] == 116 || bytes[10] == 32),
+              bytes[13] == 58, bytes[16] == 58,
+              let hour = parseDigits(11, 2),
+              let minute = parseDigits(14, 2),
+              let second = parseDigits(17, 2),
+              hour <= 23, minute <= 59, second <= 59 else {
+            return nil
+        }
+
+        // Naive local datetime "YYYY-MM-DDTHH:mm:ss"
+        if n == 19 {
+            var comps = DateComponents()
+            comps.year = year
+            comps.month = month
+            comps.day = day
+            comps.hour = hour
+            comps.minute = minute
+            comps.second = second
+            return Calendar.current.date(from: comps)
+        }
+
+        var idx = 19
+        var fractionalSeconds = 0.0
+
+        // Optional fractional seconds ".sss..."
+        if idx < n && bytes[idx] == 46 {
+            idx += 1
+            var digitCount = 0
+            var scale = 1.0
+            while idx < n {
+                let b = bytes[idx]
+                guard b >= 48 && b <= 57 else { break }
+                scale *= 0.1
+                fractionalSeconds += Double(b - 48) * scale
+                digitCount += 1
+                idx += 1
+            }
+            guard digitCount > 0 else { return nil }
+        }
+
+        guard idx < n else {
+            // Naive local datetime with fractional seconds
+            var comps = DateComponents()
+            comps.year = year
+            comps.month = month
+            comps.day = day
+            comps.hour = hour
+            comps.minute = minute
+            comps.second = second
+            guard let base = Calendar.current.date(from: comps) else { return nil }
+            return base.addingTimeInterval(fractionalSeconds)
+        }
+
+        // Timezone specifier: 'Z'/'z' or ±HH:MM / ±HHMM
+        let tzOffsetSec: Int
+        let tzByte = bytes[idx]
+        if tzByte == 90 || tzByte == 122 { // 'Z' or 'z'
+            guard idx + 1 == n else { return nil }
+            tzOffsetSec = 0
+        } else if tzByte == 43 || tzByte == 45 { // '+' or '-'
+            let sign = tzByte == 43 ? 1 : -1
+            idx += 1
+            let remaining = n - idx
+            let tzHour: Int
+            let tzMin: Int
+            if remaining == 5 && bytes[idx + 2] == 58 { // HH:MM
+                guard let h = parseDigits(idx, 2), let m = parseDigits(idx + 3, 2) else { return nil }
+                tzHour = h
+                tzMin = m
+            } else if remaining == 4 { // HHMM
+                guard let h = parseDigits(idx, 2), let m = parseDigits(idx + 2, 2) else { return nil }
+                tzHour = h
+                tzMin = m
+            } else {
+                return nil
+            }
+            guard tzHour <= 23, tzMin <= 59 else { return nil }
+            tzOffsetSec = sign * (tzHour * 3600 + tzMin * 60)
+        } else {
+            return nil
+        }
+
+        let days = daysFromCivil(year: year, month: month, day: day)
+        let wholeSeconds = days * 86_400 + Int64(hour * 3600 + minute * 60 + second) - Int64(tzOffsetSec)
+        return Date(timeIntervalSince1970: Double(wholeSeconds) + fractionalSeconds)
+    }
+
     public static func parseDate(_ value: String?) -> Date? {
         guard let raw = value?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return nil
         }
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = fractional.date(from: raw) {
-            return date
+        if let fast = parseASCIIFast(raw) {
+            return fast
         }
 
-        let standard = ISO8601DateFormatter()
-        standard.formatOptions = [.withInternetDateTime]
-        if let date = standard.date(from: raw) {
+        // Fallback only for rare non-standard date strings
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        if let date = cachedISOFractional.date(from: raw) {
             return date
         }
-
-        let localDateTime = DateFormatter()
-        localDateTime.locale = Locale(identifier: "en_US_POSIX")
-        localDateTime.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-        if let date = localDateTime.date(from: raw) {
+        if let date = cachedISOStandard.date(from: raw) {
             return date
         }
-
-        let localDate = DateFormatter()
-        localDate.locale = Locale(identifier: "en_US_POSIX")
-        localDate.dateFormat = "yyyy-MM-dd"
-        return localDate.date(from: raw)
+        if let date = cachedLocalDateTime.date(from: raw) {
+            return date
+        }
+        return cachedLocalDate.date(from: raw)
     }
 
     public static func isoString(from date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.string(from: date)
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        return cachedISOFractional.string(from: date)
     }
 
     public static func parseEpochMs(from raw: Any?) -> Double? {

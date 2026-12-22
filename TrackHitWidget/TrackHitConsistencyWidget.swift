@@ -228,19 +228,29 @@ struct ConsistencyProvider: TimelineProvider {
         completion(Timeline(entries: entries, policy: .after(midnight)))
     }
 
+    private static let formatterLock = NSLock()
+    private nonisolated(unsafe) static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.calendar = ConsistencyStore.calendar
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
     static func sample() -> ConsistencySnapshot {
         let cal = ConsistencyStore.calendar
         let today = cal.startOfDay(for: Date())
         let start = cal.date(byAdding: .day, value: -188, to: today) ?? today
         let pattern: [Character] = ["1", "0", "1", "1", "2", "1", "0"]
         let days = String((0...188).map { pattern[$0 % pattern.count] })
-        let formatter = DateFormatter()
-        formatter.calendar = cal
-        formatter.dateFormat = "yyyy-MM-dd"
+        formatterLock.lock()
+        let startStr = dayFormatter.string(from: start)
+        let todayStr = dayFormatter.string(from: today)
+        formatterLock.unlock()
         return ConsistencySnapshot(
             v: 1,
-            startDate: formatter.string(from: start),
-            endDate: formatter.string(from: today),
+            startDate: startStr,
+            endDate: todayStr,
             days: days,
             hasData: true,
             totalWorkouts: 100,
@@ -325,14 +335,21 @@ private struct ConsistencyGrid: View {
         }
     }
 
+    private static let monthFormatterLock = NSLock()
+    private nonisolated(unsafe) static let monthFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MMM"
+        return f
+    }()
+
     private func monthLabel(_ cols: [[Date]], _ i: Int) -> String {
         let cal = ConsistencyStore.calendar
         let m = cal.component(.month, from: cols[i][0])
         if i > 0 && cal.component(.month, from: cols[i - 1][0]) == m { return "" }
         if i == 0 && cal.component(.day, from: cols[i][0]) > 7 { return "" }
-        let f = DateFormatter()
-        f.dateFormat = "MMM"
-        return f.string(from: cols[i][0])
+        Self.monthFormatterLock.lock()
+        defer { Self.monthFormatterLock.unlock() }
+        return Self.monthFormatter.string(from: cols[i][0])
     }
 }
 
@@ -452,14 +469,7 @@ struct ConsistencyWidgetView: View {
             .containerBackground(for: .widget) {
                 if renderingMode == .fullColor {
                     ZStack {
-                        LinearGradient(
-                            colors: [
-                                Color(trackHitWidgetHex: colors.background),
-                                Color(trackHitWidgetHex: colors.background).opacity(0.96),
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+                        Color(trackHitWidgetHex: colors.background)
                         RadialGradient(
                             colors: [
                                 Color(trackHitWidgetHex: colors.work).opacity(colorScheme == .light ? 0.12 : 0.16),

@@ -38,11 +38,15 @@ struct WorkoutSummaryView: View {
         return (false, setsCount, volume, groups)
     }
 
-    private var formattedDate: String {
-        guard let date = workout.resolvedDate else { return "" }
+    private static let summaryDateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "EEEE, MMM d, yyyy"
-        return f.string(from: date)
+        return f
+    }()
+
+    private var formattedDate: String {
+        guard let date = workout.resolvedDate else { return "" }
+        return Self.summaryDateFormatter.string(from: date)
     }
 
     var body: some View {
@@ -89,7 +93,7 @@ struct WorkoutSummaryView: View {
                 .padding(.top, 12)
 
                 GeometryReader { geo in
-                    ScrollView {
+                    ScrollView(showsIndicators: false) {
                         VStack {
                             Spacer(minLength: 8)
                             summaryCard(palette: palette, isDark: isDark)
@@ -98,6 +102,7 @@ struct WorkoutSummaryView: View {
                         }
                         .frame(minHeight: geo.size.height)
                     }
+                    .scrollIndicators(.hidden)
                 }
 
                 // Bottom Done CTA

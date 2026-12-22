@@ -15,6 +15,14 @@ enum BackupImportMode {
 
 @MainActor
 @Observable
+final class WorkoutClockState {
+    var workoutDuration: Int = 0
+    var restTimer: Int = 0
+    var setTimer: Int = 0
+}
+
+@MainActor
+@Observable
 final class WorkoutStore {
     // MARK: - Persisted & Live State
 
@@ -31,12 +39,32 @@ final class WorkoutStore {
 
     var activeWorkout: ActiveWorkoutState?
     var completedWorkout: WorkoutSession?
-    var workoutDuration: Int = 0
     var lastSetCompletedAtMs: Double?
-    var restTimer: Int = 0
     var restOverrideTargetSec: Int?
     var playingSet: PlayingSetState?
-    var setTimer: Int = 0
+
+    /// Isolated 1Hz ticking state so timer ticks only invalidate clock observers (HUD / Mini-Bar),
+    /// never the entire ActiveWorkoutView exercise list.
+    let clock = WorkoutClockState()
+
+    var workoutDuration: Int {
+        get { clock.workoutDuration }
+        set { clock.workoutDuration = newValue }
+    }
+
+    var restTimer: Int {
+        get { clock.restTimer }
+        set { clock.restTimer = newValue }
+    }
+
+    var setTimer: Int {
+        get { clock.setTimer }
+        set { clock.setTimer = newValue }
+    }
+
+    /// Precomputed O(1) per-exercise history lookup (PR, Last, Est 1RM, and per-set PREV).
+    /// Rebuilt ONLY when `workoutHistory`, `useMock`, or `unit` changes.
+    private(set) var exerciseHistoryIndex: [String: ExerciseHistorySnapshot] = [:]
 
     var workoutDocked = false
     var prEvent: PersonalRecordEvent?
@@ -46,6 +74,7 @@ final class WorkoutStore {
 
     let persistence: PersistenceStore
     private let themeStore: ThemeStore
+    private let persistenceQueue = DispatchQueue(label: "com.trackhit.persistence", qos: .utility)
     private var mockCache: PersistedAppData?
     private var tickerTask: Task<Void, Never>?
     private var midnightTask: Task<Void, Never>?
@@ -53,6 +82,8 @@ final class WorkoutStore {
     private var restNotifObserver: NSObjectProtocol?
     private var saveAppDataTask: Task<Void, Never>?
     private var saveSessionTask: Task<Void, Never>?
+    private var liveActivityTask: Task<Void, Never>?
+    private var restDoneFallbackTriggered = false
 
     init(themeStore: ThemeStore, persistence: PersistenceStore = PersistenceStore()) {
         self.themeStore = themeStore
@@ -150,6 +181,7 @@ final class WorkoutStore {
             mockCache = MockDataGenerator.buildMockSnapshot(unit: unit)
         }
 
+        rebuildHistoryIndex()
         hydrated = true
         installObservers()
         startTickerIfNeeded()
@@ -211,6 +243,7 @@ final class WorkoutStore {
         if useMock {
             mockCache = MockDataGenerator.buildMockSnapshot(unit: next)
         }
+        rebuildHistoryIndex()
         persistSettings()
         pushLiveActivity()
         syncWidget()
@@ -252,10 +285,18 @@ final class WorkoutStore {
         } else {
             mockCache = nil
         }
+        rebuildHistoryIndex()
         if !isDemoLaunch {
             persistSettings()
         }
         syncWidget(force: true)
+    }
+
+    private func rebuildHistoryIndex() {
+        exerciseHistoryIndex = Calculations.buildExerciseHistoryIndex(
+            history: shownHistory,
+            currentUnit: unit
+        )
     }
 
     // MARK: - Workout Flow
@@ -275,6 +316,7 @@ final class WorkoutStore {
         lastSetCompletedAtMs = nil
         restTimer = 0
         restOverrideTargetSec = nil
+        restDoneFallbackTriggered = false
         playingSet = nil
         setTimer = 0
         prEvent = nil
@@ -301,6 +343,7 @@ final class WorkoutStore {
         )
         if !useMock {
             workoutHistory = Calculations.sortWorkouts([finished] + workoutHistory.filter { $0.id != finished.id })
+            rebuildHistoryIndex()
             persistAppDataNow()
         }
         completedWorkout = finished
@@ -346,6 +389,7 @@ final class WorkoutStore {
         lastSetCompletedAtMs = nil
         restTimer = 0
         restOverrideTargetSec = nil
+        restDoneFallbackTriggered = false
         playingSet = nil
         setTimer = 0
         prEvent = nil
@@ -378,6 +422,7 @@ final class WorkoutStore {
 
         if !useMock {
             workoutHistory = Calculations.sortWorkouts([finished] + workoutHistory.filter { $0.id != finished.id })
+            rebuildHistoryIndex()
             persistAppDataNow()
         }
 
@@ -387,6 +432,7 @@ final class WorkoutStore {
         workoutDuration = 0
         restTimer = 0
         restOverrideTargetSec = nil
+        restDoneFallbackTriggered = false
         setTimer = 0
         workoutDocked = false
         prEvent = nil
@@ -394,7 +440,7 @@ final class WorkoutStore {
 
         stopTicker()
         NotificationService.shared.cancelRest()
-        try? persistence.clearSession()
+        clearSessionAsync()
         Task { await LiveActivityService.shared.endAll(force: true) }
         syncWidget(force: true)
         HapticEngine.success()
@@ -407,12 +453,13 @@ final class WorkoutStore {
         workoutDuration = 0
         restTimer = 0
         restOverrideTargetSec = nil
+        restDoneFallbackTriggered = false
         setTimer = 0
         workoutDocked = false
         prEvent = nil
         stopTicker()
         NotificationService.shared.cancelRest()
-        try? persistence.clearSession()
+        clearSessionAsync()
         Task { await LiveActivityService.shared.endAll(force: true) }
     }
 
@@ -521,7 +568,7 @@ final class WorkoutStore {
 
         activeWorkout = active
         persistSessionDebounced()
-        pushLiveActivity()
+        pushLiveActivityDebounced()
     }
 
     func addSetToExercise(at exerciseIndex: Int) {
@@ -575,6 +622,7 @@ final class WorkoutStore {
         lastSetCompletedAtMs = nil
         restTimer = 0
         restOverrideTargetSec = nil
+        restDoneFallbackTriggered = false
         NotificationService.shared.cancelRest()
         HapticEngine.medium()
         PlateAudioEngine.shared.playPlateClink(heavy: false)
@@ -624,6 +672,7 @@ final class WorkoutStore {
         lastSetCompletedAtMs = nowMs
         restTimer = 0
         restOverrideTargetSec = nil
+        restDoneFallbackTriggered = false
 
         if let pr = pr {
             prEvent = pr
@@ -667,6 +716,9 @@ final class WorkoutStore {
         guard isResting else { return }
         let nextRemaining = max(0, min(600, restRemaining + deltaSeconds))
         restOverrideTargetSec = restTimer + nextRemaining
+        if nextRemaining > 0 {
+            restDoneFallbackTriggered = false
+        }
         HapticEngine.selection()
         if nextRemaining > 0, let active = activeWorkout, let next = LiveActivityLogic.findNextIncompleteSet(in: active) {
             Task {
@@ -687,6 +739,7 @@ final class WorkoutStore {
         lastSetCompletedAtMs = nil
         restTimer = 0
         restOverrideTargetSec = nil
+        restDoneFallbackTriggered = false
         NotificationService.shared.cancelRest()
         HapticEngine.light()
         persistSessionNow()
@@ -859,6 +912,7 @@ final class WorkoutStore {
             useMock = false
             mockCache = nil
         }
+        rebuildHistoryIndex()
         persistAppDataNow()
         persistSettings()
         syncWidget(force: true)
@@ -872,6 +926,7 @@ final class WorkoutStore {
         mockCache = nil
         useMock = false
         cancelWorkout()
+        rebuildHistoryIndex()
         persistAppDataNow()
         persistSettings()
         syncWidget(force: true)
@@ -946,13 +1001,17 @@ final class WorkoutStore {
         if let last = lastSetCompletedAtMs, playingSet == nil {
             let elapsedRest = max(0, Int((nowMs - last) / 1000.0))
             restTimer = elapsedRest
-            if elapsedRest >= activeRestTargetSec,
-               let next = LiveActivityLogic.findNextIncompleteSet(in: active) {
-                Task {
-                    await NotificationService.shared.presentRestDoneFallback(
-                        exerciseName: next.name,
-                        setLabel: next.setLabel
-                    )
+            if elapsedRest >= activeRestTargetSec && !restDoneFallbackTriggered {
+                restDoneFallbackTriggered = true
+                HapticEngine.restComplete()
+                PlateAudioEngine.shared.playRestComplete()
+                if let next = LiveActivityLogic.findNextIncompleteSet(in: active) {
+                    Task {
+                        await NotificationService.shared.presentRestDoneFallback(
+                            exerciseName: next.name,
+                            setLabel: next.setLabel
+                        )
+                    }
                 }
             }
         } else {
@@ -973,6 +1032,8 @@ final class WorkoutStore {
     }
 
     private func pushLiveActivity(force: Bool = false) {
+        liveActivityTask?.cancel()
+        liveActivityTask = nil
         let active = activeWorkout
         let last = lastSetCompletedAtMs
         let target = activeRestTargetSec
@@ -986,6 +1047,27 @@ final class WorkoutStore {
                 playingSet: playing,
                 unit: u,
                 force: force
+            )
+        }
+    }
+
+    private func pushLiveActivityDebounced() {
+        liveActivityTask?.cancel()
+        let active = activeWorkout
+        let last = lastSetCompletedAtMs
+        let target = activeRestTargetSec
+        let playing = playingSet
+        let u = unit
+        liveActivityTask = Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            await LiveActivityService.shared.sync(
+                activeWorkout: active,
+                lastSetCompletedAtMs: last,
+                restTargetSec: target,
+                playingSet: playing,
+                unit: u,
+                force: false
             )
         }
     }
@@ -1016,7 +1098,10 @@ final class WorkoutStore {
             plateSoundEnabled: plateSoundEnabled,
             hapticsEnabled: hapticsEnabled
         )
-        try? persistence.saveSettings(payload)
+        let store = persistence
+        persistenceQueue.async {
+            try? store.saveSettings(payload)
+        }
     }
 
     private func persistAppDataNow() {
@@ -1026,7 +1111,10 @@ final class WorkoutStore {
             routines: routines,
             customExercises: customExercises
         )
-        try? persistence.saveAppData(data)
+        let store = persistence
+        persistenceQueue.async {
+            try? store.saveAppData(data)
+        }
     }
 
     private func persistSessionNow() {
@@ -1037,7 +1125,18 @@ final class WorkoutStore {
             lastSetCompletedAtMs: lastSetCompletedAtMs,
             playingSet: playingSet
         )
-        try? persistence.saveSession(session)
+        let store = persistence
+        persistenceQueue.async {
+            try? store.saveSession(session)
+        }
+    }
+
+    private func clearSessionAsync() {
+        saveSessionTask?.cancel()
+        let store = persistence
+        persistenceQueue.async {
+            try? store.clearSession()
+        }
     }
 
     private func persistSessionDebounced() {
@@ -1049,10 +1148,13 @@ final class WorkoutStore {
             playingSet: playingSet
         )
         let store = persistence
+        let queue = persistenceQueue
         saveSessionTask = Task {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            try? store.saveSession(session)
+            queue.async {
+                try? store.saveSession(session)
+            }
         }
     }
 }

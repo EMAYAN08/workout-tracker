@@ -422,6 +422,7 @@ struct AnimatedStatNumber: View {
 }
 
 struct SectionInfoHeader: View {
+    @Environment(\.colorScheme) private var colorScheme
     let title: String
     let infoText: String?
     let palette: ResolvedPalette
@@ -431,6 +432,11 @@ struct SectionInfoHeader: View {
         self.title = title
         self.infoText = infoText
         self.palette = palette
+    }
+
+    private var buttonIdentifier: String {
+        let slug = title.lowercased().replacingOccurrences(of: " ", with: "_")
+        return "sectionInfo.button.\(slug)"
     }
 
     var body: some View {
@@ -453,14 +459,27 @@ struct SectionInfoHeader: View {
                 .buttonStyle(.plain)
                 .padding(.vertical, -10)
                 .padding(.leading, -6)
+                .accessibilityIdentifier(buttonIdentifier)
                 .accessibilityLabel("About \(title)")
                 .popover(isPresented: $showInfo) {
-                    Text(infoText)
-                        .font(.subheadline)
-                        .foregroundStyle(palette.textColor)
-                        .padding(14)
-                        .frame(maxWidth: 260, alignment: .leading)
-                        .presentationCompactAdaptation(.popover)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(title)
+                            .font(TrackHitTypography.cardTitle(size: 16))
+                            .foregroundStyle(palette.textColor)
+                        Text(infoText)
+                            .font(.subheadline)
+                            .foregroundStyle(palette.textMutedColor)
+                            .lineLimit(nil)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(16)
+                    .frame(width: 280, alignment: .leading)
+                    .fixedSize(horizontal: true, vertical: true)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("sectionInfo.popover")
+                    .presentationBackground(colorScheme == .dark ? Color(hex: "#1C1C1E") : Color(hex: "#FFFFFF"))
+                    .presentationCompactAdaptation(.popover)
                 }
             }
             Spacer(minLength: 0)

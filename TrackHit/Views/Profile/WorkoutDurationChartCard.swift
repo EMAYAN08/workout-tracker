@@ -49,6 +49,7 @@ struct WorkoutDurationChartCard: View {
         VStack(alignment: .leading, spacing: 14) {
             SectionInfoHeader(
                 title: "Workout Duration",
+                infoText: "Total training time per day, week, or month. Rest days with zero duration never lower your session average.",
                 palette: palette
             )
 

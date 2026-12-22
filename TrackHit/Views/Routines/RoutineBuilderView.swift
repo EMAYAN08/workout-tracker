@@ -65,7 +65,7 @@ struct RoutineBuilderView: View {
                 ZStack {
                     AmbientBackdrop(palette: palette, isDark: isDark)
 
-                    ScrollView {
+                    ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 16) {
                             // Name & Routine Identity Card
                             VStack(alignment: .leading, spacing: 10) {
@@ -169,6 +169,7 @@ struct RoutineBuilderView: View {
                         .padding(.top, 12)
                         .padding(.bottom, showDial ? 340 : 120)
                     }
+                    .scrollIndicators(.hidden)
                 }
                 .navigationTitle(existingRoutine == nil ? "New Routine" : "Edit Routine")
                 .navigationBarTitleDisplayMode(.inline)

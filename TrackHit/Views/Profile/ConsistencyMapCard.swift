@@ -11,6 +11,18 @@ struct ConsistencyMapCard: View {
     private let weekdayLabels = ["M", "T", "W", "T", "F", "S", "S"]
     private let maxMonthsBack = 23
 
+    private static let shortMonthFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MMM"
+        return f
+    }()
+
+    private static let monthYearFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MMM yyyy"
+        return f
+    }()
+
     private var calendar: Calendar {
         var cal = Calendar.current
         cal.firstWeekday = 2 // Monday-first
@@ -27,22 +39,19 @@ struct ConsistencyMapCard: View {
         let comps = cal.dateComponents([.year, .month], from: today)
         let currentMonthStart = cal.date(from: comps) ?? today
         let endMonthStart = cal.date(byAdding: .month, value: -monthOffset, to: currentMonthStart) ?? currentMonthStart
-        let startMonthStart = cal.date(byAdding: .month, value: -1, to: endMonthStart) ?? endMonthStart
+        // 4-month sleek micro-grid window (~17-18 Monday-first weeks)
+        let startMonthStart = cal.date(byAdding: .month, value: -3, to: endMonthStart) ?? endMonthStart
 
         let endMonthRange = cal.range(of: .day, in: .month, for: endMonthStart) ?? 1..<31
         let endMonthLast = cal.date(byAdding: .day, value: endMonthRange.count - 1, to: endMonthStart) ?? endMonthStart
 
         let startYear = cal.component(.year, from: startMonthStart)
         let endYear = cal.component(.year, from: endMonthStart)
-        let shortMonthFormatter = DateFormatter()
-        shortMonthFormatter.dateFormat = "MMM"
-        let monthYearFormatter = DateFormatter()
-        monthYearFormatter.dateFormat = "MMM yyyy"
         let rangeText: String
         if startYear == endYear {
-            rangeText = "\(shortMonthFormatter.string(from: startMonthStart)) – \(monthYearFormatter.string(from: endMonthStart))"
+            rangeText = "\(Self.shortMonthFormatter.string(from: startMonthStart)) – \(Self.monthYearFormatter.string(from: endMonthStart))"
         } else {
-            rangeText = "\(monthYearFormatter.string(from: startMonthStart)) – \(monthYearFormatter.string(from: endMonthStart))"
+            rangeText = "\(Self.monthYearFormatter.string(from: startMonthStart)) – \(Self.monthYearFormatter.string(from: endMonthStart))"
         }
 
         // Build Monday-first weekly columns covering startMonthStart through endMonthLast
@@ -84,11 +93,11 @@ struct ConsistencyMapCard: View {
         let w = windowDates
         let s = stats
 
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
                 SectionInfoHeader(
                     title: "Consistency",
-                    infoText: "Every column is a Monday–Sunday week covering the two visible months. Rest days keep your streak honest without penalizing your score.",
+                    infoText: "Each column is a Monday–Sunday week across the visible 4-month window. Rest days preserve your streak without penalizing your consistency score.",
                     palette: palette
                 )
 
@@ -141,21 +150,27 @@ struct ConsistencyMapCard: View {
         let cal = calendar
         let today = cal.startOfDay(for: Date())
         let map = buckets
+        let weekCount = max(w.monthColumns.count, 1)
+        let gap: CGFloat = 3.5
+        let labelW: CGFloat = 11
+        let labelGap: CGFloat = 5
+        let monthHeaderH: CGFloat = 12
+        let monthSpacing: CGFloat = 4
 
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 12) {
             // Controls & KPI strip
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 14) {
                         HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            AnimatedStatNumber(text: "\(s.score)%", font: TrackHitTypography.kpi(size: 26), color: palette.textColor, monospaced: false)
+                            AnimatedStatNumber(text: "\(s.score)%", font: TrackHitTypography.kpi(size: 24), color: palette.textColor, monospaced: false)
                             Text("SCORE")
                                 .font(.system(size: 9, weight: .bold, design: .rounded))
                                 .kerning(0.7)
                                 .foregroundStyle(palette.textSubtleColor)
                         }
                         HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            AnimatedStatNumber(text: "\(s.activeDays)", font: TrackHitTypography.kpi(size: 26), color: palette.textColor, monospaced: false)
+                            AnimatedStatNumber(text: "\(s.activeDays)", font: TrackHitTypography.kpi(size: 24), color: palette.textColor, monospaced: false)
                             Text("DAYS")
                                 .font(.system(size: 9, weight: .bold, design: .rounded))
                                 .kerning(0.7)
@@ -163,7 +178,7 @@ struct ConsistencyMapCard: View {
                         }
                     }
                     Text(w.yearLabel)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                 }
                 Spacer()
@@ -176,9 +191,9 @@ struct ConsistencyMapCard: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(monthOffset < maxMonthsBack ? palette.textColor : palette.textSubtleColor.opacity(0.4))
-                            .frame(width: 32, height: 32)
+                            .frame(width: 30, height: 30)
                             .background(Circle().fill(palette.surface2Color))
-                            .frame(width: 44, height: 44)
+                            .frame(width: 40, height: 40)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -192,9 +207,9 @@ struct ConsistencyMapCard: View {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(monthOffset > 0 ? palette.textColor : palette.textSubtleColor.opacity(0.4))
-                            .frame(width: 32, height: 32)
+                            .frame(width: 30, height: 30)
                             .background(Circle().fill(palette.surface2Color))
-                            .frame(width: 44, height: 44)
+                            .frame(width: 40, height: 40)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -203,62 +218,77 @@ struct ConsistencyMapCard: View {
                 }
             }
 
-            // 2-Month Monday-first Grid
-            HStack(alignment: .top, spacing: 5) {
-                VStack(spacing: 5) {
-                    ForEach(0..<7, id: \.self) { row in
-                        Text(weekdayLabels[row])
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundStyle(palette.textSubtleColor)
-                            .frame(width: 14, height: 22)
-                    }
-                }
-                .padding(.top, 16)
+            // Compact 4-Month Micro-Grid (true square cells capped at 13.5pt, 3.5pt gap, 3.5pt radius)
+            GeometryReader { geo in
+                let availableW = max(120, geo.size.width - labelW - labelGap)
+                let rawCell = (availableW - gap * CGFloat(max(weekCount - 1, 0))) / CGFloat(weekCount)
+                let cellSize = min(13.5, max(9.5, floor(rawCell * 2.0) / 2.0))
+                let gridW = labelW + labelGap + cellSize * CGFloat(weekCount) + gap * CGFloat(max(weekCount - 1, 0))
 
-                HStack(spacing: 5) {
-                    ForEach(0..<w.monthColumns.count, id: \.self) { ci in
-                        let week = w.monthColumns[ci]
-                        VStack(spacing: 5) {
-                            Text(monthLabel(for: w.monthColumns, index: ci, windowEnd: w.end))
-                                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                VStack(alignment: .leading, spacing: monthSpacing) {
+                    // Month header row
+                    HStack(spacing: gap) {
+                        Color.clear.frame(width: max(0, labelW + labelGap - gap), height: monthHeaderH)
+                        ForEach(0..<w.monthColumns.count, id: \.self) { ci in
+                            Text(monthLabel(for: w.monthColumns, index: ci, windowStart: w.start, windowEnd: w.end))
+                                .font(.system(size: 8.5, weight: .semibold, design: .rounded))
                                 .foregroundStyle(palette.textMutedColor)
-                                .frame(height: 11)
                                 .fixedSize()
+                                .frame(width: cellSize, height: monthHeaderH, alignment: .leading)
+                        }
+                    }
 
-                            ForEach(week, id: \.self) { day in
-                                let key = WidgetSnapshotBuilder.dayKey(for: day, calendar: cal)
-                                let isFuture = day > today
-                                let inWindow = day >= w.start && day <= w.end
-                                let bucket = map[key]
-                                let cellColor: Color = {
-                                    if !inWindow && isFuture { return palette.heatmapFutureColor }
-                                    if isFuture { return palette.heatmapFutureColor }
-                                    if bucket?.work == true { return palette.heatmapWorkColor }
-                                    if bucket?.rest == true { return palette.heatmapRestColor }
-                                    return palette.heatmapEmptyColor
-                                }()
-                                let isToday = cal.isDate(day, inSameDayAs: today)
+                    // 7-Row Weekday + Micro-Square Grid
+                    HStack(alignment: .top, spacing: gap) {
+                        VStack(spacing: gap) {
+                            ForEach(0..<7, id: \.self) { row in
+                                Text(weekdayLabels[row])
+                                    .font(.system(size: 8, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(palette.textSubtleColor)
+                                    .frame(width: labelW, height: cellSize)
+                            }
+                        }
+                        .padding(.trailing, max(0, labelGap - gap))
 
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(cellColor.opacity(inWindow ? 1.0 : 0.35))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                            .strokeBorder(
-                                                isToday
-                                                    ? palette.textColor
-                                                    : ((isFuture && isDark) ? palette.borderColor.opacity(0.45) : Color.clear),
-                                                lineWidth: isToday ? 1.5 : 0.6
-                                            )
-                                    )
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 22)
+                        ForEach(0..<w.monthColumns.count, id: \.self) { ci in
+                            let week = w.monthColumns[ci]
+                            VStack(spacing: gap) {
+                                ForEach(week, id: \.self) { day in
+                                    let key = WidgetSnapshotBuilder.dayKey(for: day, calendar: cal)
+                                    let isFuture = day > today
+                                    let inWindow = day >= w.start && day <= w.end
+                                    let bucket = map[key]
+                                    let cellColor: Color = {
+                                        if isFuture { return palette.heatmapFutureColor }
+                                        if bucket?.work == true { return palette.heatmapWorkColor }
+                                        if bucket?.rest == true { return palette.heatmapRestColor }
+                                        return palette.heatmapEmptyColor
+                                    }()
+                                    let isToday = cal.isDate(day, inSameDayAs: today)
+
+                                    RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                                        .fill(cellColor.opacity(inWindow ? 1.0 : 0.32))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                                                .strokeBorder(
+                                                    isToday
+                                                        ? palette.textColor
+                                                        : ((isFuture && isDark) ? palette.borderColor.opacity(0.45) : Color.clear),
+                                                    lineWidth: isToday ? 1.25 : 0.5
+                                                )
+                                        )
+                                        .frame(width: cellSize, height: cellSize)
+                                }
                             }
                         }
                     }
                 }
+                .frame(width: gridW, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
+            .frame(height: monthHeaderH + monthSpacing + 13.5 * 7 + gap * 6)
 
-            // Legend
+            // Compact Legend
             HStack(spacing: 14) {
                 legendDot(palette.heatmapWorkColor, label: "Workout", palette: palette)
                 legendDot(palette.heatmapRestColor, label: "Rest", palette: palette)
@@ -266,18 +296,19 @@ struct ConsistencyMapCard: View {
                 Spacer()
             }
         }
-        .padding(16)
+        .padding(14)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 
     /// Draw a month label only on the column containing the 1st of a month
-    /// within the displayed 2-month window (suppresses leading partial and trailing future months).
-    private func monthLabel(for cols: [[Date]], index: Int, windowEnd: Date) -> String {
+    /// within the displayed 4-month window (suppresses leading partial and trailing future months).
+    private func monthLabel(for cols: [[Date]], index: Int, windowStart: Date, windowEnd: Date) -> String {
         guard index < cols.count else { return "" }
         let cal = calendar
         guard let firstOfMonth = cols[index].first(where: { cal.component(.day, from: $0) == 1 }) else {
             return ""
         }
+        if firstOfMonth < windowStart { return "" }
         let fYM = cal.dateComponents([.year, .month], from: firstOfMonth)
         let eYM = cal.dateComponents([.year, .month], from: windowEnd)
         if let fy = fYM.year, let fm = fYM.month, let ey = eYM.year, let em = eYM.month {
@@ -285,16 +316,14 @@ struct ConsistencyMapCard: View {
                 return ""
             }
         }
-        let f = DateFormatter()
-        f.dateFormat = "MMM"
-        return f.string(from: firstOfMonth)
+        return Self.shortMonthFormatter.string(from: firstOfMonth)
     }
 
     private func legendDot(_ color: Color, label: String, palette: ResolvedPalette) -> some View {
         HStack(spacing: 5) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
+            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                 .fill(color)
-                .frame(width: 10, height: 10)
+                .frame(width: 9, height: 9)
             Text(label)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(palette.textMutedColor)

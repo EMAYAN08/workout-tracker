@@ -44,9 +44,18 @@ struct SettingsView: View {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             ScrollViewReader { proxy in
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
                         Color.clear.frame(height: 1).id("settings.top")
+
+                        HStack(alignment: .center) {
+                            Text("Settings")
+                                .font(TrackHitTypography.display(size: 32))
+                                .kerning(-0.6)
+                                .foregroundStyle(palette.textColor)
+                            Spacer()
+                        }
+                        .padding(.top, 2)
 
                         if let msg = statusMessage {
                             HStack(spacing: 8) {
@@ -266,30 +275,57 @@ struct SettingsView: View {
                                 .tint(palette.accentColor)
                                 .accessibilityIdentifier("settings.hapticsToggle")
 
-                                HStack {
+                                VStack(alignment: .leading, spacing: 8) {
                                     Text("Preview tactile feel")
                                         .font(.system(size: 13, weight: .medium))
                                         .foregroundStyle(palette.textMutedColor)
-                                    Spacer()
-                                    Button {
-                                        HapticEngine.plateClink(heavy: true)
-                                        PlateAudioEngine.shared.playPlateClink(heavy: true)
-                                    } label: {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "waveform")
-                                                .font(.system(size: 12, weight: .bold))
-                                            Text("Test Plate Clink")
-                                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                    HStack(spacing: 8) {
+                                        Button {
+                                            HapticEngine.plateClink(heavy: true)
+                                            PlateAudioEngine.shared.playWeightDelta(heavy: true)
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "scalemass.fill")
+                                                    .font(.system(size: 11, weight: .bold))
+                                                Text("Weight Plate")
+                                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                                    .lineLimit(1)
+                                            }
+                                            .foregroundStyle(palette.accentColor)
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 36)
+                                            .background(Capsule().fill(palette.accentSoftFillColor))
+                                            .frame(minHeight: 42)
+                                            .contentShape(Capsule())
                                         }
-                                        .foregroundStyle(palette.accentColor)
-                                        .padding(.horizontal, 12)
-                                        .frame(height: 34)
-                                        .background(Capsule().fill(palette.accentSoftFillColor))
-                                        .frame(minHeight: 40)
-                                        .contentShape(Capsule())
+                                        .buttonStyle(PressScaleButtonStyle())
+                                        .accessibilityIdentifier("settings.testPlateClink")
+
+                                        Button {
+                                            HapticEngine.repClink(heavy: true)
+                                            PlateAudioEngine.shared.playRepDelta(heavy: true)
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "dumbbell.fill")
+                                                    .font(.system(size: 11, weight: .bold))
+                                                Text("Bench Reps")
+                                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                                    .lineLimit(1)
+                                            }
+                                            .foregroundStyle(palette.textColor)
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 36)
+                                            .background(Capsule().fill(palette.surface2Color))
+                                            .overlay(
+                                                Capsule()
+                                                    .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
+                                            )
+                                            .frame(minHeight: 42)
+                                            .contentShape(Capsule())
+                                        }
+                                        .buttonStyle(PressScaleButtonStyle())
+                                        .accessibilityIdentifier("settings.testRepClink")
                                     }
-                                    .buttonStyle(PressScaleButtonStyle())
-                                    .accessibilityIdentifier("settings.testPlateClink")
                                 }
 
                                 Divider().overlay(palette.borderColor)
@@ -407,8 +443,13 @@ struct SettingsView: View {
                         .padding(.vertical, 16)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                     .padding(.bottom, 136)
+                }
+                .scrollIndicators(.hidden)
+                .overlay(alignment: .top) {
+                    ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 14)
+                        .ignoresSafeArea(edges: .top)
                 }
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 48)
@@ -423,6 +464,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .toolbar(.hidden, for: .navigationBar)
         .fileExporter(
             isPresented: $showExporter,
             document: exportDocument,
@@ -643,6 +685,7 @@ struct SettingsView: View {
                 .padding(.vertical, 6)
             }
             .contentMargins(.horizontal, 16, for: .scrollContent)
+            .scrollIndicators(.hidden)
             .padding(.horizontal, -16)
         }
     }

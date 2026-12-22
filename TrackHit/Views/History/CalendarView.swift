@@ -24,10 +24,14 @@ struct CalendarView: View {
         return cal.date(byAdding: .month, value: -monthOffset, to: thisMonth) ?? thisMonth
     }
 
-    private var monthTitle: String {
+    private static let monthTitleFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "MMMM yyyy"
-        return f.string(from: currentMonthStart)
+        return f
+    }()
+
+    private var monthTitle: String {
+        Self.monthTitleFormatter.string(from: currentMonthStart)
     }
 
     private var workoutsByDay: [String: [WorkoutSession]] {
@@ -84,7 +88,7 @@ struct CalendarView: View {
         ZStack {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     // Calendar Card with inline month navigation
                     VStack(spacing: 12) {
@@ -258,9 +262,11 @@ struct CalendarView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 48)
             }
+            .scrollIndicators(.hidden)
         }
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
     }
 

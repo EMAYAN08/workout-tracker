@@ -103,6 +103,7 @@ struct ExerciseSearchSheet: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
                     }
+                    .scrollIndicators(.hidden)
 
                     List {
                         // Inline Create Custom Exercise card when searching
@@ -178,6 +179,7 @@ struct ExerciseSearchSheet: View {
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
+                    .scrollIndicators(.hidden)
                 }
             }
             .navigationTitle("Add Exercise")

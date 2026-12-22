@@ -133,16 +133,21 @@ final class TrackHitSnapshotUITests: XCTestCase {
         return false
     }
 
-    private func openAndCaptureTactileDial(in app: XCUIApplication, weightCell: XCUIElement, screenshotName: String) {
+    private func openAndCaptureTactileDial(
+        in app: XCUIApplication,
+        weightCell: XCUIElement,
+        weightScreenshotName: String,
+        repsScreenshotName: String? = nil
+    ) {
         guard weightCell.exists else {
-            XCTFail("Cannot open Tactile Plate Dial: workout.set.weight.0.0 missing (\(screenshotName))")
+            XCTFail("Cannot open Tactile Plate Dial: workout.set.weight.0.0 missing (\(weightScreenshotName))")
             return
         }
         weightCell.tap()
 
         let dialSheet = findElement(in: app, identifier: "dial.sheet", timeout: 6)
         let dialDone = findElement(in: app, identifier: "dial.done", fallbackLabels: ["Done"], timeout: 6)
-        XCTAssertTrue(dialSheet.exists || dialDone.exists, "Expected Tactile Vernier Plate Dial sheet (\(screenshotName))")
+        XCTAssertTrue(dialSheet.exists || dialDone.exists, "Expected Tactile Vernier Plate Dial sheet (\(weightScreenshotName))")
 
         let plusFive = app.buttons["dial.delta.+5"].firstMatch
         let plusTwoHalf = app.buttons["dial.delta.+2.5"].firstMatch
@@ -151,11 +156,27 @@ final class TrackHitSnapshotUITests: XCTestCase {
         } else if plusTwoHalf.waitForExistence(timeout: 2) {
             plusTwoHalf.tap()
         } else {
-            XCTFail("Expected plate delta chip dial.delta.+5 (or +2.5) in Tactile Plate Dial (\(screenshotName))")
+            XCTFail("Expected plate delta chip dial.delta.+5 (or +2.5) in Tactile Plate Dial (\(weightScreenshotName))")
         }
 
         settle(0.8)
-        capture(screenshotName)
+        capture(weightScreenshotName)
+
+        if let repsShot = repsScreenshotName {
+            let repsTab = findElement(in: app, identifier: "dial.field.reps", fallbackLabels: ["REPS"], timeout: 4)
+            XCTAssertTrue(repsTab.exists, "Expected dial.field.reps switcher pill")
+            if repsTab.exists {
+                repsTab.tap()
+                settle(0.5)
+                let plusOne = app.buttons["dial.delta.+1"].firstMatch
+                XCTAssertTrue(plusOne.waitForExistence(timeout: 3), "Expected dial.delta.+1 in REPS mode")
+                if plusOne.exists {
+                    plusOne.tap()
+                }
+                settle(0.6)
+                capture(repsShot)
+            }
+        }
 
         if dialDone.exists {
             dialDone.tap()
@@ -275,9 +296,9 @@ final class TrackHitSnapshotUITests: XCTestCase {
             ? app.scrollViews["settings.scroll"].firstMatch
             : app.scrollViews.firstMatch
 
-        for _ in 0..<2 {
-            let testClink = app.buttons["settings.testPlateClink"].firstMatch
-            if testClink.exists && testClink.isHittable { break }
+        for _ in 0..<3 {
+            let repClink = app.buttons["settings.testRepClink"].firstMatch
+            if repClink.exists && repClink.isHittable { break }
             if settingsScroll.exists {
                 settingsScroll.swipeUp()
             } else {
@@ -288,11 +309,23 @@ final class TrackHitSnapshotUITests: XCTestCase {
 
         let soundToggle = findElement(in: app, identifier: "settings.plateSoundToggle", timeout: 4)
         let hapticsToggle = findElement(in: app, identifier: "settings.hapticsToggle", timeout: 4)
-        let testClink = findElement(in: app, identifier: "settings.testPlateClink", fallbackLabels: ["Test Plate Clink"], timeout: 4)
+        let plateClink = findElement(in: app, identifier: "settings.testPlateClink", fallbackLabels: ["Test Plate Clink"], timeout: 4)
+        let repClink = findElement(in: app, identifier: "settings.testRepClink", fallbackLabels: ["Test Rep Click", "Test Rep Clink"], timeout: 4)
         XCTAssertTrue(soundToggle.exists, "Expected settings.plateSoundToggle (\(suffix))")
         XCTAssertTrue(hapticsToggle.exists, "Expected settings.hapticsToggle (\(suffix))")
-        XCTAssertTrue(testClink.exists, "Expected settings.testPlateClink (\(suffix))")
-        settle(0.6)
+        XCTAssertTrue(plateClink.exists, "Expected settings.testPlateClink (\(suffix))")
+        XCTAssertTrue(repClink.exists, "Expected settings.testRepClink (\(suffix))")
+
+        if plateClink.exists && plateClink.isHittable {
+            plateClink.tap()
+            settle(0.3)
+        }
+        if repClink.exists && repClink.isHittable {
+            repClink.tap()
+            settle(0.3)
+        }
+
+        settle(0.4)
         capture("12b_settings_feedback_\(suffix)")
     }
 
@@ -312,7 +345,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.0)
         capture("01_routines_dark")
 
-        // 02: Routine Builder
+        // 02: Routine Builder (inline circular glass + button in custom header row)
         let addRoutine = findElement(
             in: app,
             identifier: "routines.addButton",
@@ -345,7 +378,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
             settle(0.8)
         }
 
-        // 03: Active Workout (populated Push Day routine)
+        // 03: Active Workout (populated Push Day routine — immediate load)
         XCTAssertTrue(startFirstDemoRoutine(in: app), "Expected to start populated Push Day routine")
         let finishButton = findElement(
             in: app,
@@ -364,8 +397,13 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.0)
         capture("03_active_workout_dark")
 
-        // 04: Tactile Vernier Plate Dial (tap weight cell -> tap +5 delta -> capture -> dismiss)
-        openAndCaptureTactileDial(in: app, weightCell: firstWeight, screenshotName: "04_tactile_dial_dark")
+        // 04 & 04b: Tactile Vernier Plate Dial (Weight +5, then switch to REPS +1)
+        openAndCaptureTactileDial(
+            in: app,
+            weightCell: firstWeight,
+            weightScreenshotName: "04_tactile_dial_dark",
+            repsScreenshotName: "04b_tactile_dial_reps_dark"
+        )
 
         // 03b: Active Workout — Live Red IN SET HUD
         let hudStart = findElement(
@@ -409,7 +447,11 @@ final class TrackHitSnapshotUITests: XCTestCase {
             }
 
             let skipRest = app.buttons["workout.rest.skip"].firstMatch
+            let minus15 = app.buttons["workout.rest.minus15"].firstMatch
+            let plus15 = app.buttons["workout.rest.plus15"].firstMatch
             XCTAssertTrue(skipRest.waitForExistence(timeout: 5), "Expected workout.rest.skip on frosted Rest HUD")
+            XCTAssertTrue(minus15.exists, "Expected workout.rest.minus15 on frosted Rest HUD")
+            XCTAssertTrue(plus15.exists, "Expected workout.rest.plus15 on frosted Rest HUD")
             settle(0.8)
             capture("03c_active_workout_resting_dark")
         } else {
@@ -484,7 +526,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
             }
         }
 
-        // 07: Exercises
+        // 07: Exercises (inline circular glass + button in custom header row)
         XCTAssertTrue(
             tapTab(in: app, identifier: "tab.exercises", fallbackLabels: ["Exercises"]),
             "Expected Exercises tab"
@@ -499,7 +541,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.0)
         capture("07_exercises_dark")
 
-        // 08: Profile Dashboard
+        // 08: Profile Dashboard (editorial VioletSans header & compact 4-month Consistency Map)
         XCTAssertTrue(
             tapTab(in: app, identifier: "tab.profile", fallbackLabels: ["Profile", "Dashboard"]),
             "Expected Profile tab"
@@ -507,6 +549,28 @@ final class TrackHitSnapshotUITests: XCTestCase {
         let dashboardScroll = findDashboardScroll(in: app)
         settle(1.8)
         capture("08_profile_dashboard_dark")
+
+        // 08b: Profile Info Popover (untruncated description on opaque background)
+        let infoButton = findElement(
+            in: app,
+            identifier: "sectionInfo.button.consistency",
+            fallbackLabels: ["About Consistency"],
+            timeout: 5
+        )
+        XCTAssertTrue(infoButton.exists, "Expected sectionInfo.button.consistency")
+        if infoButton.exists {
+            infoButton.tap()
+            let popover = app.descendants(matching: .any)["sectionInfo.popover"].firstMatch
+            let textMatch = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "penalizing")).firstMatch
+            let popoverShown = popover.waitForExistence(timeout: 4) || textMatch.waitForExistence(timeout: 2)
+            XCTAssertTrue(popoverShown, "Expected Consistency info popover with untruncated description")
+            settle(0.6)
+            capture("08b_profile_info_popover_dark")
+
+            // Dismiss popover cleanly by tapping outside
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82)).tap()
+            settle(0.6)
+        }
 
         // 09 & 09b: Strength Radar -> Unified Progression -> Workout Duration
         if dashboardScroll.exists {
@@ -525,10 +589,10 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.2)
         capture("09b_profile_duration_dark")
 
-        // 10 & 11: History Calendar & Workout Detail
+        // 10 & 11: History Calendar & Workout Detail (pops back to tab bar afterward)
         openHistoryAndDetail(in: app, dashboardScroll: dashboardScroll, suffix: "dark")
 
-        // 12 & 12b: Settings & Workout Feedback section
+        // 12 & 12b: Settings & Workout Feedback section (taps both audio preview buttons)
         captureSettingsAndFeedback(in: app, suffix: "dark")
     }
 
@@ -555,7 +619,7 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.8)
         capture("08_profile_dashboard_light")
 
-        // 10 & 11: History Calendar & Workout Detail (Light)
+        // 10 & 11: History Calendar & Workout Detail (Light — pops back to tab bar afterward)
         openHistoryAndDetail(in: app, dashboardScroll: dashboardScroll, suffix: "light")
 
         // 12 & 12b: Settings & Workout Feedback section (Light)
@@ -584,6 +648,6 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.0)
         capture("03_active_workout_light")
 
-        openAndCaptureTactileDial(in: app, weightCell: firstWeight, screenshotName: "04_tactile_dial_light")
+        openAndCaptureTactileDial(in: app, weightCell: firstWeight, weightScreenshotName: "04_tactile_dial_light")
     }
 }

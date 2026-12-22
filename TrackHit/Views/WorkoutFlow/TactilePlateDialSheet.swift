@@ -32,6 +32,7 @@ struct TactilePlateDialSheet: View {
 
     @State private var scrolledTick: Int? = nil
     @State private var suppressScrollCallback = true
+    @State private var syncGeneration: Int = 0
     @State private var dragOffset: CGFloat = 0
     @State private var isEditingText = false
     @State private var manualText = ""
@@ -237,6 +238,7 @@ struct TactilePlateDialSheet: View {
                             }
                         }
                     }
+                    .scrollIndicators(.hidden)
                 }
 
                 // Field Switcher + Hero VioletSans Readout + Optional Last Recall Pill
@@ -538,6 +540,7 @@ struct TactilePlateDialSheet: View {
                 .contentMargins(.horizontal, sideInset, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
                 .scrollPosition(id: $scrolledTick, anchor: .center)
+                .scrollIndicators(.hidden)
                 .id("\(activeField.rawValue)-\(unit.rawValue)")
                 .accessibilityIdentifier("dial.ruler")
                 .onChange(of: scrolledTick) { oldTick, newTick in
@@ -545,10 +548,16 @@ struct TactilePlateDialSheet: View {
                           let tick = newTick,
                           tick != oldTick else { return }
                     let val = Double(tick) * stepSize
-                    let isMajor = (tick % majorIntervalTicks == 0) || isPlateMilestone(tick)
+                    let milestone = isPlateMilestone(tick)
+                    let isMajor = (tick % majorIntervalTicks == 0) || milestone
                     writeFormattedValue(val)
-                    HapticEngine.vernierTick(major: isMajor)
-                    PlateAudioEngine.shared.playVernierTick(major: isMajor)
+                    if activeField == .reps {
+                        HapticEngine.repTick(major: isMajor)
+                        PlateAudioEngine.shared.playRepTick(major: isMajor)
+                    } else {
+                        HapticEngine.vernierTick(major: isMajor)
+                        PlateAudioEngine.shared.playWeightTick(major: isMajor, isPlateMilestone: milestone)
+                    }
                 }
                 // Progressive left/right fade mask so scale melts seamlessly into the glass edges
                 .mask(
@@ -684,15 +693,15 @@ struct TactilePlateDialSheet: View {
                 Image(systemName: iconName)
                     .font(.system(size: 14, weight: .bold))
             }
-            .foregroundStyle(palette.accentFgColor)
+            .foregroundStyle(canLogDirectly ? Color.white : palette.accentFgColor)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(canLogDirectly ? Color(hex: "#32D74B") : palette.accentColor)
+                    .fill(canLogDirectly ? Color(red: 0.13, green: 0.72, blue: 0.42) : palette.accentColor)
             )
             .shadow(
-                color: (canLogDirectly ? Color(hex: "#32D74B") : palette.accentColor).opacity(isDark ? 0.34 : 0.22),
+                color: (canLogDirectly ? Color(red: 0.13, green: 0.72, blue: 0.42) : palette.accentColor).opacity(isDark ? 0.34 : 0.22),
                 radius: 12,
                 x: 0,
                 y: 4
@@ -717,6 +726,8 @@ struct TactilePlateDialSheet: View {
 
     private func syncRulerToCurrentValue(animated: Bool) {
         let targetTick = tickIndex(for: currentNumericValue)
+        syncGeneration &+= 1
+        let expectedGeneration = syncGeneration
         suppressScrollCallback = true
         if animated {
             withAnimation(.spring(response: 0.26, dampingFraction: 0.86)) {
@@ -725,16 +736,23 @@ struct TactilePlateDialSheet: View {
         } else {
             scrolledTick = targetTick
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-            suppressScrollCallback = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.10) {
+            if syncGeneration == expectedGeneration {
+                suppressScrollCallback = false
+            }
         }
     }
 
     private func applyNumericValue(_ value: Double, playClinkHeavy: Bool) {
         let clamped = clampValue(value)
         writeFormattedValue(clamped)
-        HapticEngine.plateClink(heavy: playClinkHeavy)
-        PlateAudioEngine.shared.playPlateClink(heavy: playClinkHeavy)
+        if activeField == .reps {
+            HapticEngine.repClink(heavy: playClinkHeavy)
+            PlateAudioEngine.shared.playRepDelta(heavy: playClinkHeavy)
+        } else {
+            HapticEngine.plateClink(heavy: playClinkHeavy)
+            PlateAudioEngine.shared.playWeightDelta(heavy: playClinkHeavy)
+        }
         syncRulerToCurrentValue(animated: true)
     }
 

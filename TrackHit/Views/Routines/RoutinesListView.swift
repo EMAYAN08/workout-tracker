@@ -38,9 +38,32 @@ struct RoutinesListView: View {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             ScrollViewReader { proxy in
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 16) {
                         Color.clear.frame(height: 1).id("routines.top")
+
+                        HStack(alignment: .center) {
+                            Text("Routines")
+                                .font(TrackHitTypography.display(size: 32))
+                                .kerning(-0.6)
+                                .foregroundStyle(palette.textColor)
+                            Spacer()
+                            Button {
+                                HapticEngine.light()
+                                builderContext = RoutineBuilderContext(routine: nil)
+                            } label: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 16, weight: .bold))
+                                    .foregroundStyle(palette.textColor)
+                                    .frame(width: 40, height: 40)
+                                    .contentShape(Circle())
+                            }
+                            .trackHitGlass(in: Circle(), interactive: true)
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("routines.addButton")
+                            .accessibilityLabel("Create routine")
+                        }
+                        .padding(.top, 2)
 
                         // Hero Start Empty Workout + Dedicated Rest Day Action
                         VStack(spacing: 10) {
@@ -132,8 +155,13 @@ struct RoutinesListView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                     .padding(.bottom, 120)
+                }
+                .scrollIndicators(.hidden)
+                .overlay(alignment: .top) {
+                    ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 14)
+                        .ignoresSafeArea(edges: .top)
                 }
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 44)
@@ -147,19 +175,7 @@ struct RoutinesListView: View {
             }
         }
         .navigationTitle("Routines")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    HapticEngine.light()
-                    builderContext = RoutineBuilderContext(routine: nil)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .bold))
-                }
-                .accessibilityIdentifier("routines.addButton")
-                .accessibilityLabel("Create routine")
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $builderContext) { ctx in
             RoutineBuilderView(existingRoutine: ctx.routine)
                 .environment(themeStore)

@@ -26,9 +26,18 @@ struct DashboardView: View {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 20) {
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: 18) {
                         Color.clear.frame(height: 1).id("dashboard.top")
+
+                        HStack(alignment: .center) {
+                            Text("Profile")
+                                .font(TrackHitTypography.display(size: 32))
+                                .kerning(-0.6)
+                                .foregroundStyle(palette.textColor)
+                            Spacer()
+                        }
+                        .padding(.top, 2)
 
                         if workoutStore.useMock {
                             Button {
@@ -106,11 +115,13 @@ struct DashboardView: View {
                             .accessibilityIdentifier("dashboard.durationChart")
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                     .padding(.bottom, 128)
                 }
+                .scrollIndicators(.hidden)
                 .overlay(alignment: .top) {
-                    ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 18)
+                    ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 14)
+                        .ignoresSafeArea(edges: .top)
                 }
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 48)
@@ -125,7 +136,7 @@ struct DashboardView: View {
             }
         }
         .navigationTitle("Profile")
-        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private func kpiCard(

@@ -126,7 +126,7 @@ private struct LiveSetProgressDots: View {
     var body: some View {
         switch phase {
         case .resting:
-            statusPill("Rest", fg: .white, bg: phase.accent)
+            statusPill("Rest", fg: phase.accent, bg: phase.accent.opacity(0.18))
         case .restOver:
             statusPill("Go Now", fg: .black, bg: phase.accent)
         case .done:
@@ -205,12 +205,12 @@ private struct LiveTelemetryPill: View {
         .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.white.opacity(0.08))
+                .fill(Color(red: 0.135, green: 0.145, blue: 0.165))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
-                                colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+                                colors: [Color.white.opacity(0.16), Color.white.opacity(0.05)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
@@ -240,7 +240,7 @@ private struct LiveExerciseRow: View {
                 Text(state.detail)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(Color.white.opacity(0.62))
+                    .foregroundStyle(Color.white.opacity(0.78))
                     .lineLimit(1)
             }
 
@@ -294,8 +294,8 @@ private struct LiveActionButtons17: View {
                     .frame(height: 40)
                     .background(
                         Capsule(style: .continuous)
-                            .fill(Color.white.opacity(0.14))
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.5))
+                            .fill(Color(red: 0.20, green: 0.21, blue: 0.24))
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.6))
                     )
                 }
                 .buttonStyle(.plain)
@@ -307,8 +307,8 @@ private struct LiveActionButtons17: View {
                         .frame(width: 40, height: 40)
                         .background(
                             Circle()
-                                .fill(Color.white.opacity(0.14))
-                                .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.5))
+                                .fill(Color(red: 0.20, green: 0.21, blue: 0.24))
+                                .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.6))
                         )
                 }
                 .buttonStyle(.plain)
@@ -362,22 +362,27 @@ struct TrackHitLockScreenView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(
-            LinearGradient(
-                colors: [
-                    phase.accent.opacity(isLuminanceReduced ? 0.05 : 0.14),
-                    Color.black.opacity(isLuminanceReduced ? 0.82 : 0.55),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            ZStack {
+                (isLuminanceReduced
+                    ? Color(red: 0.05, green: 0.05, blue: 0.06)
+                    : Color(red: 0.08, green: 0.085, blue: 0.10))
+                LinearGradient(
+                    colors: [
+                        phase.accent.opacity(isLuminanceReduced ? 0.04 : 0.12),
+                        Color.clear,
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
         )
         .overlay(
             ContainerRelativeShape()
                 .strokeBorder(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(isLuminanceReduced ? 0.10 : 0.24),
-                            phase.accent.opacity(isLuminanceReduced ? 0.18 : 0.45),
+                            Color.white.opacity(isLuminanceReduced ? 0.10 : 0.20),
+                            phase.accent.opacity(isLuminanceReduced ? 0.16 : 0.36),
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -396,7 +401,7 @@ struct TrackHitWorkoutLiveActivity: Widget {
         ActivityConfiguration(for: TrackHitWorkoutAttributes.self) { context in
             let phase = context.state.phase(isStale: context.isStale)
             TrackHitLockScreenView(context: context)
-                .activityBackgroundTint(Color.black.opacity(0.45))
+                .activityBackgroundTint(Color(red: 0.08, green: 0.085, blue: 0.10))
                 .activitySystemActionForegroundColor(phase.accent)
         } dynamicIsland: { context in
             let state = context.state

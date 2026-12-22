@@ -38,9 +38,33 @@ struct CustomExercisesView: View {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             ScrollViewReader { proxy in
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         Color.clear.frame(height: 1).id("exercises.top")
+
+                        HStack(alignment: .center) {
+                            Text("Exercises")
+                                .font(TrackHitTypography.display(size: 32))
+                                .kerning(-0.6)
+                                .foregroundStyle(palette.textColor)
+                            Spacer()
+                            Button {
+                                HapticEngine.light()
+                                editorContext = EditorContext(exercise: nil)
+                            } label: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 16, weight: .bold))
+                                    .foregroundStyle(palette.textColor)
+                                    .frame(width: 40, height: 40)
+                                    .contentShape(Circle())
+                            }
+                            .trackHitGlass(in: Circle(), interactive: true)
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("exercises.addButton")
+                            .accessibilityLabel("Add custom exercise")
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 2)
 
                         // Search bar
                         HStack(spacing: 10) {
@@ -102,6 +126,7 @@ struct CustomExercisesView: View {
                             .padding(.vertical, 2)
                         }
                         .contentMargins(.horizontal, 16, for: .scrollContent)
+                        .scrollIndicators(.hidden)
 
                         if filteredExercises.isEmpty {
                             emptyState(palette: palette, isDark: isDark)
@@ -114,8 +139,13 @@ struct CustomExercisesView: View {
                             }
                         }
                     }
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                     .padding(.bottom, 120)
+                }
+                .scrollIndicators(.hidden)
+                .overlay(alignment: .top) {
+                    ScrollEdgeFadeOverlay(edge: .top, color: palette.backgroundColor, height: 14)
+                        .ignoresSafeArea(edges: .top)
                 }
                 .overlay(alignment: .bottom) {
                     ScrollEdgeFadeOverlay(edge: .bottom, color: palette.backgroundColor, height: 44)
@@ -129,19 +159,7 @@ struct CustomExercisesView: View {
             }
         }
         .navigationTitle("Exercises")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    HapticEngine.light()
-                    editorContext = EditorContext(exercise: nil)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .bold))
-                }
-                .accessibilityIdentifier("exercises.addButton")
-                .accessibilityLabel("Add custom exercise")
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $editorContext) { ctx in
             CustomExerciseEditorView(existing: ctx.exercise)
                 .environment(themeStore)

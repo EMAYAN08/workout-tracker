@@ -27,7 +27,7 @@ struct CustomExerciseEditorView: View {
                 ZStack {
                     AmbientBackdrop(palette: palette, isDark: isDark)
 
-                    ScrollView {
+                    ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 16) {
                             // Details card
                             VStack(alignment: .leading, spacing: 14) {
@@ -164,6 +164,7 @@ struct CustomExerciseEditorView: View {
                         .padding(.top, 12)
                         .padding(.bottom, showDial ? 340 : 100)
                     }
+                    .scrollIndicators(.hidden)
                 }
                 .navigationTitle(existing == nil ? "New Exercise" : "Edit Exercise")
                 .navigationBarTitleDisplayMode(.inline)

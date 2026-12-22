@@ -12,6 +12,16 @@ public struct PreviousPerformance: Sendable, Equatable, Codable {
     }
 }
 
+public struct ExerciseHistorySnapshot: Sendable, Equatable {
+    public var performance: PreviousPerformance
+    public var previousSets: [WorkoutSet]
+
+    public init(performance: PreviousPerformance, previousSets: [WorkoutSet]) {
+        self.performance = performance
+        self.previousSets = previousSets
+    }
+}
+
 public struct PersonalRecordEvent: Sendable, Equatable, Identifiable {
     public var id: String {
         "\(name)|\(unit.rawValue)|\(weight)|\(reps)|\(e1rm)"
@@ -127,6 +137,7 @@ public enum Calculations {
         }
     }
 
+    /// Single O(N) pass over `history` (no sorting) to compute previous performance for `exerciseId`.
     public static func getPreviousPerformance(
         exerciseId: String,
         history: [WorkoutSession],
@@ -134,15 +145,12 @@ public enum Calculations {
     ) -> PreviousPerformance? {
         guard !history.isEmpty else { return nil }
 
+        var newestDate: Date?
         var lastSessionHeaviest: Double?
         var allTimePR: Double = 0
         var allTime1RM: Double = 0
 
-        let sortedHistory = history.sorted { a, b in
-            (a.resolvedDate ?? .distantPast) > (b.resolvedDate ?? .distantPast)
-        }
-
-        for workout in sortedHistory {
+        for workout in history {
             guard let foundExercise = workout.exercises.first(where: { $0.id == exerciseId }),
                   !foundExercise.sets.isEmpty else {
                 continue
@@ -159,7 +167,9 @@ public enum Calculations {
                 if rm > session1RM { session1RM = rm }
             }
 
-            if lastSessionHeaviest == nil {
+            let workoutDate = workout.resolvedDate ?? .distantPast
+            if newestDate == nil || workoutDate > newestDate! {
+                newestDate = workoutDate
                 lastSessionHeaviest = sessionMax
             }
             if sessionMax > allTimePR { allTimePR = sessionMax }
@@ -174,33 +184,124 @@ public enum Calculations {
         )
     }
 
-    /// Returns the per-set list from the most recent logged session containing `exerciseId`,
-    /// with weights converted into `currentUnit`.
+    /// Single O(N) pass over `history` (no sorting) returning the per-set list from the most recent
+    /// logged session containing `exerciseId`, with weights converted into `currentUnit`.
     public static func getPreviousSets(
         exerciseId: String,
         history: [WorkoutSession],
         currentUnit: WeightUnit = .lbs
     ) -> [WorkoutSet] {
         guard !history.isEmpty else { return [] }
-        let sortedHistory = history.sorted { a, b in
-            (a.resolvedDate ?? .distantPast) > (b.resolvedDate ?? .distantPast)
-        }
-        for workout in sortedHistory {
+
+        var newestDate: Date?
+        var newestExercise: WorkoutExercise?
+        var newestUnit: WeightUnit = currentUnit
+
+        for workout in history {
             guard let foundExercise = workout.exercises.first(where: { $0.id == exerciseId }),
                   !foundExercise.sets.isEmpty else {
                 continue
             }
-            return foundExercise.sets.map { s in
-                WorkoutSet(
-                    type: s.type,
-                    reps: s.reps,
-                    weight: convertWeight(s.weight, from: workout.unitSaved, to: currentUnit),
-                    completedAt: s.completedAt,
-                    restTimeTaken: s.restTimeTaken
-                )
+            let workoutDate = workout.resolvedDate ?? .distantPast
+            if newestDate == nil || workoutDate > newestDate! {
+                newestDate = workoutDate
+                newestExercise = foundExercise
+                newestUnit = workout.unitSaved
             }
         }
-        return []
+
+        guard let ex = newestExercise else { return [] }
+        return ex.sets.map { s in
+            WorkoutSet(
+                type: s.type,
+                reps: s.reps,
+                weight: convertWeight(s.weight, from: newestUnit, to: currentUnit),
+                completedAt: s.completedAt,
+                restTimeTaken: s.restTimeTaken
+            )
+        }
+    }
+
+    /// Computes both `PreviousPerformance` and `previousSets` for EVERY exercise in `history`
+    /// in a single O(N) pass (parsing each workout's date exactly once).
+    public static func buildExerciseHistoryIndex(
+        history: [WorkoutSession],
+        currentUnit: WeightUnit = .lbs
+    ) -> [String: ExerciseHistorySnapshot] {
+        guard !history.isEmpty else { return [:] }
+
+        struct Accumulator {
+            var newestDate: Date
+            var lastSessionHeaviest: Double
+            var allTimePR: Double
+            var allTime1RM: Double
+            var previousSets: [WorkoutSet]
+        }
+
+        var map: [String: Accumulator] = [:]
+        map.reserveCapacity(48)
+
+        for workout in history {
+            guard !workout.exercises.isEmpty else { continue }
+            let workoutDate = workout.resolvedDate ?? .distantPast
+            let historyUnit = workout.unitSaved
+
+            for ex in workout.exercises where !ex.sets.isEmpty {
+                var sessionMax = -Double.infinity
+                var session1RM = -Double.infinity
+                var convertedSets: [WorkoutSet] = []
+                convertedSets.reserveCapacity(ex.sets.count)
+
+                for s in ex.sets {
+                    let convertedW = convertWeight(s.weight, from: historyUnit, to: currentUnit)
+                    if convertedW > sessionMax { sessionMax = convertedW }
+                    let rm = calculate1RM(weight: convertedW, reps: s.reps)
+                    if rm > session1RM { session1RM = rm }
+                    convertedSets.append(
+                        WorkoutSet(
+                            type: s.type,
+                            reps: s.reps,
+                            weight: convertedW,
+                            completedAt: s.completedAt,
+                            restTimeTaken: s.restTimeTaken
+                        )
+                    )
+                }
+
+                if var existing = map[ex.id] {
+                    if workoutDate > existing.newestDate {
+                        existing.newestDate = workoutDate
+                        existing.lastSessionHeaviest = sessionMax
+                        existing.previousSets = convertedSets
+                    }
+                    if sessionMax > existing.allTimePR { existing.allTimePR = sessionMax }
+                    if session1RM > existing.allTime1RM { existing.allTime1RM = session1RM }
+                    map[ex.id] = existing
+                } else {
+                    map[ex.id] = Accumulator(
+                        newestDate: workoutDate,
+                        lastSessionHeaviest: sessionMax,
+                        allTimePR: max(0, sessionMax),
+                        allTime1RM: max(0, session1RM),
+                        previousSets: convertedSets
+                    )
+                }
+            }
+        }
+
+        var result: [String: ExerciseHistorySnapshot] = [:]
+        result.reserveCapacity(map.count)
+        for (id, acc) in map {
+            result[id] = ExerciseHistorySnapshot(
+                performance: PreviousPerformance(
+                    allTimePR: acc.allTimePR,
+                    allTime1RM: acc.allTime1RM,
+                    lastSessionHeaviest: acc.lastSessionHeaviest
+                ),
+                previousSets: acc.previousSets
+            )
+        }
+        return result
     }
 
     /// Returns the most recent date a routine was logged, matching by routine ID or normalized name.
@@ -422,7 +523,14 @@ public enum Calculations {
         return String(format: "%02d:%02d", minutes, secs)
     }
 
+    /// Schwartzian transform: parses each workout's date once before sorting newest-first.
     public static func sortWorkouts(_ workouts: [WorkoutSession]) -> [WorkoutSession] {
-        workouts.sorted { $0.timestamp > $1.timestamp }
+        let keyed = workouts.map { ($0, $0.resolvedDate ?? .distantPast) }
+        return keyed
+            .sorted { a, b in
+                if a.1 != b.1 { return a.1 > b.1 }
+                return a.0.timestamp > b.0.timestamp
+            }
+            .map(\.0)
     }
 }

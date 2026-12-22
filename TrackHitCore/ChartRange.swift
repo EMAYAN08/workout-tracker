@@ -112,12 +112,25 @@ public enum ChartRangeUtils {
         return calendar.date(byAdding: .day, value: -offset, to: midnight) ?? midnight
     }
 
+    private static let formatterLock = NSLock()
+    private nonisolated(unsafe) static var cachedFormatters: [String: DateFormatter] = [:]
+
     private static func formatDate(_ date: Date, pattern: String, calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = pattern
+        let cacheKey = "\(pattern)|\(calendar.identifier)|\(calendar.timeZone.identifier)"
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        let formatter: DateFormatter
+        if let existing = cachedFormatters[cacheKey] {
+            formatter = existing
+        } else {
+            let f = DateFormatter()
+            f.calendar = calendar
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.timeZone = calendar.timeZone
+            f.dateFormat = pattern
+            cachedFormatters[cacheKey] = f
+            formatter = f
+        }
         return formatter.string(from: date)
     }
 

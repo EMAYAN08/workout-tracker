@@ -139,9 +139,13 @@ struct StrengthRadarCard: View {
         let ringColors = palette.chartRingColors
 
         VStack(alignment: .leading, spacing: 14) {
-            // Tight Single-Row Header: Editorial Title + Compact Metric Selector
+            // Tight Single-Row Header: Editorial Title + Info + Compact Metric Selector
             HStack(alignment: .center) {
-                SectionInfoHeader(title: "Strength", palette: palette)
+                SectionInfoHeader(
+                    title: "Strength",
+                    infoText: "6-sector × 5-ring polar heatmap showing relative training focus across major muscle groups for the selected time range.",
+                    palette: palette
+                )
 
                 Menu {
                     ForEach(RadarMetric.allCases) { m in

@@ -1,106 +1,196 @@
 import AVFoundation
 import Foundation
 
-/// Low-latency procedural cast-iron & machined-steel audio synthesizer.
-/// Uses `.ambient` with `.mixWithOthers` so workout music (Spotify / Apple Music)
-/// is never paused or ducked, and the hardware silent switch is always respected.
-@MainActor
-final class PlateAudioEngine {
+/// Zero-main-thread-stall procedural cast-iron & bench-press steel audio synthesizer.
+/// All `AVAudioSession`, PCM synthesis, `AVAudioEngine.start()`, and buffer scheduling run on a
+/// dedicated serial `.userInteractive` queue so `@MainActor` callers return in < 0.01ms.
+/// Uses `.ambient` + `.mixWithOthers` so Spotify / Apple Music never pauses or ducks.
+final class PlateAudioEngine: @unchecked Sendable {
     static let shared = PlateAudioEngine()
 
-    var isEnabled: Bool = true
+    private let stateLock = NSLock()
+    private var _isEnabled: Bool = true
 
+    var isEnabled: Bool {
+        get {
+            stateLock.lock()
+            defer { stateLock.unlock() }
+            return _isEnabled
+        }
+        set {
+            stateLock.lock()
+            _isEnabled = newValue
+            stateLock.unlock()
+        }
+    }
+
+    private let audioQueue = DispatchQueue(label: "com.trackhit.plateAudio", qos: .userInteractive)
     private let sampleRate: Double = 44_100
-    private let voiceCount = 6
+    private let voiceCount = 8
 
+    // Accessed strictly on `audioQueue`
     private var engine: AVAudioEngine?
     private var players: [AVAudioPlayerNode] = []
     private var nextVoiceIndex = 0
-    private var format: AVAudioFormat?
-
-    private var tickMinorBuffer: AVAudioPCMBuffer?
-    private var tickMajorBuffer: AVAudioPCMBuffer?
-    private var clinkLightBuffer: AVAudioPCMBuffer?
-    private var clinkHeavyBuffer: AVAudioPCMBuffer?
-    private var rackBuffer: AVAudioPCMBuffer?
-    private var prChimeBuffer: AVAudioPCMBuffer?
-
     private var setupAttempted = false
     private var engineReady = false
     private var lastTickTime: TimeInterval = 0
-    private let minTickGap: TimeInterval = 0.022
+    private let minTickGap: TimeInterval = 0.020
+
+    // Weight family (deep cast-iron Olympic plates & knurled steel sleeve)
+    private var weightTickMinorBuffer: AVAudioPCMBuffer?
+    private var weightTickMajorBuffer: AVAudioPCMBuffer?
+    private var weightMilestoneBuffer: AVAudioPCMBuffer?
+    private var weightDeltaLightBuffer: AVAudioPCMBuffer?
+    private var weightDeltaHeavyBuffer: AVAudioPCMBuffer?
+
+    // Reps family (bright hollow Olympic bar sleeve + calibrated bench-press plate clank)
+    private var repTickMinorBuffer: AVAudioPCMBuffer?
+    private var repTickMajorBuffer: AVAudioPCMBuffer?
+    private var repDeltaLightBuffer: AVAudioPCMBuffer?
+    private var repDeltaHeavyBuffer: AVAudioPCMBuffer?
+
+    // Workout events
+    private var rackBuffer: AVAudioPCMBuffer?
+    private var prChimeBuffer: AVAudioPCMBuffer?
+    private var restCompleteBuffer: AVAudioPCMBuffer?
+
+    private enum SoundKind: Sendable {
+        case weightTickMinor
+        case weightTickMajor
+        case weightMilestone
+        case weightDeltaLight
+        case weightDeltaHeavy
+        case repTickMinor
+        case repTickMajor
+        case repDeltaLight
+        case repDeltaHeavy
+        case plateRack
+        case prChime
+        case restComplete
+    }
 
     private init() {}
 
-    // MARK: - Public Playback API
+    // MARK: - Public Non-Blocking Playback API
 
     func warmUpIfNeeded() {
-        guard isEnabled, !setupAttempted else { return }
-        setupAudioGraph()
+        guard isEnabled else { return }
+        audioQueue.async { [weak self] in
+            guard let self = self, !self.setupAttempted else { return }
+            self.setupAudioGraphOnQueue()
+        }
     }
 
-    func playVernierTick(major: Bool) {
+    // Weight Slider Family
+    func playWeightTick(major: Bool, isPlateMilestone: Bool = false) {
         guard isEnabled else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastTickTime >= minTickGap else { return }
-        lastTickTime = now
-        play(buffer: major ? tickMajorBuffer : tickMinorBuffer, volume: major ? 0.55 : 0.34)
+        let kind: SoundKind = isPlateMilestone ? .weightMilestone : (major ? .weightTickMajor : .weightTickMinor)
+        let vol: Float = isPlateMilestone ? 0.66 : (major ? 0.56 : 0.36)
+        enqueue(kind, volume: vol, throttleTick: true)
+    }
+
+    func playWeightDelta(heavy: Bool) {
+        guard isEnabled else { return }
+        enqueue(heavy ? .weightDeltaHeavy : .weightDeltaLight, volume: heavy ? 0.80 : 0.64, throttleTick: false)
+    }
+
+    // Reps Slider Family — Distinct Bench-Press Metal Plate Clank
+    func playRepTick(major: Bool) {
+        guard isEnabled else { return }
+        enqueue(major ? .repTickMajor : .repTickMinor, volume: major ? 0.64 : 0.42, throttleTick: true)
+    }
+
+    func playRepDelta(heavy: Bool) {
+        guard isEnabled else { return }
+        enqueue(heavy ? .repDeltaHeavy : .repDeltaLight, volume: heavy ? 0.78 : 0.60, throttleTick: false)
+    }
+
+    // Backwards-Compatible Forwarding Wrappers
+    func playVernierTick(major: Bool) {
+        playWeightTick(major: major, isPlateMilestone: false)
     }
 
     func playPlateClink(heavy: Bool) {
-        guard isEnabled else { return }
-        play(buffer: heavy ? clinkHeavyBuffer : clinkLightBuffer, volume: heavy ? 0.78 : 0.62)
+        playWeightDelta(heavy: heavy)
     }
 
+    // Workout Events
     func playPlateRack() {
         guard isEnabled else { return }
-        play(buffer: rackBuffer, volume: 0.78)
+        enqueue(.plateRack, volume: 0.78, throttleTick: false)
     }
 
     func playPRChime() {
         guard isEnabled else { return }
-        play(buffer: prChimeBuffer, volume: 0.82)
+        enqueue(.prChime, volume: 0.82, throttleTick: false)
     }
 
-    // MARK: - Audio Engine Lifecycle
+    func playRestComplete() {
+        guard isEnabled else { return }
+        enqueue(.restComplete, volume: 0.68, throttleTick: false)
+    }
 
-    private func play(buffer: AVAudioPCMBuffer?, volume: Float) {
-        if !setupAttempted {
-            setupAudioGraph()
-        }
-        guard engineReady, let engine = engine, !players.isEmpty else { return }
+    // MARK: - Serial Audio Queue Engine
 
-        let targetBuffer: AVAudioPCMBuffer? = buffer
-        guard let pcm = targetBuffer else { return }
+    private func enqueue(_ kind: SoundKind, volume: Float, throttleTick: Bool) {
+        audioQueue.async { [weak self] in
+            guard let self = self, self.isEnabled else { return }
+            if throttleTick {
+                let now = ProcessInfo.processInfo.systemUptime
+                guard now - self.lastTickTime >= self.minTickGap else { return }
+                self.lastTickTime = now
+            }
+            if !self.setupAttempted {
+                self.setupAudioGraphOnQueue()
+            }
+            guard self.engineReady, let engine = self.engine, !self.players.isEmpty else { return }
+            guard let buffer = self.bufferOnQueue(for: kind) else { return }
 
-        if !engine.isRunning {
-            do {
-                try engine.start()
-            } catch {
-                engineReady = false
-                return
+            if !engine.isRunning {
+                do {
+                    try engine.start()
+                } catch {
+                    self.engineReady = false
+                    return
+                }
+            }
+
+            let player = self.players[self.nextVoiceIndex]
+            self.nextVoiceIndex = (self.nextVoiceIndex + 1) % self.players.count
+            player.volume = volume
+            player.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+            if !player.isPlaying {
+                player.play()
             }
         }
+    }
 
-        let player = players[nextVoiceIndex]
-        nextVoiceIndex = (nextVoiceIndex + 1) % players.count
-        player.volume = volume
-        player.scheduleBuffer(pcm, at: nil, options: .interrupts, completionHandler: nil)
-        if !player.isPlaying {
-            player.play()
+    private func bufferOnQueue(for kind: SoundKind) -> AVAudioPCMBuffer? {
+        switch kind {
+        case .weightTickMinor: return weightTickMinorBuffer
+        case .weightTickMajor: return weightTickMajorBuffer
+        case .weightMilestone: return weightMilestoneBuffer
+        case .weightDeltaLight: return weightDeltaLightBuffer
+        case .weightDeltaHeavy: return weightDeltaHeavyBuffer
+        case .repTickMinor: return repTickMinorBuffer
+        case .repTickMajor: return repTickMajorBuffer
+        case .repDeltaLight: return repDeltaLightBuffer
+        case .repDeltaHeavy: return repDeltaHeavyBuffer
+        case .plateRack: return rackBuffer
+        case .prChime: return prChimeBuffer
+        case .restComplete: return restCompleteBuffer
         }
     }
 
-    private func setupAudioGraph() {
+    private func setupAudioGraphOnQueue() {
         setupAttempted = true
 
-        // Configure ambient audio session that mixes cleanly with user's workout music.
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
             try session.setActive(true, options: [])
         } catch {
-            // Headless simulator or restricted audio context — gracefully no-op.
             engineReady = false
             return
         }
@@ -109,15 +199,24 @@ final class PlateAudioEngine {
             engineReady = false
             return
         }
-        self.format = monoFormat
 
-        // Pre-synthesize all 6 metallic PCM buffers in memory (total < 150 KB).
-        tickMinorBuffer = synthesizeTick(duration: 0.018, baseFreq: 2450, decay: 185, clickGain: 0.55, format: monoFormat)
-        tickMajorBuffer = synthesizeTick(duration: 0.034, baseFreq: 1240, decay: 105, clickGain: 0.72, format: monoFormat)
-        clinkLightBuffer = synthesizePlateClink(duration: 0.095, fundamental: 710, thudFreq: 210, hasBounce: false, format: monoFormat)
-        clinkHeavyBuffer = synthesizePlateClink(duration: 0.135, fundamental: 430, thudFreq: 142, hasBounce: true, format: monoFormat)
+        // Synthesize Weight Family (deep cast-iron Olympic plates)
+        weightTickMinorBuffer = synthesizeKnurledTick(duration: 0.020, baseFreq: 1620, thudFreq: 210, decay: 175, format: monoFormat)
+        weightTickMajorBuffer = synthesizeKnurledTick(duration: 0.042, baseFreq: 680, thudFreq: 165, decay: 86, format: monoFormat)
+        weightMilestoneBuffer = synthesizeCastIronPlate(duration: 0.110, fundamental: 490, thudFreq: 145, hasBounce: true, format: monoFormat)
+        weightDeltaLightBuffer = synthesizeCastIronPlate(duration: 0.095, fundamental: 640, thudFreq: 185, hasBounce: false, format: monoFormat)
+        weightDeltaHeavyBuffer = synthesizeCastIronPlate(duration: 0.140, fundamental: 390, thudFreq: 130, hasBounce: true, format: monoFormat)
+
+        // Synthesize Reps Family (bright hollow Olympic bar sleeve + calibrated bench-press steel plate clank)
+        repTickMinorBuffer = synthesizeBenchPressClank(duration: 0.028, fundamental: 1120, doubleHit: false, decayScale: 1.45, format: monoFormat)
+        repTickMajorBuffer = synthesizeBenchPressClank(duration: 0.072, fundamental: 1020, doubleHit: true, decayScale: 0.92, format: monoFormat)
+        repDeltaLightBuffer = synthesizeBenchPressClank(duration: 0.088, fundamental: 1080, doubleHit: true, decayScale: 0.85, format: monoFormat)
+        repDeltaHeavyBuffer = synthesizeBenchPressClank(duration: 0.125, fundamental: 960, doubleHit: true, decayScale: 0.68, format: monoFormat)
+
+        // Synthesize Workout Event Sounds
         rackBuffer = synthesizePlateRack(duration: 0.155, format: monoFormat)
         prChimeBuffer = synthesizePRChime(duration: 0.42, format: monoFormat)
+        restCompleteBuffer = synthesizeRestComplete(duration: 0.28, format: monoFormat)
 
         let audioEngine = AVAudioEngine()
         var voicePool: [AVAudioPlayerNode] = []
@@ -142,14 +241,14 @@ final class PlateAudioEngine {
         }
     }
 
-    // MARK: - Modal Physical Synthesis (Cast Iron & Knurled Steel)
+    // MARK: - Modal Physical Synthesis
 
-    /// Crisp machined-steel vernier ratchet click.
-    private func synthesizeTick(
+    /// Deep knurled-steel vernier click for Weight ruler ticks.
+    private func synthesizeKnurledTick(
         duration: Double,
         baseFreq: Double,
+        thudFreq: Double,
         decay: Double,
-        clickGain: Double,
         format: AVAudioFormat
     ) -> AVAudioPCMBuffer? {
         let frameCount = AVAudioFrameCount(duration * sampleRate)
@@ -157,35 +256,33 @@ final class PlateAudioEngine {
               let channel = buffer.floatChannelData?[0] else { return nil }
         buffer.frameLength = frameCount
 
-        // Inharmonic steel modal ratios
         let partials: [(Double, Double, Double)] = [
-            (1.0, 0.50, decay),
-            (2.38, 0.34, decay * 1.35),
-            (3.92, 0.22, decay * 1.85),
+            (1.0, 0.48, decay),
+            (2.38, 0.30, decay * 1.35),
+            (3.92, 0.18, decay * 1.85),
         ]
 
         var lcg: UInt64 = 0x5DEECE66D
         for i in 0..<Int(frameCount) {
             let t = Double(i) / sampleRate
             let attack = min(1.0, t / 0.0006)
-            var sample = 0.0
+            var sample = 0.28 * sin(2.0 * .pi * thudFreq * t) * exp(-120.0 * t)
 
             for (ratio, amp, rate) in partials {
                 sample += amp * sin(2.0 * .pi * baseFreq * ratio * t) * exp(-rate * t)
             }
 
-            // Ultra-short metallic impact impulse
             lcg = lcg &* 6364136223846793005 &+ 1442695040888963407
             let noise = (Double(lcg >> 33) / Double(UInt32.max)) * 2.0 - 1.0
-            sample += clickGain * noise * exp(-1400.0 * t)
+            sample += 0.50 * noise * exp(-1350.0 * t)
 
-            channel[i] = Float(max(-0.95, min(0.95, sample * attack * 0.65)))
+            channel[i] = Float(max(-0.95, min(0.95, sample * attack * 0.68)))
         }
         return buffer
     }
 
-    /// Authentic cast-iron weight-plate clink with inharmonic modal partials (1.0, 2.76, 5.40, 8.93).
-    private func synthesizePlateClink(
+    /// Deep, weighty cast-iron Olympic weight-plate clink (`1.0, 2.76, 5.40, 8.93` iron modes).
+    private func synthesizeCastIronPlate(
         duration: Double,
         fundamental: Double,
         thudFreq: Double,
@@ -198,45 +295,97 @@ final class PlateAudioEngine {
         buffer.frameLength = frameCount
 
         let partials: [(Double, Double, Double)] = [
-            (1.00, 0.42, 34.0),
-            (2.76, 0.36, 48.0),
-            (5.40, 0.24, 74.0),
-            (8.93, 0.14, 115.0),
+            (1.00, 0.44, 32.0),
+            (2.76, 0.34, 46.0),
+            (5.40, 0.22, 72.0),
+            (8.93, 0.12, 110.0),
         ]
 
         var lcg: UInt64 = 0x9E3779B97F4A7C15
-        let bounceTime = 0.024
+        let bounceTime = 0.026
 
         for i in 0..<Int(frameCount) {
             let t = Double(i) / sampleRate
             let attack = min(1.0, t / 0.0008)
-            var sample = 0.0
+            var sample = 0.36 * sin(2.0 * .pi * thudFreq * t) * exp(-58.0 * t)
 
-            // Primary cast-iron strike
             for (ratio, amp, rate) in partials {
                 sample += amp * sin(2.0 * .pi * fundamental * ratio * t) * exp(-rate * t)
             }
-            // Low iron body mass thud
-            sample += 0.30 * sin(2.0 * .pi * thudFreq * t) * exp(-65.0 * t)
 
-            // Secondary plate settle bounce for heavy plates (±25 lb / ±10 kg)
             if hasBounce && t >= bounceTime {
                 let tb = t - bounceTime
                 let bAttack = min(1.0, tb / 0.0008)
                 for (ratio, amp, rate) in partials {
-                    sample += 0.46 * amp * sin(2.0 * .pi * (fundamental * 1.04) * ratio * tb) * exp(-rate * 1.15 * tb) * bAttack
+                    sample += 0.48 * amp * sin(2.0 * .pi * (fundamental * 1.05) * ratio * tb) * exp(-rate * 1.15 * tb) * bAttack
                 }
             }
 
-            // Crisp metallic contact transient
             lcg = lcg &* 2862933555777941757 &+ 3037000493
             let noise = (Double(lcg >> 33) / Double(UInt32.max)) * 2.0 - 1.0
-            sample += 0.42 * noise * exp(-820.0 * t)
+            sample += 0.38 * noise * exp(-820.0 * t)
 
-            // Soft limiter + smooth tail fade
             let tailFade = i > Int(frameCount) - 180 ? Double(Int(frameCount) - i) / 180.0 : 1.0
-            let shaped = tanh(sample * attack * 0.92) * tailFade
-            channel[i] = Float(shaped * 0.72)
+            channel[i] = Float(tanh(sample * attack * 0.92) * tailFade * 0.74)
+        }
+        return buffer
+    }
+
+    /// Distinct Bench-Press Metal Plate Clank: bright hollow Olympic barbell sleeve ping +
+    /// two calibrated iron plates striking sharply with a 14ms plate-on-bar double-clank impulse.
+    private func synthesizeBenchPressClank(
+        duration: Double,
+        fundamental: Double,
+        doubleHit: Bool,
+        decayScale: Double,
+        format: AVAudioFormat
+    ) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        // Bright hollow sleeve + calibrated steel ring overtones (2.65x / 4.82x / 7.4x)
+        let partials: [(Double, Double, Double)] = [
+            (1.00, 0.40, 36.0 * decayScale),
+            (2.65, 0.36, 48.0 * decayScale),
+            (4.82, 0.26, 68.0 * decayScale),
+            (7.40, 0.16, 105.0 * decayScale),
+        ]
+
+        var lcg: UInt64 = 0x71D67FFFEDA60000
+        let clankOffset = 0.014
+
+        for i in 0..<Int(frameCount) {
+            let t = Double(i) / sampleRate
+            let attack = min(1.0, t / 0.0004)
+            var sample = 0.0
+
+            // Primary bright steel ping
+            for (ratio, amp, rate) in partials {
+                sample += amp * sin(2.0 * .pi * fundamental * ratio * t) * exp(-rate * t)
+            }
+
+            // Sharp 14ms plate-on-bar second clank (signature bench-press double-clink)
+            if doubleHit && t >= clankOffset {
+                let td = t - clankOffset
+                let dAttack = min(1.0, td / 0.0004)
+                for (ratio, amp, rate) in partials {
+                    sample += 0.62 * amp * sin(2.0 * .pi * (fundamental * 1.11) * ratio * td) * exp(-rate * 1.10 * td) * dAttack
+                }
+            }
+
+            // Crisp metallic edge strike transient
+            lcg = lcg &* 6364136223846793005 &+ 1442695040888963407
+            let noise = (Double(lcg >> 33) / Double(UInt32.max)) * 2.0 - 1.0
+            var transient = 0.46 * noise * exp(-1250.0 * t)
+            if doubleHit && t >= clankOffset {
+                transient += 0.30 * noise * exp(-1350.0 * (t - clankOffset))
+            }
+            sample += transient
+
+            let tailFade = i > Int(frameCount) - 160 ? Double(Int(frameCount) - i) / 160.0 : 1.0
+            channel[i] = Float(tanh(sample * attack * 0.94) * tailFade * 0.72)
         }
         return buffer
     }
@@ -252,13 +401,10 @@ final class PlateAudioEngine {
         for i in 0..<Int(frameCount) {
             let t = Double(i) / sampleRate
             let attack = min(1.0, t / 0.001)
-            // Deep solid barbell/J-cup impact
             let thud = 0.55 * sin(2.0 * .pi * (128.0 - 32.0 * min(t * 14.0, 1.0)) * t) * exp(-36.0 * t)
-            // Metallic sleeve ring
             let ring = 0.30 * sin(2.0 * .pi * 560.0 * t) * exp(-28.0 * t)
                 + 0.22 * sin(2.0 * .pi * 1545.0 * t) * exp(-46.0 * t)
                 + 0.14 * sin(2.0 * .pi * 3024.0 * t) * exp(-78.0 * t)
-            // Slight secondary settle click at 38ms
             let settle: Double
             if t >= 0.038 {
                 let ts = t - 0.038
@@ -286,10 +432,10 @@ final class PlateAudioEngine {
         buffer.frameLength = frameCount
 
         let tones: [(Double, Double, Double, Double)] = [
-            (587.33, 0.00, 0.34, 7.5),   // D5
-            (880.00, 0.045, 0.32, 8.2),  // A5
-            (1174.66, 0.09, 0.30, 9.0),  // D6
-            (1760.00, 0.09, 0.16, 13.0), // A6 shimmer
+            (587.33, 0.00, 0.34, 7.5),
+            (880.00, 0.045, 0.32, 8.2),
+            (1174.66, 0.09, 0.30, 9.0),
+            (1760.00, 0.09, 0.16, 13.0),
         ]
 
         for i in 0..<Int(frameCount) {
@@ -302,6 +448,32 @@ final class PlateAudioEngine {
             }
             let tailFade = i > Int(frameCount) - 400 ? Double(Int(frameCount) - i) / 400.0 : 1.0
             channel[i] = Float(tanh(sample) * tailFade * 0.72)
+        }
+        return buffer
+    }
+
+    /// Gentle two-tone chime signaling rest completion without disrupting workout music.
+    private func synthesizeRestComplete(duration: Double, format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        let tones: [(Double, Double, Double, Double)] = [
+            (783.99, 0.00, 0.34, 11.0),  // G5
+            (1046.50, 0.09, 0.38, 10.0), // C6
+        ]
+
+        for i in 0..<Int(frameCount) {
+            let t = Double(i) / sampleRate
+            var sample = 0.0
+            for (freq, onset, amp, decay) in tones where t >= onset {
+                let dt = t - onset
+                let env = min(1.0, dt / 0.004) * exp(-decay * dt)
+                sample += amp * (sin(2.0 * .pi * freq * dt) + 0.18 * sin(2.0 * .pi * freq * 2.0 * dt)) * env
+            }
+            let tailFade = i > Int(frameCount) - 300 ? Double(Int(frameCount) - i) / 300.0 : 1.0
+            channel[i] = Float(tanh(sample) * tailFade * 0.65)
         }
         return buffer
     }
