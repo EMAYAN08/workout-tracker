@@ -37,9 +37,9 @@ final class ThemeStore {
         ThemeTokens.resolvePalette(
             scheme: effectiveScheme,
             accentId: settings.accentId,
-            chartId: settings.chartId,
+            chartId: settings.accentId,
             customAccentHex: settings.accentHex,
-            customChartHex: settings.chartHex,
+            customChartHex: settings.accentHex,
             highContrast: settings.highContrast
         )
     }
@@ -48,24 +48,25 @@ final class ThemeStore {
         ThemeTokens.resolvePalette(
             scheme: .light,
             accentId: settings.accentId,
-            chartId: settings.chartId,
+            chartId: settings.accentId,
             customAccentHex: settings.accentHex,
-            customChartHex: settings.chartHex
+            customChartHex: settings.accentHex
         )
     }
 
-    var currentAccentLabel: String {
+    var currentThemeLabel: String {
         if settings.accentId == ThemeTokens.customColorId {
             return settings.accentHex.isEmpty ? "Custom" : settings.accentHex.uppercased()
         }
         return ThemeTokens.accentSwatches.first(where: { $0.id == settings.accentId })?.label ?? "Steel"
     }
 
+    var currentAccentLabel: String {
+        currentThemeLabel
+    }
+
     var currentChartLabel: String {
-        if settings.chartId == ThemeTokens.customColorId {
-            return settings.chartHex.isEmpty ? "Custom" : settings.chartHex.uppercased()
-        }
-        return ThemeTokens.chartSwatches.first(where: { $0.id == settings.chartId })?.label ?? "Olive"
+        currentThemeLabel
     }
 
     func applyLoaded(_ loaded: ThemeSettings, forcedScheme: AppColorScheme? = nil) {
@@ -89,28 +90,35 @@ final class ThemeStore {
         persistNow()
     }
 
-    func setAccent(id: String) {
+    func setThemeColor(id: String) {
         settings.accentId = id
-        persistNow()
-    }
-
-    func setChart(id: String) {
         settings.chartId = id
         persistNow()
     }
 
-    func setAccentCustom(hex: String) {
+    func setThemeCustomColor(hex: String) {
         guard let normalized = ThemeTokens.normalizeHex(hex) else { return }
         settings.accentId = ThemeTokens.customColorId
+        settings.chartId = ThemeTokens.customColorId
         settings.accentHex = normalized
+        settings.chartHex = normalized
         persistDebounced()
     }
 
+    func setAccent(id: String) {
+        setThemeColor(id: id)
+    }
+
+    func setChart(id: String) {
+        setThemeColor(id: id)
+    }
+
+    func setAccentCustom(hex: String) {
+        setThemeCustomColor(hex: hex)
+    }
+
     func setChartCustom(hex: String) {
-        guard let normalized = ThemeTokens.normalizeHex(hex) else { return }
-        settings.chartId = ThemeTokens.customColorId
-        settings.chartHex = normalized
-        persistDebounced()
+        setThemeCustomColor(hex: hex)
     }
 
     private func persistNow() {

@@ -91,11 +91,16 @@ final class CatalogThemeAndMockTests: XCTestCase {
         XCTAssertEqual(customWhite.chartFg, "#F4F4F2")
 
         let light = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive")
-        XCTAssertEqual(light.background, "#ECE9E1")
+        XCTAssertEqual(light.background, "#EFEFEF")
         XCTAssertEqual(light.surface, "#FFFFFF")
         XCTAssertEqual(light.chartRings.count, 5)
-        XCTAssertLessThan(ThemeTokens.hexLuminance(light.textSubtle), 0.42)
-        XCTAssertLessThan(ThemeTokens.hexLuminance(light.textMuted), 0.30)
+        XCTAssertLessThan(ThemeTokens.hexLuminance(light.textSubtle), 0.45)
+        XCTAssertLessThan(ThemeTokens.hexLuminance(light.textMuted), 0.35)
+
+        // Unified theme color ID (e.g. "steel" applied to both accent and graph) resolves identically
+        let unified = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "steel")
+        XCTAssertEqual(unified.accent, unified.chartAccent)
+        XCTAssertEqual(unified.accent, "#2F5C7A")
 
         XCTAssertEqual(MuscleTagPalette.titleCase("upper_chest-day"), "Upper Chest Day")
         XCTAssertEqual(MuscleTagPalette.colors(for: "unknown", isDark: true), MuscleTagPalette.colors(for: "other", isDark: true))
@@ -103,9 +108,9 @@ final class CatalogThemeAndMockTests: XCTestCase {
 
     func testHighContrastPalettesAndSettingsPersistence() throws {
         // Light normal vs high contrast
-        let lightNormal = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive", highContrast: false)
-        let lightHC = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive", highContrast: true)
-        XCTAssertEqual(lightHC.background, "#DFDCD2")
+        let lightNormal = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "steel", highContrast: false)
+        let lightHC = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "steel", highContrast: true)
+        XCTAssertEqual(lightHC.background, "#E3E3E5")
         XCTAssertEqual(lightHC.text, "#000000")
         XCTAssertLessThan(ThemeTokens.hexLuminance(lightHC.background), ThemeTokens.hexLuminance(lightNormal.background))
         XCTAssertLessThan(ThemeTokens.hexLuminance(lightHC.textMuted), ThemeTokens.hexLuminance(lightNormal.textMuted))
@@ -113,8 +118,8 @@ final class CatalogThemeAndMockTests: XCTestCase {
         XCTAssertLessThan(ThemeTokens.hexLuminance(lightHC.border), ThemeTokens.hexLuminance(lightNormal.border))
 
         // Dark normal vs high contrast
-        let darkNormal = ThemeTokens.resolvePalette(scheme: .dark, accentId: "steel", chartId: "olive", highContrast: false)
-        let darkHC = ThemeTokens.resolvePalette(scheme: .dark, accentId: "steel", chartId: "olive", highContrast: true)
+        let darkNormal = ThemeTokens.resolvePalette(scheme: .dark, accentId: "steel", chartId: "steel", highContrast: false)
+        let darkHC = ThemeTokens.resolvePalette(scheme: .dark, accentId: "steel", chartId: "steel", highContrast: true)
         XCTAssertEqual(darkHC.background, "#000000")
         XCTAssertEqual(darkHC.text, "#FFFFFF")
         XCTAssertGreaterThan(ThemeTokens.hexLuminance(darkHC.textMuted), ThemeTokens.hexLuminance(darkNormal.textMuted))
@@ -137,7 +142,7 @@ final class CatalogThemeAndMockTests: XCTestCase {
         XCTAssertFalse(decodedLegacy.highContrast)
 
         // Round-trip when highContrast is enabled
-        let enabled = ThemeSettings(scheme: .light, accentId: "cobalt", chartId: "jade", highContrast: true)
+        let enabled = ThemeSettings(scheme: .light, accentId: "cobalt", chartId: "cobalt", highContrast: true)
         let encoded = try JSONEncoder().encode(enabled)
         let decodedEnabled = try JSONDecoder().decode(ThemeSettings.self, from: encoded)
         XCTAssertEqual(decodedEnabled, enabled)

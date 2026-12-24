@@ -16,19 +16,13 @@ struct SettingsView: View {
     @State private var showWipeConfirm = false
     @State private var statusMessage: String?
 
-    @State private var activeColorPicker: ColorPickerTarget?
+    @State private var showColorPicker = false
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "2.0.0"
         let build = info?["CFBundleVersion"] as? String ?? "22"
         return "Version \(short) (\(build))"
-    }
-
-    private enum ColorPickerTarget: Identifiable {
-        case accent
-        case chart
-        var id: String { self == .accent ? "accent" : "chart" }
     }
 
     private let restOptions = [30, 45, 60, 90, 120, 150, 180, 240, 300]
@@ -242,16 +236,16 @@ struct SettingsView: View {
                             }
                         }
 
-                        // 2. APPEARANCE — Theme, Accent Color, Graph Color unified
+                        // 2. APPEARANCE — Dark/Light, High Contrast, and Unified Theme Color
                         settingsGroup(title: "APPEARANCE", palette: palette, isDark: isDark) {
                             VStack(spacing: 0) {
-                                // Theme (Dropdown Menu)
+                                // Appearance (Dark / Light Dropdown Menu)
                                 settingsRow(
                                     icon: isDark ? "moon" : "sun.max",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
-                                    title: "Theme",
-                                    subtitle: isDark ? "Obsidian dark" : "Warm stone light",
+                                    title: "Appearance",
+                                    subtitle: isDark ? "Obsidian dark" : "Neutral light",
                                     palette: palette,
                                     isDark: isDark
                                 ) {
@@ -318,11 +312,11 @@ struct SettingsView: View {
 
                                 insetDivider(palette: palette, isDark: isDark)
 
-                                // Accent Color
+                                // Unified Theme Color (App & Graphs)
                                 colorSwatchSection(
                                     icon: "paintpalette",
-                                    title: "Accent Color",
-                                    currentLabel: themeStore.currentAccentLabel,
+                                    title: "Theme",
+                                    currentLabel: "\(themeStore.currentThemeLabel) · App & graphs",
                                     selectedId: themeStore.settings.accentId,
                                     currentColor: palette.accentColor,
                                     swatches: ThemeTokens.accentSwatches,
@@ -330,33 +324,11 @@ struct SettingsView: View {
                                     palette: palette,
                                     onSelectSwatch: { id in
                                         HapticEngine.selection()
-                                        themeStore.setAccent(id: id)
+                                        themeStore.setThemeColor(id: id)
                                     },
                                     onOpenPicker: {
                                         HapticEngine.light()
-                                        activeColorPicker = .accent
-                                    }
-                                )
-
-                                insetDivider(palette: palette, isDark: isDark)
-
-                                // Graph Color
-                                colorSwatchSection(
-                                    icon: "chart.xyaxis.line",
-                                    title: "Graph Color",
-                                    currentLabel: themeStore.currentChartLabel,
-                                    selectedId: themeStore.settings.chartId,
-                                    currentColor: palette.chartAccentColor,
-                                    swatches: ThemeTokens.chartSwatches,
-                                    isDark: isDark,
-                                    palette: palette,
-                                    onSelectSwatch: { id in
-                                        HapticEngine.selection()
-                                        themeStore.setChart(id: id)
-                                    },
-                                    onOpenPicker: {
-                                        HapticEngine.light()
-                                        activeColorPicker = .chart
+                                        showColorPicker = true
                                     }
                                 )
                             }
@@ -566,18 +538,14 @@ struct SettingsView: View {
         } message: {
             Text("This permanently clears workouts, routines, and custom exercises from this device.")
         }
-        .sheet(item: $activeColorPicker) { target in
+        .sheet(isPresented: $showColorPicker) {
             ColorPickerSheet(
-                title: target == .accent ? "Custom Accent Color" : "Custom Graph Color",
-                initialHex: target == .accent ? themeStore.palette.accent : themeStore.palette.chartAccent,
+                title: "Custom Theme Color",
+                initialHex: themeStore.palette.accent,
                 palette: themeStore.palette,
                 isDark: themeStore.isDark
             ) { hex in
-                if target == .accent {
-                    themeStore.setAccentCustom(hex: hex)
-                } else {
-                    themeStore.setChartCustom(hex: hex)
-                }
+                themeStore.setThemeCustomColor(hex: hex)
             }
             .preferredColorScheme(themeStore.colorScheme)
         }

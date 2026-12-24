@@ -663,16 +663,16 @@ struct AmbientBackdrop: View {
                 ],
                 colors: [
                     palette.backgroundColor,
-                    palette.accentColor.opacity(isDark ? 0.14 : 0.055),
+                    palette.accentColor.opacity(isDark ? 0.14 : 0.032),
                     palette.backgroundColor,
 
                     palette.backgroundColor,
                     palette.backgroundColor,
-                    palette.chartAccentColor.opacity(isDark ? 0.06 : 0.03),
+                    palette.chartAccentColor.opacity(isDark ? 0.06 : 0.018),
 
                     palette.backgroundColor,
                     palette.backgroundColor,
-                    palette.chartAccentColor.opacity(isDark ? 0.09 : 0.04),
+                    palette.chartAccentColor.opacity(isDark ? 0.09 : 0.024),
                 ]
             )
             .ignoresSafeArea()
