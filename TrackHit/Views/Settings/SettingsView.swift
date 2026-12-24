@@ -19,7 +19,6 @@ struct SettingsView: View {
     @State private var activeColorPicker: ColorPickerTarget?
     @Namespace private var themeTrackNamespace
     @Namespace private var unitTrackNamespace
-    @Namespace private var restTrackNamespace
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
@@ -34,7 +33,7 @@ struct SettingsView: View {
         var id: String { self == .accent ? "accent" : "chart" }
     }
 
-    private let restOptions = [60, 90, 120, 180]
+    private let restOptions = [30, 45, 60, 90, 120, 150, 180, 240, 300]
     private let legalBase = "https://emayan08.github.io/workout-tracker"
 
     // Unified alignment constants: 14pt card inset + 30pt icon badge + 12pt gap = 56pt vertical text spine
@@ -67,8 +66,8 @@ struct SettingsView: View {
                                 // Weight Units
                                 settingsRow(
                                     icon: "scalemass",
-                                    iconColor: palette.accentColor,
-                                    iconBackground: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
                                     title: "Weight Units",
                                     subtitle: "Pounds or kilograms",
                                     palette: palette,
@@ -106,64 +105,60 @@ struct SettingsView: View {
 
                                 insetDivider(palette: palette, isDark: isDark)
 
-                                // Default Rest Timer
-                                VStack(alignment: .leading, spacing: 10) {
-                                    HStack(spacing: iconTextGap) {
-                                        iconBadge(
-                                            systemName: "timer",
-                                            foreground: palette.accentColor,
-                                            background: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
-                                            isDark: isDark
-                                        )
-                                        VStack(alignment: .leading, spacing: 1.5) {
-                                            Text("Default Rest Timer")
-                                                .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
-                                                .foregroundStyle(palette.textColor)
-                                            Text("Auto-starts after each logged set")
-                                                .font(TrackHitTypography.ui(size: 12))
-                                                .foregroundStyle(palette.textMutedColor)
-                                        }
-                                        Spacer(minLength: 8)
-                                        Text(formatRestLabel(workoutStore.restTargetSec))
-                                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                                            .monospacedDigit()
-                                            .foregroundStyle(palette.accentColor)
-                                            .padding(.horizontal, 9)
-                                            .padding(.vertical, 4)
-                                            .background(Capsule(style: .continuous).fill(palette.accentSoftFillColor))
-                                    }
-
-                                    segmentedTrack(palette: palette, isDark: isDark) {
+                                // Default Rest Timer (Dropdown Menu)
+                                settingsRow(
+                                    icon: "timer",
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
+                                    title: "Default Rest Timer",
+                                    subtitle: "Auto-starts after each logged set",
+                                    palette: palette,
+                                    isDark: isDark
+                                ) {
+                                    Menu {
                                         ForEach(restOptions, id: \.self) { sec in
-                                            let label = formatRestLabel(sec)
-                                            trackOptionPill(
-                                                title: label,
-                                                selected: workoutStore.restTargetSec == sec,
-                                                id: "settings.rest.\(sec)",
-                                                matchId: "restTrackPill",
-                                                namespace: restTrackNamespace,
-                                                palette: palette,
-                                                expand: true
-                                            ) {
+                                            Button {
                                                 HapticEngine.selection()
-                                                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                                    workoutStore.setRestTargetSec(sec)
+                                                workoutStore.setRestTargetSec(sec)
+                                            } label: {
+                                                if workoutStore.restTargetSec == sec {
+                                                    Label(formatRestLabel(sec), systemImage: "checkmark")
+                                                } else {
+                                                    Text(formatRestLabel(sec))
                                                 }
                                             }
+                                            .accessibilityIdentifier("settings.rest.\(sec)")
                                         }
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Text(formatRestLabel(workoutStore.restTargetSec))
+                                                .font(TrackHitTypography.ui(size: 13, weight: .bold))
+                                                .monospacedDigit()
+                                            Image(systemName: "chevron.up.chevron.down")
+                                                .font(.system(size: 10, weight: .semibold))
+                                                .foregroundStyle(palette.textSubtleColor)
+                                        }
+                                        .foregroundStyle(palette.textColor)
+                                        .padding(.horizontal, 12)
+                                        .frame(height: 34)
+                                        .background(Capsule(style: .continuous).fill(palette.surface2Color))
+                                        .overlay(
+                                            Capsule(style: .continuous)
+                                                .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.75)
+                                        )
+                                        .frame(minHeight: 40)
+                                        .contentShape(Capsule())
                                     }
-                                    .padding(.leading, iconBadgeSize + iconTextGap)
+                                    .accessibilityIdentifier("settings.restMenu")
                                 }
-                                .padding(.horizontal, rowHorizontalPadding)
-                                .padding(.vertical, 12)
 
                                 insetDivider(palette: palette, isDark: isDark)
 
                                 // Plate Sound Effects
                                 settingsToggleRow(
                                     icon: "speaker.wave.2",
-                                    iconColor: palette.accentColor,
-                                    iconBackground: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
                                     title: "Plate Sound Effects",
                                     subtitle: "Cast-iron ticks & clinks — mixes with music",
                                     isOn: Binding(
@@ -180,8 +175,8 @@ struct SettingsView: View {
                                 // Haptic Feedback
                                 settingsToggleRow(
                                     icon: "iphone.radiowaves.left.and.right",
-                                    iconColor: palette.accentColor,
-                                    iconBackground: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
                                     title: "Haptic Feedback",
                                     subtitle: "Precision clicks on vernier dial & sets",
                                     isOn: Binding(
@@ -212,13 +207,13 @@ struct SettingsView: View {
                                                     .font(TrackHitTypography.ui(size: 12.5, weight: .bold))
                                                     .lineLimit(1)
                                             }
-                                            .foregroundStyle(palette.accentColor)
+                                            .foregroundStyle(palette.textColor)
                                             .frame(maxWidth: .infinity)
                                             .frame(height: 36)
-                                            .background(Capsule(style: .continuous).fill(palette.accentSoftFillColor))
+                                            .background(Capsule(style: .continuous).fill(palette.surface2Color))
                                             .overlay(
                                                 Capsule(style: .continuous)
-                                                    .strokeBorder(palette.accentColor.opacity(isDark ? 0.25 : 0.35), lineWidth: 0.75)
+                                                    .strokeBorder(palette.borderColor.opacity(isDark ? 0.65 : 0.85), lineWidth: 0.75)
                                             )
                                             .frame(minHeight: 42)
                                             .contentShape(Capsule())
@@ -252,8 +247,7 @@ struct SettingsView: View {
                                         .accessibilityIdentifier("settings.testRepClink")
                                     }
                                 }
-                                .padding(.leading, dividerLeadingInset)
-                                .padding(.trailing, rowHorizontalPadding)
+                                .padding(.horizontal, rowHorizontalPadding)
                                 .padding(.top, 2)
                                 .padding(.bottom, 12)
                             }
@@ -386,10 +380,8 @@ struct SettingsView: View {
 
                                 settingsToggleRow(
                                     icon: "sparkles",
-                                    iconColor: workoutStore.useMock ? palette.accentColor : palette.textColor,
-                                    iconBackground: workoutStore.useMock
-                                        ? palette.accentColor.opacity(isDark ? 0.18 : 0.13)
-                                        : palette.surface2Color,
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
                                     title: "Sample Data",
                                     subtitle: "Preview charts with 130 days of demo logs",
                                     isOn: Binding(
@@ -446,6 +438,7 @@ struct SettingsView: View {
                                         systemName: "trash",
                                         foreground: palette.dangerColor,
                                         background: palette.dangerColor.opacity(isDark ? 0.18 : 0.13),
+                                        palette: palette,
                                         isDark: isDark
                                     )
                                     VStack(alignment: .leading, spacing: 1.5) {
@@ -576,8 +569,9 @@ struct SettingsView: View {
         HStack(spacing: 10) {
             iconBadge(
                 systemName: "checkmark.circle",
-                foreground: palette.accentColor,
-                background: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                foreground: palette.textColor,
+                background: palette.surface2Color,
+                palette: palette,
                 isDark: isDark
             )
             Text(message)
@@ -625,6 +619,7 @@ struct SettingsView: View {
         systemName: String,
         foreground: Color,
         background: Color,
+        palette: ResolvedPalette,
         isDark: Bool
     ) -> some View {
         ZStack {
@@ -633,8 +628,8 @@ struct SettingsView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 8.5, style: .continuous)
                         .strokeBorder(
-                            foreground.opacity(isDark ? 0.16 : 0.14),
-                            lineWidth: 0.5
+                            palette.borderColor.opacity(isDark ? 0.55 : 0.78),
+                            lineWidth: 0.6
                         )
                 )
             Image(systemName: systemName)
@@ -672,7 +667,7 @@ struct SettingsView: View {
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         HStack(spacing: iconTextGap) {
-            iconBadge(systemName: icon, foreground: iconColor, background: iconBackground, isDark: isDark)
+            iconBadge(systemName: icon, foreground: iconColor, background: iconBackground, palette: palette, isDark: isDark)
 
             VStack(alignment: .leading, spacing: 1.5) {
                 Text(title)
@@ -708,7 +703,7 @@ struct SettingsView: View {
         isDark: Bool
     ) -> some View {
         HStack(spacing: iconTextGap) {
-            iconBadge(systemName: icon, foreground: iconColor, background: iconBackground, isDark: isDark)
+            iconBadge(systemName: icon, foreground: iconColor, background: iconBackground, palette: palette, isDark: isDark)
 
             Toggle(isOn: isOn) {
                 VStack(alignment: .leading, spacing: 1.5) {
@@ -826,8 +821,9 @@ struct SettingsView: View {
             HStack(spacing: iconTextGap) {
                 iconBadge(
                     systemName: icon,
-                    foreground: currentColor,
-                    background: currentColor.opacity(isDark ? 0.18 : 0.14),
+                    foreground: palette.textColor,
+                    background: palette.surface2Color,
+                    palette: palette,
                     isDark: isDark
                 )
 
@@ -892,7 +888,7 @@ struct SettingsView: View {
                                         )
                                         .padding(selected ? -4 : 0)
                                 )
-                                .frame(width: 38, height: 42)
+                                .frame(width: 36, height: 42)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -901,8 +897,7 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 4)
             }
-            .contentMargins(.leading, dividerLeadingInset, for: .scrollContent)
-            .contentMargins(.trailing, rowHorizontalPadding, for: .scrollContent)
+            .contentMargins(.horizontal, rowHorizontalPadding, for: .scrollContent)
             .scrollIndicators(.hidden)
             .padding(.bottom, 10)
         }
@@ -917,7 +912,7 @@ struct SettingsView: View {
     ) -> some View {
         settingsActionRow(
             icon: icon,
-            iconColor: palette.textMutedColor,
+            iconColor: palette.textColor,
             iconBackground: palette.surface2Color,
             title: title,
             subtitle: nil,
@@ -979,7 +974,12 @@ struct SettingsView: View {
     }
 
     private func formatRestLabel(_ sec: Int) -> String {
-        sec >= 120 ? "\(sec / 60)m" : "\(sec)s"
+        if sec >= 120 {
+            let minutes = sec / 60
+            let rem = sec % 60
+            return rem == 0 ? "\(minutes)m" : "\(minutes)m \(rem)s"
+        }
+        return "\(sec)s"
     }
 
     private func prepareExport() {
