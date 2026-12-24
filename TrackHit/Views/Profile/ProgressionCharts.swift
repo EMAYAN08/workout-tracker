@@ -17,7 +17,6 @@ struct ProgressionChartCard: View {
     @State private var cachedKeysToShow: [String] = []
     @State private var cachedPeakValue: Double? = nil
     @State private var lastCacheKey: String = ""
-    @Namespace private var metricNamespace
 
     private enum ProgressionMetric: String, CaseIterable, Identifiable {
         case e1rm
@@ -121,79 +120,76 @@ struct ProgressionChartCard: View {
                     palette: palette
                 )
 
-                if let peak = peakValue, peak > 0 {
-                    HStack(spacing: 4) {
-                        Text("PEAK")
-                            .font(TrackHitTypography.ui(size: 9, weight: .bold))
-                            .kerning(0.6)
-                            .foregroundStyle(palette.textSubtleColor)
-                        Text("\(Calculations.formatWeight(peak, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
-                            .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
-                            .monospacedDigit()
-                            .foregroundStyle(lineColor)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Capsule(style: .continuous).fill(palette.surface2Color))
-                }
-            }
-
-            VStack(spacing: 12) {
-                if !exercises.isEmpty {
-                    HStack {
-                        chartExerciseMenu(
-                            exercises: exercises,
-                            selectedId: activeExId,
-                            selectedName: activeExName,
-                            palette: palette
-                        ) { nextId in
-                            selectedExerciseId = nextId
-                            selectedBucketKey = nil
-                        }
-                        Spacer()
-                    }
-                }
-
-                // Unified 3-Way Capsule Metric Toggle (Est. 1RM | Max Weight | Volume)
-                HStack(spacing: 4) {
+                Menu {
                     ForEach(ProgressionMetric.allCases) { m in
-                        let selected = metric == m
                         Button {
                             guard metric != m else { return }
                             HapticEngine.selection()
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                            withAnimation(.easeInOut(duration: 0.2)) {
                                 metric = m
                                 selectedBucketKey = nil
                             }
                         } label: {
-                            Text(m.label)
-                                .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
-                                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 32)
-                                .background {
-                                    if selected {
-                                        Capsule(style: .continuous)
-                                            .fill(palette.accentColor)
-                                            .matchedGeometryEffect(id: "progMetricPill", in: metricNamespace)
-                                    }
-                                }
-                                .contentShape(Capsule())
+                            if metric == m {
+                                Label(m.label, systemImage: "checkmark")
+                            } else {
+                                Text(m.label)
+                            }
                         }
-                        .buttonStyle(.plain)
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(metric.label)
+                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                            .foregroundStyle(palette.textColor)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(palette.textMutedColor)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(Capsule(style: .continuous).fill(palette.surfaceColor))
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
+                    )
+                    .contentShape(Capsule())
+                }
+                .accessibilityIdentifier("progression.metricMenu")
+            }
+
+            VStack(spacing: 12) {
+                if !exercises.isEmpty || (peakValue ?? 0) > 0 {
+                    HStack(spacing: 8) {
+                        if !exercises.isEmpty {
+                            chartExerciseMenu(
+                                exercises: exercises,
+                                selectedId: activeExId,
+                                selectedName: activeExName,
+                                palette: palette
+                            ) { nextId in
+                                selectedExerciseId = nextId
+                                selectedBucketKey = nil
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        if let peak = peakValue, peak > 0 {
+                            HStack(spacing: 4) {
+                                Text("PEAK")
+                                    .font(TrackHitTypography.ui(size: 9, weight: .bold))
+                                    .kerning(0.6)
+                                    .foregroundStyle(palette.textSubtleColor)
+                                Text("\(Calculations.formatWeight(peak, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
+                                    .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(lineColor)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Capsule(style: .continuous).fill(palette.surface2Color))
+                        }
                     }
                 }
-                .padding(3)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
-                )
-                .overlay(
-                    Capsule(style: .continuous)
-                        .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
-                )
 
                 RangePillsControl(selection: $range, palette: palette, isDark: isDark)
 

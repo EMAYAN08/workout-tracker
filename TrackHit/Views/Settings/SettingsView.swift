@@ -17,8 +17,6 @@ struct SettingsView: View {
     @State private var statusMessage: String?
 
     @State private var activeColorPicker: ColorPickerTarget?
-    @Namespace private var themeTrackNamespace
-    @Namespace private var unitTrackNamespace
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
@@ -63,7 +61,7 @@ struct SettingsView: View {
                         // 1. TRAINING — Units, Rest Timer, Sound & Haptics
                         settingsGroup(title: "TRAINING", palette: palette, isDark: isDark) {
                             VStack(spacing: 0) {
-                                // Weight Units
+                                // Weight Units (Dropdown Menu)
                                 settingsRow(
                                     icon: "scalemass",
                                     iconColor: palette.textColor,
@@ -73,36 +71,38 @@ struct SettingsView: View {
                                     palette: palette,
                                     isDark: isDark
                                 ) {
-                                    segmentedTrack(palette: palette, isDark: isDark) {
-                                        trackOptionPill(
-                                            title: "LB",
-                                            selected: workoutStore.unit == .lbs,
-                                            id: "settings.unit.lbs",
-                                            matchId: "unitTrackPill",
-                                            namespace: unitTrackNamespace,
-                                            palette: palette,
-                                            minWidth: 44
-                                        ) {
+                                    Menu {
+                                        Button {
                                             HapticEngine.selection()
-                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                                workoutStore.setUnit(.lbs)
+                                            workoutStore.setUnit(.lbs)
+                                        } label: {
+                                            if workoutStore.unit == .lbs {
+                                                Label("Pounds (LB)", systemImage: "checkmark")
+                                            } else {
+                                                Text("Pounds (LB)")
                                             }
                                         }
-                                        trackOptionPill(
-                                            title: "KG",
-                                            selected: workoutStore.unit == .kgs,
-                                            id: "settings.unit.kgs",
-                                            matchId: "unitTrackPill",
-                                            namespace: unitTrackNamespace,
-                                            palette: palette,
-                                            minWidth: 44
-                                        ) {
+                                        .accessibilityIdentifier("settings.unit.lbs")
+
+                                        Button {
                                             HapticEngine.selection()
-                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                                workoutStore.setUnit(.kgs)
+                                            workoutStore.setUnit(.kgs)
+                                        } label: {
+                                            if workoutStore.unit == .kgs {
+                                                Label("Kilograms (KG)", systemImage: "checkmark")
+                                            } else {
+                                                Text("Kilograms (KG)")
                                             }
                                         }
+                                        .accessibilityIdentifier("settings.unit.kgs")
+                                    } label: {
+                                        dropdownPillLabel(
+                                            workoutStore.unit == .lbs ? "LB" : "KG",
+                                            palette: palette,
+                                            isDark: isDark
+                                        )
                                     }
+                                    .accessibilityIdentifier("settings.unitMenu")
                                 }
 
                                 insetDivider(palette: palette, isDark: isDark)
@@ -132,23 +132,11 @@ struct SettingsView: View {
                                             .accessibilityIdentifier("settings.rest.\(sec)")
                                         }
                                     } label: {
-                                        HStack(spacing: 6) {
-                                            Text(formatRestLabel(workoutStore.restTargetSec))
-                                                .font(TrackHitTypography.ui(size: 13, weight: .bold))
-                                                .monospacedDigit()
-                                            Image(systemName: "chevron.up.chevron.down")
-                                                .font(.system(size: 10, weight: .semibold))
-                                                .foregroundStyle(palette.textSubtleColor)
-                                        }
-                                        .foregroundStyle(palette.textColor)
-                                        .padding(.horizontal, 12)
-                                        .frame(height: 34)
-                                        .background(Capsule(style: .continuous).fill(palette.surface2Color))
-                                        .overlay(
-                                            Capsule(style: .continuous)
-                                                .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.75)
+                                        dropdownPillLabel(
+                                            formatRestLabel(workoutStore.restTargetSec),
+                                            palette: palette,
+                                            isDark: isDark
                                         )
-                                        .contentShape(Capsule())
                                     }
                                     .accessibilityIdentifier("settings.restMenu")
                                 }
@@ -257,7 +245,7 @@ struct SettingsView: View {
                         // 2. APPEARANCE — Theme, Accent Color, Graph Color unified
                         settingsGroup(title: "APPEARANCE", palette: palette, isDark: isDark) {
                             VStack(spacing: 0) {
-                                // Theme
+                                // Theme (Dropdown Menu)
                                 settingsRow(
                                     icon: isDark ? "moon" : "sun.max",
                                     iconColor: palette.textColor,
@@ -267,36 +255,42 @@ struct SettingsView: View {
                                     palette: palette,
                                     isDark: isDark
                                 ) {
-                                    segmentedTrack(palette: palette, isDark: isDark) {
-                                        trackOptionPill(
-                                            title: "Dark",
-                                            selected: themeStore.isDark,
-                                            id: "settings.theme.dark",
-                                            matchId: "themeTrackPill",
-                                            namespace: themeTrackNamespace,
-                                            palette: palette,
-                                            minWidth: 54
-                                        ) {
+                                    Menu {
+                                        Button {
                                             HapticEngine.selection()
-                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                            withAnimation(.easeInOut(duration: 0.22)) {
                                                 themeStore.setScheme(.dark)
                                             }
-                                        }
-                                        trackOptionPill(
-                                            title: "Light",
-                                            selected: !themeStore.isDark,
-                                            id: "settings.theme.light",
-                                            matchId: "themeTrackPill",
-                                            namespace: themeTrackNamespace,
-                                            palette: palette,
-                                            minWidth: 54
-                                        ) {
-                                            HapticEngine.selection()
-                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                                themeStore.setScheme(.light)
+                                        } label: {
+                                            if themeStore.isDark {
+                                                Label("Dark", systemImage: "checkmark")
+                                            } else {
+                                                Text("Dark")
                                             }
                                         }
+                                        .accessibilityIdentifier("settings.theme.dark")
+
+                                        Button {
+                                            HapticEngine.selection()
+                                            withAnimation(.easeInOut(duration: 0.22)) {
+                                                themeStore.setScheme(.light)
+                                            }
+                                        } label: {
+                                            if !themeStore.isDark {
+                                                Label("Light", systemImage: "checkmark")
+                                            } else {
+                                                Text("Light")
+                                            }
+                                        }
+                                        .accessibilityIdentifier("settings.theme.light")
+                                    } label: {
+                                        dropdownPillLabel(
+                                            themeStore.isDark ? "Dark" : "Light",
+                                            palette: palette,
+                                            isDark: isDark
+                                        )
                                     }
+                                    .accessibilityIdentifier("settings.themeMenu")
                                 }
 
                                 insetDivider(palette: palette, isDark: isDark)
@@ -774,55 +768,28 @@ struct SettingsView: View {
         .modifier(OptionalAccessibilityId(id: id))
     }
 
-    private func segmentedTrack<Content: View>(
+    private func dropdownPillLabel(
+        _ value: String,
         palette: ResolvedPalette,
-        isDark: Bool,
-        @ViewBuilder content: () -> Content
+        isDark: Bool
     ) -> some View {
-        HStack(spacing: 3) {
-            content()
+        HStack(spacing: 6) {
+            Text(value)
+                .font(TrackHitTypography.ui(size: 13, weight: .bold))
+                .monospacedDigit()
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(palette.textSubtleColor)
         }
-        .padding(3)
-        .background(
-            Capsule(style: .continuous)
-                .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
-        )
+        .foregroundStyle(palette.textColor)
+        .padding(.horizontal, 12)
+        .frame(height: 34)
+        .background(Capsule(style: .continuous).fill(palette.surface2Color))
         .overlay(
             Capsule(style: .continuous)
-                .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
+                .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.75)
         )
-    }
-
-    private func trackOptionPill(
-        title: String,
-        selected: Bool,
-        id: String,
-        matchId: String,
-        namespace: Namespace.ID,
-        palette: ResolvedPalette,
-        expand: Bool = false,
-        minWidth: CGFloat? = nil,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(TrackHitTypography.ui(size: 12.5, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                .padding(.horizontal, expand ? 8 : 12)
-                .frame(minWidth: minWidth, maxWidth: expand ? .infinity : nil)
-                .frame(height: 30)
-                .background {
-                    if selected {
-                        Capsule(style: .continuous)
-                            .fill(palette.accentColor)
-                            .matchedGeometryEffect(id: matchId, in: namespace)
-                    }
-                }
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
+        .contentShape(Capsule())
     }
 
     private func colorSwatchSection(

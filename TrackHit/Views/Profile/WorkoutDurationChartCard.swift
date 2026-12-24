@@ -14,7 +14,6 @@ struct WorkoutDurationChartCard: View {
     @State private var cachedAvgText: String = "0"
     @State private var cachedAvgSessions: Int = 0
     @State private var lastCacheKey: String = ""
-    @Namespace private var unitNamespace
 
     private enum DurationUnit: String, CaseIterable, Identifiable {
         case mins
@@ -72,52 +71,52 @@ struct WorkoutDurationChartCard: View {
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
 
         VStack(alignment: .leading, spacing: 14) {
-            SectionInfoHeader(
-                title: "Workout Duration",
-                infoText: "Total training time per day, week, or month. Rest days with zero duration never lower your session average.",
-                palette: palette
-            )
+            HStack(alignment: .center) {
+                SectionInfoHeader(
+                    title: "Workout Duration",
+                    infoText: "Total training time per day, week, or month. Rest days with zero duration never lower your session average.",
+                    palette: palette
+                )
 
-            VStack(alignment: .leading, spacing: 12) {
-                // Unified Capsule Toggle Pill
-                HStack(spacing: 4) {
+                Menu {
                     ForEach(DurationUnit.allCases) { u in
-                        let selected = displayUnit == u
                         Button {
                             guard displayUnit != u else { return }
                             HapticEngine.selection()
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                            withAnimation(.easeInOut(duration: 0.2)) {
                                 displayUnit = u
                                 selectedBucketKey = nil
                             }
                         } label: {
-                            Text(u.label)
-                                .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 32)
-                                .background {
-                                    if selected {
-                                        Capsule(style: .continuous)
-                                            .fill(palette.accentColor)
-                                            .matchedGeometryEffect(id: "durUnitPill", in: unitNamespace)
-                                    }
-                                }
-                                .contentShape(Capsule())
+                            if displayUnit == u {
+                                Label(u.label, systemImage: "checkmark")
+                            } else {
+                                Text(u.label)
+                            }
                         }
-                        .buttonStyle(.plain)
                     }
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(displayUnit.label)
+                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                            .foregroundStyle(palette.textColor)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(palette.textMutedColor)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(Capsule(style: .continuous).fill(palette.surfaceColor))
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
+                    )
+                    .contentShape(Capsule())
                 }
-                .padding(3)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
-                )
-                .overlay(
-                    Capsule(style: .continuous)
-                        .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
-                )
+                .accessibilityIdentifier("duration.unitMenu")
+            }
 
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .lastTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         AnimatedStatNumber(

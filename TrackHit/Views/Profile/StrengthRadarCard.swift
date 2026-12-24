@@ -176,7 +176,6 @@ struct StrengthRadarCard: View {
                         Capsule(style: .continuous)
                             .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
                     )
-                    .frame(minHeight: 40)
                     .contentShape(Capsule())
                 }
             }

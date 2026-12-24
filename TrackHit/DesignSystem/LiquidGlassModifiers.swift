@@ -709,56 +709,199 @@ struct MuscleTagPill: View {
     }
 }
 
+/// 120Hz Native Inertial Vernier Time Range Slider — visually & tactually matched
+/// to `TactilePlateDialSheet.vernierRuler` (recessed metallic track well, fine/major ticks,
+/// center laser indicator needle, progressive edge fade, haptics + plate tick audio,
+/// snap-to-range on release, and direct tap support on every range stop).
 struct RangePillsControl: View {
     @Environment(\.trackHitHighContrast) private var highContrast
     @Binding var selection: ChartRange
     var ranges: [ChartRange] = ChartRange.allCases
     let palette: ResolvedPalette
     let isDark: Bool
-    @Namespace private var namespace
+
+    @State private var scrolledTick: Int?
+    @State private var suppressScrollCallback = false
+
+    private let subdivisions: Int = 5
+    private let tickSpacing: CGFloat = 14.0
+
+    private var maxTickIndex: Int {
+        max(0, (ranges.count - 1) * subdivisions)
+    }
+
+    private func tickIndex(for range: ChartRange) -> Int {
+        guard let idx = ranges.firstIndex(of: range) else { return 0 }
+        return idx * subdivisions
+    }
+
+    private func nearestRangeIndex(for tick: Int) -> Int {
+        guard !ranges.isEmpty else { return 0 }
+        let raw = Int((Double(tick) / Double(subdivisions)).rounded())
+        return min(ranges.count - 1, max(0, raw))
+    }
 
     var body: some View {
-        TrackHitGlassGroup(spacing: 4) {
-            HStack(spacing: 4) {
-                ForEach(ranges) { range in
-                    let isSelected = selection == range
-                    Button {
-                        if selection != range {
-                            HapticEngine.selection()
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                selection = range
-                            }
-                        }
-                    } label: {
-                        Text(range.label)
-                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                            .foregroundStyle(isSelected ? palette.accentFgColor : palette.textMutedColor)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 30)
-                            .background {
-                                if isSelected {
-                                    Capsule(style: .continuous)
-                                        .fill(palette.accentColor)
-                                        .matchedGeometryEffect(id: "activeRangePill", in: namespace)
-                                }
-                            }
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(3)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(isDark ? Color.white.opacity(highContrast ? 0.10 : 0.06) : Color.black.opacity(highContrast ? 0.11 : 0.08))
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .strokeBorder(
-                        highContrast ? palette.borderStrongColor : palette.borderColor.opacity(isDark ? 0.55 : 0.85),
-                        lineWidth: highContrast ? 1.0 : (isDark ? 0.6 : 0.8)
+        GeometryReader { geo in
+            let sideInset = max(0, (geo.size.width - tickSpacing) / 2.0)
+
+            ZStack {
+                // Recessed metallic track well matching TactilePlateDialSheet
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isDark ? Color.black.opacity(0.32) : palette.surface2Color.opacity(0.95))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(
+                                highContrast
+                                    ? palette.borderStrongColor
+                                    : palette.borderColor.opacity(isDark ? 0.48 : 0.85),
+                                lineWidth: highContrast ? 1.0 : (isDark ? 0.65 : 0.9)
+                            )
                     )
-            )
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 0) {
+                        ForEach(0...maxTickIndex, id: \.self) { tick in
+                            tickColumn(for: tick)
+                                .frame(width: tickSpacing, height: 52, alignment: .bottom)
+                                .id(tick)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .contentMargins(.horizontal, sideInset, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $scrolledTick, anchor: .center)
+                .scrollIndicators(.hidden)
+                .onAppear {
+                    syncToSelection(selection, animated: false)
+                }
+                .onChange(of: selection) { _, nextRange in
+                    if let current = scrolledTick, nearestRangeIndex(for: current) == ranges.firstIndex(of: nextRange) {
+                        return
+                    }
+                    syncToSelection(nextRange, animated: true)
+                }
+                .onChange(of: scrolledTick) { oldTick, newTick in
+                    guard !suppressScrollCallback,
+                          let tick = newTick,
+                          tick != oldTick else { return }
+                    let isMajor = (tick % subdivisions == 0)
+                    HapticEngine.vernierTick(major: isMajor)
+                    PlateAudioEngine.shared.playWeightTick(major: isMajor, isPlateMilestone: isMajor)
+
+                    let idx = nearestRangeIndex(for: tick)
+                    if ranges.indices.contains(idx), ranges[idx] != selection {
+                        selection = ranges[idx]
+                    }
+                }
+                .onScrollPhaseChange { _, newPhase in
+                    guard newPhase == .idle, let tick = scrolledTick else { return }
+                    let snapped = nearestRangeIndex(for: tick) * subdivisions
+                    if snapped != tick {
+                        suppressScrollCallback = true
+                        withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
+                            scrolledTick = snapped
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                            suppressScrollCallback = false
+                        }
+                    }
+                }
+                // Progressive left/right fade mask matching TactilePlateDialSheet
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: .black, location: 0.12),
+                            .init(color: .black, location: 0.88),
+                            .init(color: .clear, location: 1.0),
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+
+                // Center Laser Precision Indicator Needle sitting cleanly in the tick band below the label
+                VStack(spacing: 1) {
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .font(.system(size: 6))
+                        .foregroundStyle(palette.accentColor)
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(palette.accentColor)
+                        .frame(width: 2.5, height: 22)
+                        .shadow(color: palette.accentColor.opacity(0.55), radius: 4, x: 0, y: 0)
+                }
+                .padding(.bottom, 5)
+                .allowsHitTesting(false)
+            }
+        }
+        .frame(height: 58)
+    }
+
+    private func syncToSelection(_ range: ChartRange, animated: Bool) {
+        let target = tickIndex(for: range)
+        suppressScrollCallback = true
+        if animated {
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.86)) {
+                scrolledTick = target
+            }
+        } else {
+            scrolledTick = target
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0.18 : 0.06)) {
+            suppressScrollCallback = false
+        }
+    }
+
+    @ViewBuilder
+    private func tickColumn(for tick: Int) -> some View {
+        let isMajor = (tick % subdivisions == 0)
+        let stopIndex = tick / subdivisions
+        let rangeAtStop: ChartRange? = (isMajor && ranges.indices.contains(stopIndex)) ? ranges[stopIndex] : nil
+        let isSelected = rangeAtStop != nil && rangeAtStop == selection
+
+        let tickHeight: CGFloat = isMajor ? 18 : 10
+        let tickWidth: CGFloat = isMajor ? 2.2 : 1.2
+        let tickColor: Color = isSelected
+            ? palette.accentColor
+            : (isMajor ? palette.textMutedColor : palette.textSubtleColor.opacity(isDark ? 0.55 : 0.72))
+
+        VStack(spacing: 6) {
+            if let stop = rangeAtStop {
+                Text(stop.label)
+                    .font(TrackHitTypography.ui(size: isSelected ? 11.5 : 10, weight: isSelected ? .bold : .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(isSelected ? palette.accentColor : palette.textMutedColor)
+                    .fixedSize()
+            } else {
+                Spacer(minLength: 0)
+            }
+
+            Capsule(style: .continuous)
+                .fill(tickColor)
+                .frame(width: tickWidth, height: tickHeight)
+        }
+        .padding(.bottom, 6)
+        .overlay {
+            if let stop = rangeAtStop {
+                // Wide invisible tap target over each range stop so users can either scrub or tap
+                Button {
+                    guard selection != stop else { return }
+                    HapticEngine.vernierTick(major: true)
+                    PlateAudioEngine.shared.playWeightTick(major: true, isPlateMilestone: true)
+                    selection = stop
+                    syncToSelection(stop, animated: true)
+                } label: {
+                    Color.clear
+                        .frame(width: 44, height: 52)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Time range \(stop.label)")
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
         }
     }
 }
