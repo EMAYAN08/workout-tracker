@@ -19,11 +19,12 @@ struct SettingsView: View {
     @State private var activeColorPicker: ColorPickerTarget?
     @Namespace private var themeTrackNamespace
     @Namespace private var unitTrackNamespace
+    @Namespace private var restTrackNamespace
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "2.0.0"
-        let build = info?["CFBundleVersion"] as? String ?? "8"
+        let build = info?["CFBundleVersion"] as? String ?? "22"
         return "Version \(short) (\(build))"
     }
 
@@ -36,6 +37,14 @@ struct SettingsView: View {
     private let restOptions = [60, 90, 120, 180]
     private let legalBase = "https://emayan08.github.io/workout-tracker"
 
+    // Unified alignment constants: 14pt card inset + 30pt icon badge + 12pt gap = 56pt vertical text spine
+    private let rowHorizontalPadding: CGFloat = 14
+    private let iconBadgeSize: CGFloat = 30
+    private let iconTextGap: CGFloat = 12
+    private var dividerLeadingInset: CGFloat {
+        rowHorizontalPadding + iconBadgeSize + iconTextGap
+    }
+
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
@@ -45,107 +54,27 @@ struct SettingsView: View {
 
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 20) {
                         Color.clear.frame(height: 1).id("settings.top")
 
                         if let msg = statusMessage {
-                            HStack(spacing: 8) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(palette.accentColor)
-                                Text(msg)
-                                    .font(TrackHitTypography.ui(size: 13, weight: .semibold))
-                                    .foregroundStyle(palette.textColor)
-                                Spacer()
-                                Button {
-                                    statusMessage = nil
-                                } label: {
-                                    Image(systemName: "xmark")
-                                        .font(.caption.bold())
-                                        .foregroundStyle(palette.textSubtleColor)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            .padding(12)
-                            .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 14)
+                            statusBanner(message: msg, palette: palette, isDark: isDark)
                         }
 
-                        // Demo Data
-                        settingsGroup(title: "DEMO", palette: palette, isDark: isDark) {
-                            Toggle(isOn: Binding(
-                                get: { workoutStore.useMock },
-                                set: {
-                                    HapticEngine.selection()
-                                    workoutStore.toggleMock($0)
-                                }
-                            )) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Mock data")
-                                        .font(TrackHitTypography.ui(size: 16, weight: .semibold))
-                                        .foregroundStyle(palette.textColor)
-                                    Text("Preview charts & history with 130 days of sample training")
-                                        .font(TrackHitTypography.ui(size: 12))
-                                        .foregroundStyle(palette.textMutedColor)
-                                }
-                            }
-                            .tint(palette.accentColor)
-                            .accessibilityIdentifier("settings.mockToggle")
-                        }
-
-                        // Appearance & Units
-                        settingsGroup(title: "APPEARANCE", palette: palette, isDark: isDark) {
-                            VStack(spacing: 14) {
-                                HStack {
-                                    Text("Theme")
-                                        .font(TrackHitTypography.ui(size: 16, weight: .semibold))
-                                        .foregroundStyle(palette.textColor)
-                                    Spacer()
-                                    HStack(spacing: 3) {
-                                        trackOptionPill(
-                                            title: "Dark",
-                                            selected: themeStore.isDark,
-                                            id: "settings.theme.dark",
-                                            matchId: "themeTrackPill",
-                                            namespace: themeTrackNamespace,
-                                            palette: palette
-                                        ) {
-                                            HapticEngine.selection()
-                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                                themeStore.setScheme(.dark)
-                                            }
-                                        }
-                                        trackOptionPill(
-                                            title: "Light",
-                                            selected: !themeStore.isDark,
-                                            id: "settings.theme.light",
-                                            matchId: "themeTrackPill",
-                                            namespace: themeTrackNamespace,
-                                            palette: palette
-                                        ) {
-                                            HapticEngine.selection()
-                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                                themeStore.setScheme(.light)
-                                            }
-                                        }
-                                    }
-                                    .padding(3)
-                                    .background(
-                                        Capsule(style: .continuous)
-                                            .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
-                                    )
-                                    .overlay(
-                                        Capsule(style: .continuous)
-                                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
-                                    )
-                                }
-
-                                Divider().overlay(palette.borderColor)
-
-                                HStack {
-                                    Text("Units")
-                                        .font(TrackHitTypography.ui(size: 16, weight: .semibold))
-                                        .foregroundStyle(palette.textColor)
-                                    Spacer()
-                                    HStack(spacing: 3) {
+                        // 1. TRAINING — Units, Rest Timer, Sound & Haptics
+                        settingsGroup(title: "TRAINING", palette: palette, isDark: isDark) {
+                            VStack(spacing: 0) {
+                                // Weight Units
+                                settingsRow(
+                                    icon: "scalemass",
+                                    iconColor: palette.accentColor,
+                                    iconBackground: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                                    title: "Weight Units",
+                                    subtitle: "Pounds or kilograms",
+                                    palette: palette,
+                                    isDark: isDark
+                                ) {
+                                    segmentedTrack(palette: palette, isDark: isDark) {
                                         trackOptionPill(
                                             title: "LB",
                                             selected: workoutStore.unit == .lbs,
@@ -173,23 +102,211 @@ struct SettingsView: View {
                                             }
                                         }
                                     }
-                                    .padding(3)
-                                    .background(
-                                        Capsule(style: .continuous)
-                                            .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
-                                    )
-                                    .overlay(
-                                        Capsule(style: .continuous)
-                                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
-                                    )
                                 }
+
+                                insetDivider(palette: palette, isDark: isDark)
+
+                                // Default Rest Timer
+                                VStack(alignment: .leading, spacing: 10) {
+                                    HStack(spacing: iconTextGap) {
+                                        iconBadge(
+                                            systemName: "timer",
+                                            foreground: palette.accentColor,
+                                            background: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                                            isDark: isDark
+                                        )
+                                        VStack(alignment: .leading, spacing: 1.5) {
+                                            Text("Default Rest Timer")
+                                                .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
+                                                .foregroundStyle(palette.textColor)
+                                            Text("Auto-starts after each logged set")
+                                                .font(TrackHitTypography.ui(size: 12))
+                                                .foregroundStyle(palette.textMutedColor)
+                                        }
+                                        Spacer(minLength: 8)
+                                        Text(formatRestLabel(workoutStore.restTargetSec))
+                                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
+                                            .monospacedDigit()
+                                            .foregroundStyle(palette.accentColor)
+                                            .padding(.horizontal, 9)
+                                            .padding(.vertical, 4)
+                                            .background(Capsule(style: .continuous).fill(palette.accentSoftFillColor))
+                                    }
+
+                                    segmentedTrack(palette: palette, isDark: isDark) {
+                                        ForEach(restOptions, id: \.self) { sec in
+                                            let label = formatRestLabel(sec)
+                                            trackOptionPill(
+                                                title: label,
+                                                selected: workoutStore.restTargetSec == sec,
+                                                id: "settings.rest.\(sec)",
+                                                matchId: "restTrackPill",
+                                                namespace: restTrackNamespace,
+                                                palette: palette,
+                                                expand: true
+                                            ) {
+                                                HapticEngine.selection()
+                                                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                                    workoutStore.setRestTargetSec(sec)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    .padding(.leading, iconBadgeSize + iconTextGap)
+                                }
+                                .padding(.horizontal, rowHorizontalPadding)
+                                .padding(.vertical, 12)
+
+                                insetDivider(palette: palette, isDark: isDark)
+
+                                // Plate Sound Effects
+                                settingsToggleRow(
+                                    icon: "speaker.wave.2",
+                                    iconColor: palette.accentColor,
+                                    iconBackground: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                                    title: "Plate Sound Effects",
+                                    subtitle: "Cast-iron ticks & clinks — mixes with music",
+                                    isOn: Binding(
+                                        get: { workoutStore.plateSoundEnabled },
+                                        set: { workoutStore.setPlateSoundEnabled($0) }
+                                    ),
+                                    id: "settings.plateSoundToggle",
+                                    palette: palette,
+                                    isDark: isDark
+                                )
+
+                                insetDivider(palette: palette, isDark: isDark)
+
+                                // Haptic Feedback
+                                settingsToggleRow(
+                                    icon: "iphone.radiowaves.left.and.right",
+                                    iconColor: palette.accentColor,
+                                    iconBackground: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                                    title: "Haptic Feedback",
+                                    subtitle: "Precision clicks on vernier dial & sets",
+                                    isOn: Binding(
+                                        get: { workoutStore.hapticsEnabled },
+                                        set: { workoutStore.setHapticsEnabled($0) }
+                                    ),
+                                    id: "settings.hapticsToggle",
+                                    palette: palette,
+                                    isDark: isDark
+                                )
+
+                                // Compact Tactile Preview Strip aligned to the text spine
+                                VStack(alignment: .leading, spacing: 7) {
+                                    Text("PREVIEW TACTILE FEEL")
+                                        .font(TrackHitTypography.ui(size: 10, weight: .bold))
+                                        .kerning(0.9)
+                                        .foregroundStyle(palette.textSubtleColor)
+
+                                    HStack(spacing: 8) {
+                                        Button {
+                                            HapticEngine.plateClink(heavy: true)
+                                            PlateAudioEngine.shared.playWeightDelta(heavy: true)
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "scalemass")
+                                                    .font(.system(size: 12.5, weight: .medium))
+                                                Text("Weight Plate")
+                                                    .font(TrackHitTypography.ui(size: 12.5, weight: .bold))
+                                                    .lineLimit(1)
+                                            }
+                                            .foregroundStyle(palette.accentColor)
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 36)
+                                            .background(Capsule(style: .continuous).fill(palette.accentSoftFillColor))
+                                            .overlay(
+                                                Capsule(style: .continuous)
+                                                    .strokeBorder(palette.accentColor.opacity(isDark ? 0.25 : 0.35), lineWidth: 0.75)
+                                            )
+                                            .frame(minHeight: 42)
+                                            .contentShape(Capsule())
+                                        }
+                                        .buttonStyle(PressScaleButtonStyle())
+                                        .accessibilityIdentifier("settings.testPlateClink")
+
+                                        Button {
+                                            HapticEngine.repClink(heavy: true)
+                                            PlateAudioEngine.shared.playRepDelta(heavy: true)
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "dumbbell")
+                                                    .font(.system(size: 12.5, weight: .medium))
+                                                Text("Bench Reps")
+                                                    .font(TrackHitTypography.ui(size: 12.5, weight: .bold))
+                                                    .lineLimit(1)
+                                            }
+                                            .foregroundStyle(palette.textColor)
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 36)
+                                            .background(Capsule(style: .continuous).fill(palette.surface2Color))
+                                            .overlay(
+                                                Capsule(style: .continuous)
+                                                    .strokeBorder(palette.borderColor.opacity(isDark ? 0.65 : 0.85), lineWidth: 0.75)
+                                            )
+                                            .frame(minHeight: 42)
+                                            .contentShape(Capsule())
+                                        }
+                                        .buttonStyle(PressScaleButtonStyle())
+                                        .accessibilityIdentifier("settings.testRepClink")
+                                    }
+                                }
+                                .padding(.leading, dividerLeadingInset)
+                                .padding(.trailing, rowHorizontalPadding)
+                                .padding(.top, 2)
+                                .padding(.bottom, 12)
                             }
                         }
 
-                        // Accent & Graph Color Swatches
-                        settingsGroup(title: "COLOR", palette: palette, isDark: isDark) {
-                            VStack(alignment: .leading, spacing: 16) {
+                        // 2. APPEARANCE — Theme, Accent Color, Graph Color unified
+                        settingsGroup(title: "APPEARANCE", palette: palette, isDark: isDark) {
+                            VStack(spacing: 0) {
+                                // Theme
+                                settingsRow(
+                                    icon: isDark ? "moon" : "sun.max",
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
+                                    title: "Theme",
+                                    subtitle: isDark ? "Obsidian dark" : "Warm stone light",
+                                    palette: palette,
+                                    isDark: isDark
+                                ) {
+                                    segmentedTrack(palette: palette, isDark: isDark) {
+                                        trackOptionPill(
+                                            title: "Dark",
+                                            selected: themeStore.isDark,
+                                            id: "settings.theme.dark",
+                                            matchId: "themeTrackPill",
+                                            namespace: themeTrackNamespace,
+                                            palette: palette
+                                        ) {
+                                            HapticEngine.selection()
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                                themeStore.setScheme(.dark)
+                                            }
+                                        }
+                                        trackOptionPill(
+                                            title: "Light",
+                                            selected: !themeStore.isDark,
+                                            id: "settings.theme.light",
+                                            matchId: "themeTrackPill",
+                                            namespace: themeTrackNamespace,
+                                            palette: palette
+                                        ) {
+                                            HapticEngine.selection()
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                                themeStore.setScheme(.light)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                insetDivider(palette: palette, isDark: isDark)
+
+                                // Accent Color
                                 colorSwatchSection(
+                                    icon: "paintpalette",
                                     title: "Accent Color",
                                     currentLabel: themeStore.currentAccentLabel,
                                     selectedId: themeStore.settings.accentId,
@@ -207,9 +324,11 @@ struct SettingsView: View {
                                     }
                                 )
 
-                                Divider().overlay(palette.borderColor)
+                                insetDivider(palette: palette, isDark: isDark)
 
+                                // Graph Color
                                 colorSwatchSection(
+                                    icon: "chart.xyaxis.line",
                                     title: "Graph Color",
                                     currentLabel: themeStore.currentChartLabel,
                                     selectedId: themeStore.settings.chartId,
@@ -229,193 +348,127 @@ struct SettingsView: View {
                             }
                         }
 
-                        // Workout Feedback & Rest Timer
-                        settingsGroup(title: "WORKOUT FEEDBACK", palette: palette, isDark: isDark) {
-                            VStack(alignment: .leading, spacing: 14) {
-                                Toggle(isOn: Binding(
-                                    get: { workoutStore.plateSoundEnabled },
-                                    set: { workoutStore.setPlateSoundEnabled($0) }
-                                )) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Plate Sound Effects")
-                                            .font(TrackHitTypography.ui(size: 16, weight: .semibold))
-                                            .foregroundStyle(palette.textColor)
-                                        Text("Cast-iron ticks & barbell clinks — never interrupts your music")
-                                            .font(TrackHitTypography.ui(size: 12))
-                                            .foregroundStyle(palette.textMutedColor)
-                                    }
-                                }
-                                .tint(palette.accentColor)
-                                .accessibilityIdentifier("settings.plateSoundToggle")
-
-                                Divider().overlay(palette.borderColor)
-
-                                Toggle(isOn: Binding(
-                                    get: { workoutStore.hapticsEnabled },
-                                    set: { workoutStore.setHapticsEnabled($0) }
-                                )) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Haptic Feedback")
-                                            .font(TrackHitTypography.ui(size: 16, weight: .semibold))
-                                            .foregroundStyle(palette.textColor)
-                                        Text("Precision tactile clicks on the vernier dial & set logging")
-                                            .font(TrackHitTypography.ui(size: 12))
-                                            .foregroundStyle(palette.textMutedColor)
-                                    }
-                                }
-                                .tint(palette.accentColor)
-                                .accessibilityIdentifier("settings.hapticsToggle")
-
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("Preview tactile feel")
-                                        .font(TrackHitTypography.ui(size: 13, weight: .medium))
-                                        .foregroundStyle(palette.textMutedColor)
-                                    HStack(spacing: 8) {
-                                        Button {
-                                            HapticEngine.plateClink(heavy: true)
-                                            PlateAudioEngine.shared.playWeightDelta(heavy: true)
-                                        } label: {
-                                            HStack(spacing: 6) {
-                                                Image(systemName: "scalemass.fill")
-                                                    .font(.system(size: 11, weight: .bold))
-                                                Text("Weight Plate")
-                                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                                                    .lineLimit(1)
-                                            }
-                                            .foregroundStyle(palette.accentColor)
-                                            .frame(maxWidth: .infinity)
-                                            .frame(height: 36)
-                                            .background(Capsule().fill(palette.accentSoftFillColor))
-                                            .frame(minHeight: 42)
-                                            .contentShape(Capsule())
-                                        }
-                                        .buttonStyle(PressScaleButtonStyle())
-                                        .accessibilityIdentifier("settings.testPlateClink")
-
-                                        Button {
-                                            HapticEngine.repClink(heavy: true)
-                                            PlateAudioEngine.shared.playRepDelta(heavy: true)
-                                        } label: {
-                                            HStack(spacing: 6) {
-                                                Image(systemName: "dumbbell.fill")
-                                                    .font(.system(size: 11, weight: .bold))
-                                                Text("Bench Reps")
-                                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                                                    .lineLimit(1)
-                                            }
-                                            .foregroundStyle(palette.textColor)
-                                            .frame(maxWidth: .infinity)
-                                            .frame(height: 36)
-                                            .background(Capsule().fill(palette.surface2Color))
-                                            .overlay(
-                                                Capsule()
-                                                    .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
-                                            )
-                                            .frame(minHeight: 42)
-                                            .contentShape(Capsule())
-                                        }
-                                        .buttonStyle(PressScaleButtonStyle())
-                                        .accessibilityIdentifier("settings.testRepClink")
-                                    }
-                                }
-
-                                Divider().overlay(palette.borderColor)
-
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("Default Rest Timer")
-                                        .font(TrackHitTypography.ui(size: 15, weight: .semibold))
-                                        .foregroundStyle(palette.textColor)
-                                    HStack(spacing: 8) {
-                                        ForEach(restOptions, id: \.self) { sec in
-                                            let label = sec >= 120 ? "\(sec / 60)m" : "\(sec)s"
-                                            optionPill(
-                                                title: label,
-                                                selected: workoutStore.restTargetSec == sec,
-                                                id: "settings.rest.\(sec)",
-                                                palette: palette,
-                                                expand: true
-                                            ) {
-                                                HapticEngine.selection()
-                                                workoutStore.setRestTargetSec(sec)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Backup
-                        settingsGroup(title: "BACKUP", palette: palette, isDark: isDark) {
-                            VStack(spacing: 12) {
-                                Button {
+                        // 3. DATA & BACKUP — Export, Import, Sample Data
+                        settingsGroup(title: "DATA & BACKUP", palette: palette, isDark: isDark) {
+                            VStack(spacing: 0) {
+                                settingsActionRow(
+                                    icon: "square.and.arrow.up",
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
+                                    title: "Export Backup",
+                                    subtitle: "Save workouts & routines as JSON",
+                                    trailingIcon: "chevron.right",
+                                    id: "settings.export",
+                                    palette: palette,
+                                    isDark: isDark
+                                ) {
                                     prepareExport()
-                                } label: {
-                                    HStack {
-                                        Label("Export Backup (JSON)", systemImage: "square.and.arrow.up")
-                                            .font(TrackHitTypography.ui(size: 15, weight: .semibold))
-                                        Spacer()
-                                        Image(systemName: "chevron.right")
-                                            .font(.caption.bold())
-                                            .foregroundStyle(palette.textSubtleColor)
-                                    }
-                                    .foregroundStyle(palette.textColor)
-                                    .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("settings.export")
 
-                                Divider().overlay(palette.borderColor)
+                                insetDivider(palette: palette, isDark: isDark)
 
-                                Button {
+                                settingsActionRow(
+                                    icon: "square.and.arrow.down",
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
+                                    title: "Import Backup",
+                                    subtitle: "Merge or replace from a JSON file",
+                                    trailingIcon: "chevron.right",
+                                    id: "settings.import",
+                                    palette: palette,
+                                    isDark: isDark
+                                ) {
                                     HapticEngine.light()
                                     showImporter = true
-                                } label: {
-                                    HStack {
-                                        Label("Import Backup (JSON)", systemImage: "square.and.arrow.down")
-                                            .font(TrackHitTypography.ui(size: 15, weight: .semibold))
-                                        Spacer()
-                                        Image(systemName: "chevron.right")
-                                            .font(.caption.bold())
-                                            .foregroundStyle(palette.textSubtleColor)
-                                    }
-                                    .foregroundStyle(palette.textColor)
-                                    .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("settings.import")
+
+                                insetDivider(palette: palette, isDark: isDark)
+
+                                settingsToggleRow(
+                                    icon: "sparkles",
+                                    iconColor: workoutStore.useMock ? palette.accentColor : palette.textColor,
+                                    iconBackground: workoutStore.useMock
+                                        ? palette.accentColor.opacity(isDark ? 0.18 : 0.13)
+                                        : palette.surface2Color,
+                                    title: "Sample Data",
+                                    subtitle: "Preview charts with 130 days of demo logs",
+                                    isOn: Binding(
+                                        get: { workoutStore.useMock },
+                                        set: {
+                                            HapticEngine.selection()
+                                            workoutStore.toggleMock($0)
+                                        }
+                                    ),
+                                    id: "settings.mockToggle",
+                                    palette: palette,
+                                    isDark: isDark
+                                )
                             }
                         }
 
-                        // Legal
-                        settingsGroup(title: "LEGAL", palette: palette, isDark: isDark) {
-                            VStack(spacing: 12) {
-                                legalRow(title: "Privacy Policy", icon: "shield.fill", path: "/privacy/", palette: palette)
-                                Divider().overlay(palette.borderColor)
-                                legalRow(title: "Support", icon: "lifepreserver.fill", path: "/support/", palette: palette)
-                                Divider().overlay(palette.borderColor)
-                                legalRow(title: "Feedback", icon: "bubble.left.and.bubble.right.fill", path: "/feedback/", palette: palette)
+                        // 4. SUPPORT & LEGAL
+                        settingsGroup(title: "SUPPORT & LEGAL", palette: palette, isDark: isDark) {
+                            VStack(spacing: 0) {
+                                legalRow(
+                                    title: "Privacy Policy",
+                                    icon: "shield",
+                                    path: "/privacy/",
+                                    palette: palette,
+                                    isDark: isDark
+                                )
+                                insetDivider(palette: palette, isDark: isDark)
+                                legalRow(
+                                    title: "Support",
+                                    icon: "lifepreserver",
+                                    path: "/support/",
+                                    palette: palette,
+                                    isDark: isDark
+                                )
+                                insetDivider(palette: palette, isDark: isDark)
+                                legalRow(
+                                    title: "Send Feedback",
+                                    icon: "bubble.left.and.bubble.right",
+                                    path: "/feedback/",
+                                    palette: palette,
+                                    isDark: isDark
+                                )
                             }
                         }
 
-                        // Danger Zone
+                        // 5. DANGER ZONE
                         settingsGroup(title: "DANGER ZONE", palette: palette, isDark: isDark) {
                             Button(role: .destructive) {
                                 HapticEngine.warning()
                                 showWipeConfirm = true
                             } label: {
-                                HStack {
-                                    Label("Delete all data", systemImage: "trash.fill")
-                                        .font(TrackHitTypography.ui(size: 15, weight: .semibold))
-                                    Spacer()
+                                HStack(spacing: iconTextGap) {
+                                    iconBadge(
+                                        systemName: "trash",
+                                        foreground: palette.dangerColor,
+                                        background: palette.dangerColor.opacity(isDark ? 0.18 : 0.13),
+                                        isDark: isDark
+                                    )
+                                    VStack(alignment: .leading, spacing: 1.5) {
+                                        Text("Delete All Data")
+                                            .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
+                                            .foregroundStyle(palette.dangerColor)
+                                        Text("Permanently erase workouts, routines & custom lifts")
+                                            .font(TrackHitTypography.ui(size: 12))
+                                            .foregroundStyle(palette.textMutedColor)
+                                    }
+                                    Spacer(minLength: 8)
+                                    trailingAccessoryIcon("chevron.right", color: palette.dangerColor.opacity(0.65))
                                 }
-                                .foregroundStyle(palette.dangerColor)
+                                .padding(.horizontal, rowHorizontalPadding)
+                                .padding(.vertical, 12)
+                                .frame(minHeight: 54)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("settings.wipe")
                         }
 
-                        // About Footer (Tap to Replay Launch Intro)
+                        // 6. ABOUT FOOTER (Centered TrackHit Logo — Tap to Replay Launch Intro)
                         aboutFooter(palette: palette, isDark: isDark)
                     }
                     .padding(.horizontal, 16)
@@ -517,6 +570,368 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Unified Building Blocks (Strict 56pt Text Spine Alignment)
+
+    private func statusBanner(message: String, palette: ResolvedPalette, isDark: Bool) -> some View {
+        HStack(spacing: 10) {
+            iconBadge(
+                systemName: "checkmark.circle",
+                foreground: palette.accentColor,
+                background: palette.accentColor.opacity(isDark ? 0.18 : 0.13),
+                isDark: isDark
+            )
+            Text(message)
+                .font(TrackHitTypography.ui(size: 13, weight: .semibold))
+                .foregroundStyle(palette.textColor)
+            Spacer(minLength: 8)
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) {
+                    statusMessage = nil
+                }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(palette.textSubtleColor)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(palette.surface2Color))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, rowHorizontalPadding)
+        .padding(.vertical, 10)
+        .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 16)
+    }
+
+    private func settingsGroup<Content: View>(
+        title: String,
+        palette: ResolvedPalette,
+        isDark: Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(TrackHitTypography.label())
+                .kerning(1.2)
+                .foregroundStyle(palette.textSubtleColor)
+                .padding(.leading, 14)
+
+            content()
+                .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+        }
+    }
+
+    private func iconBadge(
+        systemName: String,
+        foreground: Color,
+        background: Color,
+        isDark: Bool
+    ) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                .fill(background)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                        .strokeBorder(
+                            foreground.opacity(isDark ? 0.16 : 0.14),
+                            lineWidth: 0.5
+                        )
+                )
+            Image(systemName: systemName)
+                .font(.system(size: 14.5, weight: .medium))
+                .foregroundStyle(foreground)
+                .imageScale(.medium)
+        }
+        .frame(width: iconBadgeSize, height: iconBadgeSize)
+        .accessibilityHidden(true)
+    }
+
+    private func insetDivider(palette: ResolvedPalette, isDark: Bool) -> some View {
+        Rectangle()
+            .fill(palette.borderColor.opacity(isDark ? 0.65 : 0.78))
+            .frame(height: 0.6)
+            .padding(.leading, dividerLeadingInset)
+            .padding(.trailing, rowHorizontalPadding)
+    }
+
+    private func trailingAccessoryIcon(_ systemName: String, color: Color) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: 16, alignment: .trailing)
+    }
+
+    private func settingsRow<Trailing: View>(
+        icon: String,
+        iconColor: Color,
+        iconBackground: Color,
+        title: String,
+        subtitle: String? = nil,
+        palette: ResolvedPalette,
+        isDark: Bool,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        HStack(spacing: iconTextGap) {
+            iconBadge(systemName: icon, foreground: iconColor, background: iconBackground, isDark: isDark)
+
+            VStack(alignment: .leading, spacing: 1.5) {
+                Text(title)
+                    .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
+                    .foregroundStyle(palette.textColor)
+                    .lineLimit(1)
+                if let subtitle = subtitle {
+                    Text(subtitle)
+                        .font(TrackHitTypography.ui(size: 12))
+                        .foregroundStyle(palette.textMutedColor)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .padding(.horizontal, rowHorizontalPadding)
+        .padding(.vertical, 11)
+        .frame(minHeight: 54)
+    }
+
+    private func settingsToggleRow(
+        icon: String,
+        iconColor: Color,
+        iconBackground: Color,
+        title: String,
+        subtitle: String,
+        isOn: Binding<Bool>,
+        id: String,
+        palette: ResolvedPalette,
+        isDark: Bool
+    ) -> some View {
+        HStack(spacing: iconTextGap) {
+            iconBadge(systemName: icon, foreground: iconColor, background: iconBackground, isDark: isDark)
+
+            Toggle(isOn: isOn) {
+                VStack(alignment: .leading, spacing: 1.5) {
+                    Text(title)
+                        .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
+                        .foregroundStyle(palette.textColor)
+                    Text(subtitle)
+                        .font(TrackHitTypography.ui(size: 12))
+                        .foregroundStyle(palette.textMutedColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(palette.accentColor)
+            .accessibilityIdentifier(id)
+        }
+        .padding(.horizontal, rowHorizontalPadding)
+        .padding(.vertical, 11)
+        .frame(minHeight: 56)
+    }
+
+    private func settingsActionRow(
+        icon: String,
+        iconColor: Color,
+        iconBackground: Color,
+        title: String,
+        subtitle: String? = nil,
+        trailingIcon: String,
+        id: String? = nil,
+        palette: ResolvedPalette,
+        isDark: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            settingsRow(
+                icon: icon,
+                iconColor: iconColor,
+                iconBackground: iconBackground,
+                title: title,
+                subtitle: subtitle,
+                palette: palette,
+                isDark: isDark
+            ) {
+                trailingAccessoryIcon(trailingIcon, color: palette.textSubtleColor)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(OptionalAccessibilityId(id: id))
+    }
+
+    private func segmentedTrack<Content: View>(
+        palette: ResolvedPalette,
+        isDark: Bool,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        HStack(spacing: 3) {
+            content()
+        }
+        .padding(3)
+        .background(
+            Capsule(style: .continuous)
+                .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
+        )
+    }
+
+    private func trackOptionPill(
+        title: String,
+        selected: Bool,
+        id: String,
+        matchId: String,
+        namespace: Namespace.ID,
+        palette: ResolvedPalette,
+        expand: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(TrackHitTypography.ui(size: 12.5, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
+                .padding(.horizontal, expand ? 8 : 14)
+                .frame(maxWidth: expand ? .infinity : nil)
+                .frame(height: 30)
+                .background {
+                    if selected {
+                        Capsule(style: .continuous)
+                            .fill(palette.accentColor)
+                            .matchedGeometryEffect(id: matchId, in: namespace)
+                    }
+                }
+                .frame(minHeight: 36)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+
+    private func colorSwatchSection(
+        icon: String,
+        title: String,
+        currentLabel: String,
+        selectedId: String,
+        currentColor: Color,
+        swatches: [ColorSwatch],
+        isDark: Bool,
+        palette: ResolvedPalette,
+        onSelectSwatch: @escaping (String) -> Void,
+        onOpenPicker: @escaping () -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: iconTextGap) {
+                iconBadge(
+                    systemName: icon,
+                    foreground: currentColor,
+                    background: currentColor.opacity(isDark ? 0.18 : 0.14),
+                    isDark: isDark
+                )
+
+                VStack(alignment: .leading, spacing: 1.5) {
+                    Text(title)
+                        .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
+                        .foregroundStyle(palette.textColor)
+                    Text(currentLabel)
+                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                        .foregroundStyle(palette.textMutedColor)
+                }
+
+                Spacer(minLength: 8)
+
+                Button(action: onOpenPicker) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(currentColor)
+                            .frame(width: 12, height: 12)
+                            .overlay(
+                                Circle()
+                                    .strokeBorder(palette.textColor.opacity(0.18), lineWidth: 0.6)
+                            )
+                        Text("Custom")
+                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundStyle(palette.textSubtleColor)
+                    }
+                    .foregroundStyle(palette.textColor)
+                    .padding(.horizontal, 11)
+                    .frame(height: 32)
+                    .background(Capsule(style: .continuous).fill(palette.surface2Color))
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.6)
+                    )
+                    .frame(minHeight: 40)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, rowHorizontalPadding)
+            .padding(.top, 11)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(swatches) { swatch in
+                        let hex = isDark ? swatch.dark : swatch.light
+                        let selected = selectedId == swatch.id
+                        Button {
+                            onSelectSwatch(swatch.id)
+                        } label: {
+                            Circle()
+                                .fill(Color(hex: hex))
+                                .frame(width: 28, height: 28)
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(
+                                            selected ? palette.textColor : palette.textColor.opacity(isDark ? 0.14 : 0.12),
+                                            lineWidth: selected ? 2.25 : 0.6
+                                        )
+                                        .padding(selected ? -4 : 0)
+                                )
+                                .frame(width: 38, height: 42)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(title) \(swatch.label)")
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .contentMargins(.leading, dividerLeadingInset, for: .scrollContent)
+            .contentMargins(.trailing, rowHorizontalPadding, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            .padding(.bottom, 10)
+        }
+    }
+
+    private func legalRow(
+        title: String,
+        icon: String,
+        path: String,
+        palette: ResolvedPalette,
+        isDark: Bool
+    ) -> some View {
+        settingsActionRow(
+            icon: icon,
+            iconColor: palette.textMutedColor,
+            iconBackground: palette.surface2Color,
+            title: title,
+            subtitle: nil,
+            trailingIcon: "arrow.up.right",
+            palette: palette,
+            isDark: isDark
+        ) {
+            HapticEngine.light()
+            if let url = URL(string: legalBase + path) {
+                openURL(url)
+            }
+        }
+    }
+
     private func aboutFooter(palette: ResolvedPalette, isDark: Bool) -> some View {
         Button {
             HapticEngine.selection()
@@ -531,7 +946,7 @@ struct SettingsView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: 13, style: .continuous)
                             .strokeBorder(
-                                isDark ? Color.white.opacity(0.14) : palette.borderColor.opacity(0.7),
+                                isDark ? Color.white.opacity(0.14) : palette.borderColor.opacity(0.85),
                                 lineWidth: 0.75
                             )
                     )
@@ -551,7 +966,7 @@ struct SettingsView: View {
                         .foregroundStyle(palette.textSubtleColor)
                     Text("Tap to replay intro")
                         .font(TrackHitTypography.ui(size: 11, weight: .medium))
-                        .foregroundStyle(palette.textSubtleColor.opacity(0.78))
+                        .foregroundStyle(palette.textSubtleColor.opacity(0.82))
                 }
             }
             .frame(maxWidth: .infinity)
@@ -563,170 +978,8 @@ struct SettingsView: View {
         .accessibilityLabel("Replay TrackHit launch intro")
     }
 
-    private func settingsGroup<Content: View>(
-        title: String,
-        palette: ResolvedPalette,
-        isDark: Bool,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(TrackHitTypography.label())
-                .kerning(1.1)
-                .foregroundStyle(palette.textSubtleColor)
-                .padding(.leading, 4)
-
-            content()
-                .padding(16)
-                .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
-        }
-    }
-
-    private func trackOptionPill(
-        title: String,
-        selected: Bool,
-        id: String,
-        matchId: String,
-        namespace: Namespace.ID,
-        palette: ResolvedPalette,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(TrackHitTypography.ui(size: 13, weight: .bold))
-                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 32)
-                .background {
-                    if selected {
-                        Capsule(style: .continuous)
-                            .fill(palette.accentColor)
-                            .matchedGeometryEffect(id: matchId, in: namespace)
-                    }
-                }
-                .frame(minHeight: 38)
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
-    }
-
-    private func optionPill(
-        title: String,
-        selected: Bool,
-        id: String,
-        palette: ResolvedPalette,
-        expand: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(TrackHitTypography.ui(size: 13, weight: .bold))
-                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 38)
-                .frame(maxWidth: expand ? .infinity : nil)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(selected ? palette.accentColor : palette.surface2Color)
-                )
-                .frame(minHeight: 44)
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
-    }
-
-    private func colorSwatchSection(
-        title: String,
-        currentLabel: String,
-        selectedId: String,
-        currentColor: Color,
-        swatches: [ColorSwatch],
-        isDark: Bool,
-        palette: ResolvedPalette,
-        onSelectSwatch: @escaping (String) -> Void,
-        onOpenPicker: @escaping () -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(TrackHitTypography.ui(size: 16, weight: .semibold))
-                        .foregroundStyle(palette.textColor)
-                    Text(currentLabel)
-                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
-                        .foregroundStyle(palette.textMutedColor)
-                }
-                Spacer()
-                Button(action: onOpenPicker) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(currentColor)
-                            .frame(width: 14, height: 14)
-                        Text("Picker")
-                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                    }
-                    .foregroundStyle(palette.textColor)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 34)
-                    .background(Capsule().fill(palette.surface2Color))
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(swatches) { swatch in
-                        let hex = isDark ? swatch.dark : swatch.light
-                        let selected = selectedId == swatch.id
-                        Button {
-                            onSelectSwatch(swatch.id)
-                        } label: {
-                            Circle()
-                                .fill(Color(hex: hex))
-                                .frame(width: 30, height: 30)
-                                .overlay(
-                                    Circle()
-                                        .strokeBorder(selected ? palette.textColor : Color.clear, lineWidth: 2.5)
-                                        .padding(-4)
-                                )
-                                .frame(width: 40, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(title) \(swatch.label)")
-                    }
-                }
-                .padding(.vertical, 6)
-            }
-            .contentMargins(.horizontal, 16, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, -16)
-        }
-    }
-
-    private func legalRow(title: String, icon: String, path: String, palette: ResolvedPalette) -> some View {
-        Button {
-            HapticEngine.light()
-            if let url = URL(string: legalBase + path) {
-                openURL(url)
-            }
-        } label: {
-            HStack {
-                Label(title, systemImage: icon)
-                    .font(TrackHitTypography.ui(size: 15, weight: .semibold))
-                Spacer()
-                Image(systemName: "arrow.up.right")
-                    .font(.caption.bold())
-                    .foregroundStyle(palette.textSubtleColor)
-            }
-            .foregroundStyle(palette.textColor)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+    private func formatRestLabel(_ sec: Int) -> String {
+        sec >= 120 ? "\(sec / 60)m" : "\(sec)s"
     }
 
     private func prepareExport() {
@@ -750,6 +1003,18 @@ struct SettingsView: View {
         } catch {
             HapticEngine.error()
             statusMessage = "Import failed: \(error.localizedDescription)"
+        }
+    }
+}
+
+private struct OptionalAccessibilityId: ViewModifier {
+    let id: String?
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let id = id {
+            content.accessibilityIdentifier(id)
+        } else {
+            content
         }
     }
 }
