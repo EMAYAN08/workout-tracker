@@ -301,6 +301,29 @@ struct SettingsView: View {
 
                                 insetDivider(palette: palette, isDark: isDark)
 
+                                // High Contrast Mode
+                                settingsToggleRow(
+                                    icon: "eye",
+                                    iconColor: palette.textColor,
+                                    iconBackground: palette.surface2Color,
+                                    title: "High Contrast",
+                                    subtitle: "Sharper text, borders & card clarity",
+                                    isOn: Binding(
+                                        get: { themeStore.isHighContrast },
+                                        set: { enabled in
+                                            HapticEngine.selection()
+                                            withAnimation(.easeInOut(duration: 0.22)) {
+                                                themeStore.setHighContrast(enabled)
+                                            }
+                                        }
+                                    ),
+                                    id: "settings.highContrastToggle",
+                                    palette: palette,
+                                    isDark: isDark
+                                )
+
+                                insetDivider(palette: palette, isDark: isDark)
+
                                 // Accent Color
                                 colorSwatchSection(
                                     icon: "paintpalette",

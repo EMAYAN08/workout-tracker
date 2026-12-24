@@ -916,13 +916,15 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
     public var chartId: String
     public var accentHex: String
     public var chartHex: String
+    public var highContrast: Bool
 
     public static let defaultSettings = ThemeSettings(
         scheme: .dark,
         accentId: ThemeTokens.defaultAccentId,
         chartId: ThemeTokens.defaultChartId,
         accentHex: "",
-        chartHex: ""
+        chartHex: "",
+        highContrast: false
     )
 
     public init(
@@ -930,13 +932,15 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
         accentId: String = ThemeTokens.defaultAccentId,
         chartId: String = ThemeTokens.defaultChartId,
         accentHex: String = "",
-        chartHex: String = ""
+        chartHex: String = "",
+        highContrast: Bool = false
     ) {
         self.scheme = scheme
         self.accentId = accentId
         self.chartId = chartId
         self.accentHex = accentHex
         self.chartHex = chartHex
+        self.highContrast = highContrast
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -945,6 +949,7 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
         case chartId
         case accentHex
         case chartHex
+        case highContrast
     }
 
     public init(from decoder: Decoder) throws {
@@ -956,6 +961,7 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
         self.chartId = (cId?.isEmpty == false) ? cId! : ThemeTokens.defaultChartId
         self.accentHex = (try? container.decodeIfPresent(String.self, forKey: .accentHex)) ?? ""
         self.chartHex = (try? container.decodeIfPresent(String.self, forKey: .chartHex)) ?? ""
+        self.highContrast = (try? container.decodeIfPresent(Bool.self, forKey: .highContrast)) ?? false
     }
 }
 

@@ -309,14 +309,80 @@ public enum ThemeTokens {
         accentId: String = defaultAccentId,
         chartId: String = defaultChartId,
         customAccentHex: String? = nil,
-        customChartHex: String? = nil
+        customChartHex: String? = nil,
+        highContrast: Bool = false
     ) -> ResolvedPalette {
-        let accent = pickSwatchHex(id: accentId, swatches: accentSwatches, scheme: scheme, customHex: customAccentHex)
-        let chartAccent = pickSwatchHex(id: chartId, swatches: chartSwatches, scheme: scheme, customHex: customChartHex)
-        let accentFg = hexLuminance(accent) > 0.62 ? "#141414" : "#F4F4F2"
-        let chartFg = hexLuminance(chartAccent) > 0.62 ? "#141414" : "#F4F4F2"
+        let baseAccent = pickSwatchHex(id: accentId, swatches: accentSwatches, scheme: scheme, customHex: customAccentHex)
+        let baseChartAccent = pickSwatchHex(id: chartId, swatches: chartSwatches, scheme: scheme, customHex: customChartHex)
+        let accent: String = {
+            guard highContrast else { return baseAccent }
+            return scheme == .light
+                ? mixHex(baseAccent, "#000000", t: 0.16)
+                : mixHex(baseAccent, "#FFFFFF", t: 0.14)
+        }()
+        let chartAccent: String = {
+            guard highContrast else { return baseChartAccent }
+            return scheme == .light
+                ? mixHex(baseChartAccent, "#000000", t: 0.16)
+                : mixHex(baseChartAccent, "#FFFFFF", t: 0.14)
+        }()
+        let accentFg = hexLuminance(accent) > 0.62 ? "#141414" : (highContrast ? "#FFFFFF" : "#F4F4F2")
+        let chartFg = hexLuminance(chartAccent) > 0.62 ? "#141414" : (highContrast ? "#FFFFFF" : "#F4F4F2")
 
         if scheme == .light {
+            if highContrast {
+                let bg = "#DFDCD2"
+                let surface = "#FFFFFF"
+                let restMix = 0.36
+                return ResolvedPalette(
+                    background: bg,
+                    surface: surface,
+                    surface2: "#D4D0C4",
+                    surface3: "#C5C0B2",
+                    surfaceLight: "#D4D0C4",
+                    text: "#000000",
+                    textMuted: "#262624",
+                    textSubtle: "#3F3E3A",
+                    border: "#989386",
+                    borderStrong: "#6E6A5F",
+                    accent: accent,
+                    accentBorder: accent,
+                    accentFg: accentFg,
+                    accentSoftFill: mixHex(accent, surface, t: 0.58),
+                    primary: accent,
+                    primaryLight: accent,
+                    danger: "#861B17",
+                    overlay: "rgba(0,0,0,0.56)",
+                    glass: "#FFFFFF",
+                    nav: "#DCD8CD",
+                    heatmapEmpty: "#C4C0B5",
+                    heatmapRest: mixHex(chartAccent, bg, t: restMix),
+                    heatmapWork: chartAccent,
+                    heatmapFuture: "#E5E2D9",
+                    chartGrid: "#A5A094",
+                    chartEmpty: "#D3CFC4",
+                    chartAxis: "#3A3936",
+                    chartDotStroke: "#FFFFFF",
+                    chartAccent: chartAccent,
+                    chartFg: chartFg,
+                    chartRings: [
+                        mixHex(chartAccent, bg, t: 0.68),
+                        mixHex(chartAccent, bg, t: 0.50),
+                        mixHex(chartAccent, bg, t: 0.34),
+                        mixHex(chartAccent, bg, t: 0.18),
+                        chartAccent,
+                    ],
+                    amber: "#262624",
+                    orange: "#262624",
+                    yellow: "#262624",
+                    blue: accent,
+                    indigo: accent,
+                    emerald: "#262624",
+                    red: "#861B17",
+                    success: "#000000"
+                )
+            }
+
             let bg = "#ECE9E1"
             let surface = "#FFFFFF"
             let restMix = 0.42
@@ -366,6 +432,59 @@ public enum ThemeTokens {
                 emerald: "#42423F",
                 red: "#9B2C27",
                 success: "#0E0E0E"
+            )
+        }
+
+        if highContrast {
+            let bg = "#000000"
+            let surface = "#141414"
+            let restMix = 0.48
+            return ResolvedPalette(
+                background: bg,
+                surface: surface,
+                surface2: "#222222",
+                surface3: "#2E2E2E",
+                surfaceLight: "#222222",
+                text: "#FFFFFF",
+                textMuted: "#C6C6C1",
+                textSubtle: "#9E9E98",
+                border: "#4A4A48",
+                borderStrong: "#6B6B68",
+                accent: accent,
+                accentBorder: accent,
+                accentFg: accentFg,
+                accentSoftFill: mixHex(accent, surface, t: 0.68),
+                primary: accent,
+                primaryLight: accent,
+                danger: "#F06A63",
+                overlay: "rgba(0,0,0,0.80)",
+                glass: "#141414",
+                nav: "#0A0A0A",
+                heatmapEmpty: "#292929",
+                heatmapRest: mixHex(chartAccent, bg, t: restMix),
+                heatmapWork: chartAccent,
+                heatmapFuture: "#0D0D0D",
+                chartGrid: "#454543",
+                chartEmpty: "#242424",
+                chartAxis: "#9E9E98",
+                chartDotStroke: "#000000",
+                chartAccent: chartAccent,
+                chartFg: chartFg,
+                chartRings: [
+                    mixHex(chartAccent, bg, t: 0.70),
+                    mixHex(chartAccent, bg, t: 0.52),
+                    mixHex(chartAccent, bg, t: 0.36),
+                    mixHex(chartAccent, bg, t: 0.20),
+                    chartAccent,
+                ],
+                amber: "#C6C6C1",
+                orange: "#C6C6C1",
+                yellow: "#C6C6C1",
+                blue: accent,
+                indigo: accent,
+                emerald: "#C6C6C1",
+                red: "#F06A63",
+                success: "#FFFFFF"
             )
         }
 
@@ -448,6 +567,17 @@ public enum MuscleTagPalette {
         "other": MuscleTagStyle(background: "#4A4A4A", foreground: "#E8E8E8"),
     ]
 
+    private static let darkHighContrastStyles: [String: MuscleTagStyle] = [
+        "chest": MuscleTagStyle(background: "#2B568C", foreground: "#FFFFFF"),
+        "back": MuscleTagStyle(background: "#266847", foreground: "#FFFFFF"),
+        "legs": MuscleTagStyle(background: "#533A85", foreground: "#FFFFFF"),
+        "shoulders": MuscleTagStyle(background: "#734D2E", foreground: "#FFFFFF"),
+        "arms": MuscleTagStyle(background: "#783240", foreground: "#FFFFFF"),
+        "core": MuscleTagStyle(background: "#466326", foreground: "#FFFFFF"),
+        "cardio": MuscleTagStyle(background: "#235E73", foreground: "#FFFFFF"),
+        "other": MuscleTagStyle(background: "#555555", foreground: "#FFFFFF"),
+    ]
+
     private static let lightStyles: [String: MuscleTagStyle] = [
         "chest": MuscleTagStyle(background: "#C8DCF2", foreground: "#152E4D"),
         "back": MuscleTagStyle(background: "#C5E7D0", foreground: "#153B26"),
@@ -459,9 +589,25 @@ public enum MuscleTagPalette {
         "other": MuscleTagStyle(background: "#D8D5CD", foreground: "#1F1F1D"),
     ]
 
-    public static func colors(for group: String, isDark: Bool = true) -> MuscleTagStyle {
+    private static let lightHighContrastStyles: [String: MuscleTagStyle] = [
+        "chest": MuscleTagStyle(background: "#B4D1F0", foreground: "#0A1D36"),
+        "back": MuscleTagStyle(background: "#B0DFC0", foreground: "#0A2918"),
+        "legs": MuscleTagStyle(background: "#CFBEED", foreground: "#1E1038"),
+        "shoulders": MuscleTagStyle(background: "#E6C5A7", foreground: "#2B1607"),
+        "arms": MuscleTagStyle(background: "#E8B5C0", foreground: "#360A11"),
+        "core": MuscleTagStyle(background: "#C2DA9D", foreground: "#152006"),
+        "cardio": MuscleTagStyle(background: "#ABD6E6", foreground: "#082029"),
+        "other": MuscleTagStyle(background: "#C8C4BA", foreground: "#0A0A0A"),
+    ]
+
+    public static func colors(for group: String, isDark: Bool = true, highContrast: Bool = false) -> MuscleTagStyle {
         let key = group.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let table = isDark ? darkStyles : lightStyles
+        let table: [String: MuscleTagStyle]
+        if isDark {
+            table = highContrast ? darkHighContrastStyles : darkStyles
+        } else {
+            table = highContrast ? lightHighContrastStyles : lightStyles
+        }
         return table[key] ?? table["other"]!
     }
 }

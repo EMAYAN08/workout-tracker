@@ -191,9 +191,23 @@ struct TrackHitGlassGroup<Content: View>: View {
     }
 }
 
+// MARK: - High Contrast Environment Flag
+
+private struct TrackHitHighContrastKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+extension EnvironmentValues {
+    var trackHitHighContrast: Bool {
+        get { self[TrackHitHighContrastKey.self] }
+        set { self[TrackHitHighContrastKey.self] = newValue }
+    }
+}
+
 // MARK: - Layered Depth Content Card (Specular Dark Rim + Dual-Layer Optical Shadows)
 
 struct TrackHitCardModifier: ViewModifier {
+    @Environment(\.trackHitHighContrast) private var highContrast
     let surface: Color
     let border: Color
     let isDark: Bool
@@ -209,7 +223,7 @@ struct TrackHitCardModifier: ViewModifier {
                         // Whisper-subtle vertical sheen so obsidian cards read as sculpted surfaces
                         shape.fill(
                             LinearGradient(
-                                colors: [Color.white.opacity(0.035), Color.clear],
+                                colors: [Color.white.opacity(highContrast ? 0.05 : 0.035), Color.clear],
                                 startPoint: .top,
                                 endPoint: .center
                             )
@@ -220,25 +234,36 @@ struct TrackHitCardModifier: ViewModifier {
             .overlay(
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: isDark
-                            ? [Color.white.opacity(0.18), border.opacity(0.45), Color.white.opacity(0.04)]
-                            : [Color.black.opacity(0.08), Color.black.opacity(0.11), Color.black.opacity(0.16)],
+                        colors: {
+                            if highContrast {
+                                return isDark
+                                    ? [Color.white.opacity(0.32), border.opacity(0.92), border.opacity(0.65)]
+                                    : [border.opacity(0.92), border.opacity(0.95), Color.black.opacity(0.30)]
+                            }
+                            return isDark
+                                ? [Color.white.opacity(0.18), border.opacity(0.45), Color.white.opacity(0.04)]
+                                : [Color.black.opacity(0.08), Color.black.opacity(0.11), Color.black.opacity(0.16)]
+                        }(),
                         startPoint: .top,
                         endPoint: .bottom
                     ),
-                    lineWidth: isDark ? 0.75 : 0.85
+                    lineWidth: highContrast ? (isDark ? 1.15 : 1.25) : (isDark ? 0.75 : 0.85)
                 )
             )
             // Tight contact shadow
             .shadow(
-                color: isDark ? Color.black.opacity(0.36) : Color.black.opacity(0.07),
+                color: isDark
+                    ? Color.black.opacity(highContrast ? 0.48 : 0.36)
+                    : Color.black.opacity(highContrast ? 0.11 : 0.07),
                 radius: isDark ? 2 : 2.5,
                 x: 0,
                 y: 1
             )
             // Soft ambient elevation shadow
             .shadow(
-                color: isDark ? Color.black.opacity(0.44) : Color.black.opacity(0.10),
+                color: isDark
+                    ? Color.black.opacity(highContrast ? 0.56 : 0.44)
+                    : Color.black.opacity(highContrast ? 0.14 : 0.10),
                 radius: 16,
                 x: 0,
                 y: isDark ? 9 : 8
@@ -659,11 +684,12 @@ struct AmbientBackdrop: View {
 // MARK: - Reusable Micro Components
 
 struct MuscleTagPill: View {
+    @Environment(\.trackHitHighContrast) private var highContrast
     let group: String
     let isDark: Bool
 
     var body: some View {
-        let style = MuscleTagPalette.colors(for: group, isDark: isDark)
+        let style = MuscleTagPalette.colors(for: group, isDark: isDark, highContrast: highContrast)
         let label = MuscleTagPalette.titleCase(group.isEmpty ? "other" : group)
         Text(label.uppercased())
             .font(TrackHitTypography.ui(size: 10, weight: .bold))
@@ -672,11 +698,19 @@ struct MuscleTagPill: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(Capsule(style: .continuous).fill(Color(hex: style.background)))
+            .overlay(
+                Capsule(style: .continuous)
+                    .strokeBorder(
+                        highContrast ? Color(hex: style.foreground).opacity(isDark ? 0.35 : 0.25) : Color.clear,
+                        lineWidth: 0.75
+                    )
+            )
             .lineLimit(1)
     }
 }
 
 struct RangePillsControl: View {
+    @Environment(\.trackHitHighContrast) private var highContrast
     @Binding var selection: ChartRange
     var ranges: [ChartRange] = ChartRange.allCases
     let palette: ResolvedPalette
@@ -716,11 +750,14 @@ struct RangePillsControl: View {
             .padding(3)
             .background(
                 Capsule(style: .continuous)
-                    .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
+                    .fill(isDark ? Color.white.opacity(highContrast ? 0.10 : 0.06) : Color.black.opacity(highContrast ? 0.11 : 0.08))
             )
             .overlay(
                 Capsule(style: .continuous)
-                    .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
+                    .strokeBorder(
+                        highContrast ? palette.borderStrongColor : palette.borderColor.opacity(isDark ? 0.55 : 0.85),
+                        lineWidth: highContrast ? 1.0 : (isDark ? 0.6 : 0.8)
+                    )
             )
         }
     }

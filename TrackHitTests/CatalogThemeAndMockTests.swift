@@ -101,6 +101,49 @@ final class CatalogThemeAndMockTests: XCTestCase {
         XCTAssertEqual(MuscleTagPalette.colors(for: "unknown", isDark: true), MuscleTagPalette.colors(for: "other", isDark: true))
     }
 
+    func testHighContrastPalettesAndSettingsPersistence() throws {
+        // Light normal vs high contrast
+        let lightNormal = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive", highContrast: false)
+        let lightHC = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive", highContrast: true)
+        XCTAssertEqual(lightHC.background, "#DFDCD2")
+        XCTAssertEqual(lightHC.text, "#000000")
+        XCTAssertLessThan(ThemeTokens.hexLuminance(lightHC.background), ThemeTokens.hexLuminance(lightNormal.background))
+        XCTAssertLessThan(ThemeTokens.hexLuminance(lightHC.textMuted), ThemeTokens.hexLuminance(lightNormal.textMuted))
+        XCTAssertLessThan(ThemeTokens.hexLuminance(lightHC.textSubtle), ThemeTokens.hexLuminance(lightNormal.textSubtle))
+        XCTAssertLessThan(ThemeTokens.hexLuminance(lightHC.border), ThemeTokens.hexLuminance(lightNormal.border))
+
+        // Dark normal vs high contrast
+        let darkNormal = ThemeTokens.resolvePalette(scheme: .dark, accentId: "steel", chartId: "olive", highContrast: false)
+        let darkHC = ThemeTokens.resolvePalette(scheme: .dark, accentId: "steel", chartId: "olive", highContrast: true)
+        XCTAssertEqual(darkHC.background, "#000000")
+        XCTAssertEqual(darkHC.text, "#FFFFFF")
+        XCTAssertGreaterThan(ThemeTokens.hexLuminance(darkHC.textMuted), ThemeTokens.hexLuminance(darkNormal.textMuted))
+        XCTAssertGreaterThan(ThemeTokens.hexLuminance(darkHC.textSubtle), ThemeTokens.hexLuminance(darkNormal.textSubtle))
+        XCTAssertGreaterThan(ThemeTokens.hexLuminance(darkHC.border), ThemeTokens.hexLuminance(darkNormal.border))
+
+        // Muscle tag high-contrast styles
+        XCTAssertNotEqual(
+            MuscleTagPalette.colors(for: "chest", isDark: true, highContrast: false),
+            MuscleTagPalette.colors(for: "chest", isDark: true, highContrast: true)
+        )
+        XCTAssertNotEqual(
+            MuscleTagPalette.colors(for: "chest", isDark: false, highContrast: false),
+            MuscleTagPalette.colors(for: "chest", isDark: false, highContrast: true)
+        )
+
+        // Backwards-compatible decoding when highContrast key is absent
+        let legacyJSON = #"{"scheme":"dark","accentId":"steel","chartId":"olive","accentHex":"","chartHex":""}"#
+        let decodedLegacy = try JSONDecoder().decode(ThemeSettings.self, from: Data(legacyJSON.utf8))
+        XCTAssertFalse(decodedLegacy.highContrast)
+
+        // Round-trip when highContrast is enabled
+        let enabled = ThemeSettings(scheme: .light, accentId: "cobalt", chartId: "jade", highContrast: true)
+        let encoded = try JSONEncoder().encode(enabled)
+        let decodedEnabled = try JSONDecoder().decode(ThemeSettings.self, from: encoded)
+        XCTAssertEqual(decodedEnabled, enabled)
+        XCTAssertTrue(decodedEnabled.highContrast)
+    }
+
     // MARK: - MockDataGenerator
 
     func testMockDataGeneratorForLbsAndKgs() {

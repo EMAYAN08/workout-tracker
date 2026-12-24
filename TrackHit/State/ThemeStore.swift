@@ -25,6 +25,10 @@ final class ThemeStore {
         effectiveScheme == .dark
     }
 
+    var isHighContrast: Bool {
+        settings.highContrast
+    }
+
     var colorScheme: ColorScheme {
         isDark ? .dark : .light
     }
@@ -35,7 +39,8 @@ final class ThemeStore {
             accentId: settings.accentId,
             chartId: settings.chartId,
             customAccentHex: settings.accentHex,
-            customChartHex: settings.chartHex
+            customChartHex: settings.chartHex,
+            highContrast: settings.highContrast
         )
     }
 
@@ -76,6 +81,12 @@ final class ThemeStore {
 
     func toggleTheme() {
         setScheme(effectiveScheme == .dark ? .light : .dark)
+    }
+
+    func setHighContrast(_ enabled: Bool) {
+        guard settings.highContrast != enabled else { return }
+        settings.highContrast = enabled
+        persistNow()
     }
 
     func setAccent(id: String) {

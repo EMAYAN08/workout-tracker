@@ -68,6 +68,7 @@ struct TrackHitApp: App {
                 RootTabView()
                     .environment(themeStore)
                     .environment(workoutStore)
+                    .environment(\.trackHitHighContrast, themeStore.isHighContrast)
                     .preferredColorScheme(themeStore.colorScheme)
                     .tint(themeStore.palette.accentColor)
                     .task {
