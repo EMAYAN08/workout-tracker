@@ -95,7 +95,7 @@ struct WorkoutDurationChartCard: View {
                                 .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 30)
+                                .frame(height: 32)
                                 .background {
                                     if selected {
                                         Capsule(style: .continuous)
@@ -103,7 +103,6 @@ struct WorkoutDurationChartCard: View {
                                             .matchedGeometryEffect(id: "durUnitPill", in: unitNamespace)
                                     }
                                 }
-                                .frame(minHeight: 38)
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)

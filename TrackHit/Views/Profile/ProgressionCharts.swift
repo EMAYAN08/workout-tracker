@@ -172,7 +172,7 @@ struct ProgressionChartCard: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 30)
+                                .frame(height: 32)
                                 .background {
                                     if selected {
                                         Capsule(style: .continuous)
@@ -180,7 +180,6 @@ struct ProgressionChartCard: View {
                                             .matchedGeometryEffect(id: "progMetricPill", in: metricNamespace)
                                     }
                                 }
-                                .frame(minHeight: 38)
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)

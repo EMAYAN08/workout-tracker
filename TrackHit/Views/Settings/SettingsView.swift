@@ -80,7 +80,8 @@ struct SettingsView: View {
                                             id: "settings.unit.lbs",
                                             matchId: "unitTrackPill",
                                             namespace: unitTrackNamespace,
-                                            palette: palette
+                                            palette: palette,
+                                            minWidth: 44
                                         ) {
                                             HapticEngine.selection()
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
@@ -93,7 +94,8 @@ struct SettingsView: View {
                                             id: "settings.unit.kgs",
                                             matchId: "unitTrackPill",
                                             namespace: unitTrackNamespace,
-                                            palette: palette
+                                            palette: palette,
+                                            minWidth: 44
                                         ) {
                                             HapticEngine.selection()
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
@@ -146,7 +148,6 @@ struct SettingsView: View {
                                             Capsule(style: .continuous)
                                                 .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.75)
                                         )
-                                        .frame(minHeight: 40)
                                         .contentShape(Capsule())
                                     }
                                     .accessibilityIdentifier("settings.restMenu")
@@ -273,7 +274,8 @@ struct SettingsView: View {
                                             id: "settings.theme.dark",
                                             matchId: "themeTrackPill",
                                             namespace: themeTrackNamespace,
-                                            palette: palette
+                                            palette: palette,
+                                            minWidth: 54
                                         ) {
                                             HapticEngine.selection()
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
@@ -286,7 +288,8 @@ struct SettingsView: View {
                                             id: "settings.theme.light",
                                             matchId: "themeTrackPill",
                                             namespace: themeTrackNamespace,
-                                            palette: palette
+                                            palette: palette,
+                                            minWidth: 54
                                         ) {
                                             HapticEngine.selection()
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
@@ -702,26 +705,20 @@ struct SettingsView: View {
         palette: ResolvedPalette,
         isDark: Bool
     ) -> some View {
-        HStack(spacing: iconTextGap) {
-            iconBadge(systemName: icon, foreground: iconColor, background: iconBackground, palette: palette, isDark: isDark)
-
-            Toggle(isOn: isOn) {
-                VStack(alignment: .leading, spacing: 1.5) {
-                    Text(title)
-                        .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
-                        .foregroundStyle(palette.textColor)
-                    Text(subtitle)
-                        .font(TrackHitTypography.ui(size: 12))
-                        .foregroundStyle(palette.textMutedColor)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .tint(palette.accentColor)
-            .accessibilityIdentifier(id)
+        settingsRow(
+            icon: icon,
+            iconColor: iconColor,
+            iconBackground: iconBackground,
+            title: title,
+            subtitle: subtitle,
+            palette: palette,
+            isDark: isDark
+        ) {
+            Toggle(title, isOn: isOn)
+                .labelsHidden()
+                .tint(palette.accentColor)
+                .accessibilityIdentifier(id)
         }
-        .padding(.horizontal, rowHorizontalPadding)
-        .padding(.vertical, 11)
-        .frame(minHeight: 56)
     }
 
     private func settingsActionRow(
@@ -781,6 +778,7 @@ struct SettingsView: View {
         namespace: Namespace.ID,
         palette: ResolvedPalette,
         expand: Bool = false,
+        minWidth: CGFloat? = nil,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -788,8 +786,8 @@ struct SettingsView: View {
                 .font(TrackHitTypography.ui(size: 12.5, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                .padding(.horizontal, expand ? 8 : 14)
-                .frame(maxWidth: expand ? .infinity : nil)
+                .padding(.horizontal, expand ? 8 : 12)
+                .frame(minWidth: minWidth, maxWidth: expand ? .infinity : nil)
                 .frame(height: 30)
                 .background {
                     if selected {
@@ -798,7 +796,6 @@ struct SettingsView: View {
                             .matchedGeometryEffect(id: matchId, in: namespace)
                     }
                 }
-                .frame(minHeight: 36)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -854,14 +851,13 @@ struct SettingsView: View {
                             .foregroundStyle(palette.textSubtleColor)
                     }
                     .foregroundStyle(palette.textColor)
-                    .padding(.horizontal, 11)
-                    .frame(height: 32)
+                    .padding(.horizontal, 12)
+                    .frame(height: 34)
                     .background(Capsule(style: .continuous).fill(palette.surface2Color))
                     .overlay(
                         Capsule(style: .continuous)
-                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.6)
+                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.75)
                     )
-                    .frame(minHeight: 40)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
