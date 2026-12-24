@@ -104,16 +104,18 @@ struct TrackHitApp: App {
                     }
 
                 if showSplash {
-                    WelcomeSplashView(palette: themeStore.palette, isDark: themeStore.isDark) {
+                    WelcomeSplashView(palette: themeStore.lightPalette, isDark: false) {
                         withAnimation(.easeOut(duration: 0.4)) {
                             showSplash = false
                         }
                     }
+                    .preferredColorScheme(.light)
                     .id(splashReplayId)
                     .transition(.opacity)
                     .zIndex(100)
                 }
             }
+            .preferredColorScheme(showSplash ? .light : themeStore.colorScheme)
             .onReceive(NotificationCenter.default.publisher(for: .trackHitReplaySplash)) { _ in
                 if !isUITesting && workoutStore.plateSoundEnabled {
                     PlateAudioEngine.shared.warmUpIfNeeded()

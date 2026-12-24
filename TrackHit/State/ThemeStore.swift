@@ -39,6 +39,16 @@ final class ThemeStore {
         )
     }
 
+    var lightPalette: ResolvedPalette {
+        ThemeTokens.resolvePalette(
+            scheme: .light,
+            accentId: settings.accentId,
+            chartId: settings.chartId,
+            customAccentHex: settings.accentHex,
+            customChartHex: settings.chartHex
+        )
+    }
+
     var currentAccentLabel: String {
         if settings.accentId == ThemeTokens.customColorId {
             return settings.accentHex.isEmpty ? "Custom" : settings.accentHex.uppercased()

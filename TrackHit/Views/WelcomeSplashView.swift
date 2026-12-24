@@ -10,8 +10,6 @@ struct WelcomeSplashView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var phrase: String = WelcomePhrases.random()
-    @State private var haloOpacity: Double = 0
-    @State private var haloScale: CGFloat = 0.82
     @State private var logoContainerOpacity: Double = 1
 
     // 120Hz AnimatedDumbbellLogoView choreography state
@@ -31,40 +29,36 @@ struct WelcomeSplashView: View {
 
     init(
         palette: ResolvedPalette,
-        isDark: Bool,
+        isDark: Bool = false,
         isReplay: Bool = false,
         onFinish: @escaping () -> Void
     ) {
         self.palette = palette
-        self.isDark = isDark
+        self.isDark = false
         self.isReplay = isReplay
         self.onFinish = onFinish
     }
 
     var body: some View {
         ZStack {
-            AmbientBackdrop(palette: palette, isDark: isDark)
+            AmbientBackdrop(palette: palette, isDark: false)
 
             VStack(spacing: 24) {
                 Spacer()
 
-                ZStack {
-                    studioAmbientHalo
-
-                    AnimatedDumbbellLogoView(
-                        isDark: isDark,
-                        accentColor: palette.accentColor,
-                        handleProgress: handleProgress,
-                        plateProgress: plateProgress,
-                        vernierOffset: vernierOffset,
-                        vernierOpacity: vernierOpacity,
-                        settleOffsetY: settleOffsetY,
-                        glintProgress: glintProgress
-                    )
-                    .frame(maxWidth: 320)
-                    .aspectRatio(344.0 / 190.0, contentMode: .fit)
-                    .opacity(logoContainerOpacity)
-                }
+                AnimatedDumbbellLogoView(
+                    isDark: false,
+                    accentColor: palette.accentColor,
+                    handleProgress: handleProgress,
+                    plateProgress: plateProgress,
+                    vernierOffset: vernierOffset,
+                    vernierOpacity: vernierOpacity,
+                    settleOffsetY: settleOffsetY,
+                    glintProgress: glintProgress
+                )
+                .frame(maxWidth: 320)
+                .aspectRatio(344.0 / 190.0, contentMode: .fit)
+                .opacity(logoContainerOpacity)
 
                 VStack(spacing: 10) {
                     Text("TRACKHIT")
@@ -103,36 +97,6 @@ struct WelcomeSplashView: View {
         }
     }
 
-    // MARK: - Studio Ambient Halo
-
-    private var studioAmbientHalo: some View {
-        let haloCore = isDark
-            ? Color(red: 0.72, green: 0.78, blue: 0.86).opacity(0.14)
-            : palette.accentColor.opacity(0.08)
-        let haloEdge = isDark
-            ? palette.accentColor.opacity(0.10)
-            : palette.accentColor.opacity(0.03)
-
-        return Ellipse()
-            .fill(
-                RadialGradient(
-                    stops: [
-                        .init(color: haloCore, location: 0.0),
-                        .init(color: haloEdge, location: 0.46),
-                        .init(color: Color.clear, location: 1.0),
-                    ],
-                    center: .center,
-                    startRadius: 8,
-                    endRadius: 150
-                )
-            )
-            .frame(width: 300, height: 170)
-            .blur(radius: isDark ? 24 : 20)
-            .scaleEffect(haloScale)
-            .opacity(haloOpacity)
-            .allowsHitTesting(false)
-    }
-
     // MARK: - Plate Load & Vernier Lock Choreography (~1.95s)
 
     @MainActor
@@ -146,11 +110,7 @@ struct WelcomeSplashView: View {
             return
         }
 
-        // 0.00s -> 0.22s: Ambient studio halo breathes in + knurled chrome handle reveals
-        withAnimation(.easeOut(duration: 0.34)) {
-            haloOpacity = 1.0
-            haloScale = 1.0
-        }
+        // 0.00s -> 0.22s: Knurled chrome handle & inner collars reveal cleanly
         withAnimation(.easeOut(duration: 0.22)) {
             handleProgress = 1.0
         }
@@ -236,11 +196,9 @@ struct WelcomeSplashView: View {
         glintProgress = -0.4
         wordmarkOffsetY = 0.0
         phraseOffsetY = 0.0
-        haloScale = 1.0
         logoContainerOpacity = 0.0
 
         withAnimation(.easeOut(duration: 0.42)) {
-            haloOpacity = 1.0
             logoContainerOpacity = 1.0
             wordmarkOpacity = 1.0
             phraseOpacity = 1.0
