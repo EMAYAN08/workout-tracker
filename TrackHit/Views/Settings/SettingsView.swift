@@ -415,23 +415,8 @@ struct SettingsView: View {
                             .accessibilityIdentifier("settings.wipe")
                         }
 
-                        // About Footer
-                        VStack(spacing: 8) {
-                            Image(isDark ? "BrandIconDark" : "BrandIconLight")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 48, height: 48)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            Text("TRACKHIT")
-                                .font(TrackHitTypography.brand(size: 16))
-                                .kerning(3)
-                                .foregroundStyle(palette.textColor)
-                            Text(versionText)
-                                .font(TrackHitTypography.ui(size: 12))
-                                .foregroundStyle(palette.textSubtleColor)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
+                        // About Footer (Tap to Replay Launch Intro)
+                        aboutFooter(palette: palette, isDark: isDark)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 64)
@@ -530,6 +515,52 @@ struct SettingsView: View {
             }
             .preferredColorScheme(themeStore.colorScheme)
         }
+    }
+
+    private func aboutFooter(palette: ResolvedPalette, isDark: Bool) -> some View {
+        Button {
+            HapticEngine.selection()
+            NotificationCenter.default.post(name: .trackHitReplaySplash, object: nil)
+        } label: {
+            VStack(spacing: 8) {
+                Image(isDark ? "BrandIconDark" : "BrandIconLight")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 52, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .strokeBorder(
+                                isDark ? Color.white.opacity(0.14) : palette.borderColor.opacity(0.7),
+                                lineWidth: 0.75
+                            )
+                    )
+                    .shadow(
+                        color: Color.black.opacity(isDark ? 0.45 : 0.10),
+                        radius: 10,
+                        x: 0,
+                        y: 4
+                    )
+                Text("TRACKHIT")
+                    .font(TrackHitTypography.brand(size: 16))
+                    .kerning(3)
+                    .foregroundStyle(palette.textColor)
+                VStack(spacing: 3) {
+                    Text(versionText)
+                        .font(TrackHitTypography.ui(size: 12))
+                        .foregroundStyle(palette.textSubtleColor)
+                    Text("Tap to replay intro")
+                        .font(TrackHitTypography.ui(size: 11, weight: .medium))
+                        .foregroundStyle(palette.textSubtleColor.opacity(0.78))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleButtonStyle(scale: 0.96))
+        .accessibilityIdentifier("settings.replayIntro")
+        .accessibilityLabel("Replay TrackHit launch intro")
     }
 
     private func settingsGroup<Content: View>(

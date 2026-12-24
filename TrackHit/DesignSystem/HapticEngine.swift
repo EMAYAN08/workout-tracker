@@ -232,6 +232,87 @@ enum HapticEngine {
         parameters: []
     )
 
+    // Launch Choreography ("Plate Load & Vernier Lock")
+    private static let patternLaunchPlateSeat0: CHHapticPattern? = try? CHHapticPattern(
+        events: [
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.54),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.82),
+                ],
+                relativeTime: 0.0
+            ),
+        ],
+        parameters: []
+    )
+
+    private static let patternLaunchPlateSeat1: CHHapticPattern? = try? CHHapticPattern(
+        events: [
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.74),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.64),
+                ],
+                relativeTime: 0.0
+            ),
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.34),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.78),
+                ],
+                relativeTime: 0.016
+            ),
+        ],
+        parameters: []
+    )
+
+    private static let patternLaunchPlateSeat2: CHHapticPattern? = try? CHHapticPattern(
+        events: [
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.96),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.46),
+                ],
+                relativeTime: 0.0
+            ),
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.44),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.76),
+                ],
+                relativeTime: 0.032
+            ),
+        ],
+        parameters: []
+    )
+
+    private static let patternLaunchVernierLock: CHHapticPattern? = try? CHHapticPattern(
+        events: [
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.52),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.94),
+                ],
+                relativeTime: 0.0
+            ),
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.38),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.58),
+                ],
+                relativeTime: 0.045
+            ),
+        ],
+        parameters: []
+    )
+
     // MARK: - Basic Feedback
 
     static func selection() {
@@ -342,6 +423,30 @@ enum HapticEngine {
         guard isEnabled else { return }
         if playCachedPattern(patternRestComplete) { return }
         notificationGenerator.notificationOccurred(.success)
+    }
+
+    // MARK: - Launch Choreography ("Plate Load & Vernier Lock")
+
+    static func launchPlateSeat(step: Int) {
+        guard isEnabled else { return }
+        let clamped = max(0, min(2, step))
+        switch clamped {
+        case 0:
+            if playCachedPattern(patternLaunchPlateSeat0) { return }
+            lightGenerator.impactOccurred(intensity: 0.80)
+        case 1:
+            if playCachedPattern(patternLaunchPlateSeat1) { return }
+            mediumGenerator.impactOccurred(intensity: 0.82)
+        default:
+            if playCachedPattern(patternLaunchPlateSeat2) { return }
+            heavyGenerator.impactOccurred(intensity: 0.94)
+        }
+    }
+
+    static func launchVernierLock() {
+        guard isEnabled else { return }
+        if playCachedPattern(patternLaunchVernierLock) { return }
+        rigidGenerator.impactOccurred(intensity: 0.60)
     }
 
     // MARK: - Persistent CoreHaptics Engine (Zero Per-Tick Restart Overhead)

@@ -55,6 +55,12 @@ final class PlateAudioEngine: @unchecked Sendable {
     private var prChimeBuffer: AVAudioPCMBuffer?
     private var restCompleteBuffer: AVAudioPCMBuffer?
 
+    // Launch choreography ("Plate Load & Vernier Lock")
+    private var launchPlateSeat0Buffer: AVAudioPCMBuffer?
+    private var launchPlateSeat1Buffer: AVAudioPCMBuffer?
+    private var launchPlateSeat2Buffer: AVAudioPCMBuffer?
+    private var launchVernierLockBuffer: AVAudioPCMBuffer?
+
     private enum SoundKind: Sendable {
         case weightTickMinor
         case weightTickMajor
@@ -68,6 +74,10 @@ final class PlateAudioEngine: @unchecked Sendable {
         case plateRack
         case prChime
         case restComplete
+        case launchPlateSeat0
+        case launchPlateSeat1
+        case launchPlateSeat2
+        case launchVernierLock
     }
 
     private init() {}
@@ -131,6 +141,25 @@ final class PlateAudioEngine: @unchecked Sendable {
         enqueue(.restComplete, volume: 0.68, throttleTick: false)
     }
 
+    // Launch Choreography ("Plate Load & Vernier Lock")
+    func playLaunchPlateSeat(step: Int) {
+        guard isEnabled else { return }
+        let clamped = max(0, min(2, step))
+        switch clamped {
+        case 0:
+            enqueue(.launchPlateSeat0, volume: 0.58, throttleTick: false)
+        case 1:
+            enqueue(.launchPlateSeat1, volume: 0.68, throttleTick: false)
+        default:
+            enqueue(.launchPlateSeat2, volume: 0.78, throttleTick: false)
+        }
+    }
+
+    func playLaunchVernierLock() {
+        guard isEnabled else { return }
+        enqueue(.launchVernierLock, volume: 0.56, throttleTick: false)
+    }
+
     // MARK: - Serial Audio Queue Engine
 
     private func enqueue(_ kind: SoundKind, volume: Float, throttleTick: Bool) {
@@ -180,6 +209,10 @@ final class PlateAudioEngine: @unchecked Sendable {
         case .plateRack: return rackBuffer
         case .prChime: return prChimeBuffer
         case .restComplete: return restCompleteBuffer
+        case .launchPlateSeat0: return launchPlateSeat0Buffer
+        case .launchPlateSeat1: return launchPlateSeat1Buffer
+        case .launchPlateSeat2: return launchPlateSeat2Buffer
+        case .launchVernierLock: return launchVernierLockBuffer
         }
     }
 
@@ -217,6 +250,12 @@ final class PlateAudioEngine: @unchecked Sendable {
         rackBuffer = synthesizePlateRack(duration: 0.155, format: monoFormat)
         prChimeBuffer = synthesizePRChime(duration: 0.42, format: monoFormat)
         restCompleteBuffer = synthesizeRestComplete(duration: 0.28, format: monoFormat)
+
+        // Synthesize Launch Choreography ("Plate Load & Vernier Lock")
+        launchPlateSeat0Buffer = synthesizeLaunchPlateSeat0(duration: 0.130, format: monoFormat)
+        launchPlateSeat1Buffer = synthesizeLaunchPlateSeat1(duration: 0.155, format: monoFormat)
+        launchPlateSeat2Buffer = synthesizeLaunchPlateSeat2(duration: 0.210, format: monoFormat)
+        launchVernierLockBuffer = synthesizeLaunchVernierLock(duration: 0.190, format: monoFormat)
 
         let audioEngine = AVAudioEngine()
         var voicePool: [AVAudioPlayerNode] = []
@@ -490,6 +529,247 @@ final class PlateAudioEngine: @unchecked Sendable {
             }
             let tailFade = i > Int(frameCount) - 300 ? Double(Int(frameCount) - i) / 300.0 : 1.0
             channel[i] = Float(tanh(sample) * tailFade * 0.65)
+        }
+        return buffer
+    }
+
+    // MARK: - Launch Choreography Synthesis ("Plate Load & Vernier Lock")
+
+    @inline(__always)
+    private func nextNoiseSample(_ state: inout UInt64) -> Double {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        let normalized = Double(state >> 33) / Double(UInt32.max)
+        return normalized * 2.0 - 1.0
+    }
+
+    @inline(__always)
+    private func tailFadeGain(index: Int, totalFrames: Int, fadeSamples: Int) -> Double {
+        let fadeStart = totalFrames - fadeSamples
+        if index > fadeStart {
+            return Double(totalFrames - index) / Double(fadeSamples)
+        }
+        return 1.0
+    }
+
+    /// Launch step 0: Inner plate sliding onto knurled chrome sleeve + crisp bright cast-iron seat clink.
+    private func synthesizeLaunchPlateSeat0(duration: Double, format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        let totalFrames = Int(frameCount)
+        let slideDuration: Double = 0.015
+        let seatTime: Double = 0.010
+        var lcg: UInt64 = 0x1A2B3C4D5E6F7788
+        var prevNoise: Double = 0.0
+
+        for i in 0..<totalFrames {
+            let t = Double(i) / sampleRate
+            let noise = nextNoiseSample(&lcg)
+            let hpNoise = 0.5 * (noise - prevNoise)
+            prevNoise = noise
+
+            let slide: Double
+            if t < slideDuration {
+                let u = t / slideDuration
+                let slideEnv = sin(Double.pi * u) * 0.16
+                let ridgeA = sin(2.0 * Double.pi * 3400.0 * t)
+                let ridgeB = 0.55 * sin(2.0 * Double.pi * 5150.0 * t)
+                let knurlMod = 0.55 + 0.45 * (ridgeA + ridgeB)
+                slide = slideEnv * hpNoise * knurlMod
+            } else {
+                slide = 0.0
+            }
+
+            let seat: Double
+            if t >= seatTime {
+                let ts = t - seatTime
+                let seatAttack = min(1.0, ts / 0.00045)
+                let thud = decayingSine(frequency: 215.0, time: ts, amplitude: 0.26, decay: 88.0)
+                let p1 = decayingSine(frequency: 720.0, time: ts, amplitude: 0.36, decay: 42.0)
+                let p2 = decayingSine(frequency: 1958.0, time: ts, amplitude: 0.28, decay: 58.0)
+                let p3 = decayingSine(frequency: 3773.0, time: ts, amplitude: 0.18, decay: 88.0)
+                let p4 = decayingSine(frequency: 5652.0, time: ts, amplitude: 0.09, decay: 135.0)
+                let strike = 0.32 * hpNoise * exp(-1280.0 * ts)
+                let ironRing = p1 + p2 + p3 + p4
+                seat = (thud + ironRing + strike) * seatAttack
+            } else {
+                seat = 0.0
+            }
+
+            let mixed = slide + seat
+            let fade = tailFadeGain(index: i, totalFrames: totalFrames, fadeSamples: 180)
+            channel[i] = Float(tanh(mixed * 0.92) * fade * 0.72)
+        }
+        return buffer
+    }
+
+    /// Launch step 1: Mid plate seating against inner plate — richer dual-plate cast-iron ring + metallic contact impact.
+    private func synthesizeLaunchPlateSeat1(duration: Double, format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        let totalFrames = Int(frameCount)
+        let slideDuration: Double = 0.011
+        let seatTime: Double = 0.008
+        let coupleTime: Double = 0.020
+        var lcg: UInt64 = 0x2B3C4D5E6F708192
+        var prevNoise: Double = 0.0
+
+        for i in 0..<totalFrames {
+            let t = Double(i) / sampleRate
+            let noise = nextNoiseSample(&lcg)
+            let hpNoise = 0.5 * (noise - prevNoise)
+            prevNoise = noise
+
+            let slide: Double
+            if t < slideDuration {
+                let u = t / slideDuration
+                let slideEnv = sin(Double.pi * u) * 0.10
+                slide = slideEnv * hpNoise
+            } else {
+                slide = 0.0
+            }
+
+            let seat: Double
+            if t >= seatTime {
+                let ts = t - seatTime
+                let seatAttack = min(1.0, ts / 0.00055)
+                let sweep = min(ts * 22.0, 1.0)
+                let thudFreq = 176.0 - 30.0 * sweep
+                let thud = decayingSine(frequency: thudFreq, time: ts, amplitude: 0.38, decay: 60.0)
+                let p1 = decayingSine(frequency: 530.0, time: ts, amplitude: 0.40, decay: 31.0)
+                let p2 = decayingSine(frequency: 1463.0, time: ts, amplitude: 0.30, decay: 44.0)
+                let p3 = decayingSine(frequency: 2862.0, time: ts, amplitude: 0.20, decay: 68.0)
+                let p4 = decayingSine(frequency: 4585.0, time: ts, amplitude: 0.10, decay: 108.0)
+                let strikeBody = 0.34 * noise * exp(-980.0 * ts)
+                let strikeEdge = 0.16 * hpNoise * exp(-1350.0 * ts)
+                let ironRing = p1 + p2 + p3 + p4
+                seat = (thud + ironRing + strikeBody + strikeEdge) * seatAttack
+            } else {
+                seat = 0.0
+            }
+
+            let couple: Double
+            if t >= coupleTime {
+                let tc = t - coupleTime
+                let coupleAttack = min(1.0, tc / 0.0012)
+                let c1 = decayingSine(frequency: 567.0, time: tc, amplitude: 0.22, decay: 36.0)
+                let c2 = decayingSine(frequency: 1590.0, time: tc, amplitude: 0.18, decay: 54.0)
+                let c3 = decayingSine(frequency: 3180.0, time: tc, amplitude: 0.11, decay: 86.0)
+                couple = (c1 + c2 + c3) * coupleAttack
+            } else {
+                couple = 0.0
+            }
+
+            let mixed = slide + seat + couple
+            let fade = tailFadeGain(index: i, totalFrames: totalFrames, fadeSamples: 200)
+            channel[i] = Float(tanh(mixed * 0.90) * fade * 0.74)
+        }
+        return buffer
+    }
+
+    /// Launch step 2: Outer plate + collar seating — deep Olympic steel/iron resonant clank with ~32ms settle micro-clink.
+    private func synthesizeLaunchPlateSeat2(duration: Double, format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        let totalFrames = Int(frameCount)
+        let settleTime: Double = 0.032
+        var lcg: UInt64 = 0x3C4D5E6F708192A3
+        var prevNoise: Double = 0.0
+
+        for i in 0..<totalFrames {
+            let t = Double(i) / sampleRate
+            let noise = nextNoiseSample(&lcg)
+            let hpNoise = 0.5 * (noise - prevNoise)
+            prevNoise = noise
+
+            let attack = min(1.0, t / 0.0007)
+            let sweep = min(t * 18.0, 1.0)
+            let thudFreq = 142.0 - 38.0 * sweep
+            let thud = decayingSine(frequency: thudFreq, time: t, amplitude: 0.54, decay: 36.0)
+
+            let p1 = decayingSine(frequency: 395.0, time: t, amplitude: 0.42, decay: 24.0)
+            let p2 = decayingSine(frequency: 1090.0, time: t, amplitude: 0.32, decay: 36.0)
+            let p3 = decayingSine(frequency: 2125.0, time: t, amplitude: 0.22, decay: 56.0)
+            let p4 = decayingSine(frequency: 3444.0, time: t, amplitude: 0.12, decay: 88.0)
+            let ironRing = p1 + p2 + p3 + p4
+
+            let impactBody = 0.36 * noise * exp(-780.0 * t)
+            let impactEdge = 0.20 * hpNoise * exp(-1320.0 * t)
+            let primary = (thud + ironRing + impactBody + impactEdge) * attack
+
+            let settle: Double
+            if t >= settleTime {
+                let ts = t - settleTime
+                let settleAttack = min(1.0, ts / 0.0005)
+                let s1 = decayingSine(frequency: 940.0, time: ts, amplitude: 0.22, decay: 58.0)
+                let s2 = decayingSine(frequency: 2490.0, time: ts, amplitude: 0.16, decay: 82.0)
+                let s3 = decayingSine(frequency: 4280.0, time: ts, amplitude: 0.09, decay: 125.0)
+                let sEdge = 0.20 * hpNoise * exp(-1480.0 * ts)
+                settle = (s1 + s2 + s3 + sEdge) * settleAttack
+            } else {
+                settle = 0.0
+            }
+
+            let mixed = primary + settle
+            let fade = tailFadeGain(index: i, totalFrames: totalFrames, fadeSamples: 240)
+            channel[i] = Float(tanh(mixed * 0.88) * fade * 0.76)
+        }
+        return buffer
+    }
+
+    /// Launch Vernier lock: Crisp precision Vernier detent snap + subtle metallic steel lock shimmer (~45ms settle).
+    private func synthesizeLaunchVernierLock(duration: Double, format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let channel = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        let totalFrames = Int(frameCount)
+        let lockTime: Double = 0.045
+        var lcg: UInt64 = 0x4D5E6F708192A3B4
+        var prevNoise: Double = 0.0
+
+        for i in 0..<totalFrames {
+            let t = Double(i) / sampleRate
+            let noise = nextNoiseSample(&lcg)
+            let hpNoise = 0.5 * (noise - prevNoise)
+            prevNoise = noise
+
+            let snapAttack = min(1.0, t / 0.00035)
+            let detentBody = decayingSine(frequency: 240.0, time: t, amplitude: 0.24, decay: 125.0)
+            let snap1 = decayingSine(frequency: 1480.0, time: t, amplitude: 0.34, decay: 95.0)
+            let snap2 = decayingSine(frequency: 3340.0, time: t, amplitude: 0.22, decay: 135.0)
+            let snap3 = decayingSine(frequency: 5280.0, time: t, amplitude: 0.10, decay: 195.0)
+            let snapEdge = 0.30 * hpNoise * exp(-1900.0 * t)
+            let snap = (detentBody + snap1 + snap2 + snap3 + snapEdge) * snapAttack
+
+            let lock: Double
+            if t >= lockTime {
+                let tl = t - lockTime
+                let settleAttack = min(1.0, tl / 0.0012)
+                let shimmerAttack = min(1.0, tl / 0.0035)
+                let lockBody = decayingSine(frequency: 185.0, time: tl, amplitude: 0.16, decay: 82.0) * settleAttack
+                let sh1 = decayingSine(frequency: 1175.0, time: tl, amplitude: 0.16, decay: 24.0)
+                let sh2 = decayingSine(frequency: 1762.0, time: tl, amplitude: 0.14, decay: 28.0)
+                let sh3 = decayingSine(frequency: 2350.0, time: tl, amplitude: 0.09, decay: 38.0)
+                let sh4 = decayingSine(frequency: 3525.0, time: tl, amplitude: 0.05, decay: 58.0)
+                let shimmer = (sh1 + sh2 + sh3 + sh4) * shimmerAttack
+                lock = lockBody + shimmer
+            } else {
+                lock = 0.0
+            }
+
+            let mixed = snap + lock
+            let fade = tailFadeGain(index: i, totalFrames: totalFrames, fadeSamples: 260)
+            channel[i] = Float(tanh(mixed * 0.90) * fade * 0.66)
         }
         return buffer
     }

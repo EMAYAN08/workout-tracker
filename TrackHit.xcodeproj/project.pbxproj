@@ -78,6 +78,7 @@
 		BD4E2004D14DAC519B3207EB /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84956EE60F0DFFAEEFF493C1 /* Color+Hex.swift */; };
 		C13140051713EEF79E3055BC /* RoutineColorsAndChartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5B678436F1A2F4F665F2E1 /* RoutineColorsAndChartTests.swift */; };
 		C7FF3E6EE754C094648CF9F1 /* WelcomeSplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9146D741299F6DAE3A62B143 /* WelcomeSplashView.swift */; };
+		D4A7C9E2B1804F359610A2B8 /* AnimatedDumbbellLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8E3F1C64D9247B58C01E3F4 /* AnimatedDumbbellLogoView.swift */; };
 		D6F3CA0FCC9D6A3FED0D5376 /* TrackHitWorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D762651CB20370EBD38267 /* TrackHitWorkoutAttributes.swift */; };
 		D7FD95FE637AEEB982D12C36 /* TrackHitCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 67E6BC396D7E8E07C6F92467 /* TrackHitCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		D8D8EF890C2219D8B8F3C6D6 /* StrengthRadarCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC322E304210C0285D26D743 /* StrengthRadarCard.swift */; };
@@ -233,6 +234,7 @@
 		9D6DC5C2DB40D7859A015DA5 /* WorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStore.swift; sourceTree = "<group>"; };
 		9F77904F039B1EC91AB8A116 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		A1436F9960D43E9D9E4EEE1F /* TrackHitLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHitLiveActivity.swift; sourceTree = "<group>"; };
+		A8E3F1C64D9247B58C01E3F4 /* AnimatedDumbbellLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimatedDumbbellLogoView.swift; sourceTree = "<group>"; };
 		B17E7001A11C0000000000C2 /* WidgetFonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetFonts.swift; sourceTree = "<group>"; };
 		BE15F5AEED41A51E4CB2D18D /* ConsistencyMapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsistencyMapCard.swift; sourceTree = "<group>"; };
 		C1A1515665026B10FA84E652 /* PerformanceAndEdgeCaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceAndEdgeCaseTests.swift; sourceTree = "<group>"; };
@@ -351,6 +353,7 @@
 		49DED0E7E531B3F12940BD2B /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				A8E3F1C64D9247B58C01E3F4 /* AnimatedDumbbellLogoView.swift */,
 				235ACBADC3A7A64409329561 /* RootTabView.swift */,
 				9146D741299F6DAE3A62B143 /* WelcomeSplashView.swift */,
 				BD5CA0CD598D8994E36EF0A8 /* Exercises */,
@@ -735,6 +738,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				75C9CEEEB14EE81EFC27D745 /* ActiveWorkoutView.swift in Sources */,
+				D4A7C9E2B1804F359610A2B8 /* AnimatedDumbbellLogoView.swift in Sources */,
 				796B937C9F6023132F7E54AB /* CalendarView.swift in Sources */,
 				BD4E2004D14DAC519B3207EB /* Color+Hex.swift in Sources */,
 				4D5B41516273356C0C5DF460 /* ColorPickerSheet.swift in Sources */,

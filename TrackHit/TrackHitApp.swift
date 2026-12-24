@@ -1,7 +1,12 @@
+import Combine
 import CoreText
 import SwiftUI
 import TrackHitCore
 import UIKit
+
+extension Notification.Name {
+    static let trackHitReplaySplash = Notification.Name("com.trackhit.replaySplash")
+}
 
 @main
 struct TrackHitApp: App {
@@ -9,6 +14,7 @@ struct TrackHitApp: App {
     @State private var themeStore: ThemeStore
     @State private var workoutStore: WorkoutStore
     @State private var showSplash: Bool
+    @State private var splashReplayId = UUID()
 
     private let isUITesting: Bool
     private let isDemoMode: Bool
@@ -32,6 +38,25 @@ struct TrackHitApp: App {
 
         let theme = ThemeStore()
         let workout = WorkoutStore(themeStore: theme)
+
+        // Pre-sync persisted theme, audio, and haptic preferences before the first frame
+        // so WelcomeSplashView honors user settings (and stays silent during -UITesting)
+        // before its launch choreography triggers at t = 0.24s.
+        let savedSettings = PersistenceIO.queue.sync {
+            workout.persistence.loadSettings()
+        }
+        theme.applyLoaded(savedSettings.themeSettings, forcedScheme: forced)
+        workout.plateSoundEnabled = savedSettings.plateSoundEnabled
+        workout.hapticsEnabled = savedSettings.hapticsEnabled
+
+        let audioEnabled = !uiTesting && savedSettings.plateSoundEnabled
+        let hapticsEnabled = !uiTesting && savedSettings.hapticsEnabled
+        PlateAudioEngine.shared.isEnabled = audioEnabled
+        HapticEngine.isEnabled = hapticsEnabled
+        if audioEnabled {
+            PlateAudioEngine.shared.warmUpIfNeeded()
+        }
+
         _themeStore = State(initialValue: theme)
         _workoutStore = State(initialValue: workout)
         _showSplash = State(initialValue: !uiTesting)
@@ -52,6 +77,12 @@ struct TrackHitApp: App {
                             forcedScheme: forcedScheme,
                             skipPermissions: isUITesting
                         )
+                        if isUITesting {
+                            PlateAudioEngine.shared.isEnabled = false
+                            HapticEngine.isEnabled = false
+                        } else if workoutStore.plateSoundEnabled {
+                            PlateAudioEngine.shared.warmUpIfNeeded()
+                        }
                     }
                     .onChange(of: scenePhase) { _, newPhase in
                         if newPhase == .active && workoutStore.hydrated {
@@ -78,8 +109,18 @@ struct TrackHitApp: App {
                             showSplash = false
                         }
                     }
+                    .id(splashReplayId)
                     .transition(.opacity)
                     .zIndex(100)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .trackHitReplaySplash)) { _ in
+                if !isUITesting && workoutStore.plateSoundEnabled {
+                    PlateAudioEngine.shared.warmUpIfNeeded()
+                }
+                splashReplayId = UUID()
+                withAnimation(.easeIn(duration: 0.2)) {
+                    showSplash = true
                 }
             }
         }
