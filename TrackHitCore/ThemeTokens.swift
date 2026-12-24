@@ -317,55 +317,55 @@ public enum ThemeTokens {
         let chartFg = hexLuminance(chartAccent) > 0.62 ? "#141414" : "#F4F4F2"
 
         if scheme == .light {
-            let bg = "#F4F2EC"
+            let bg = "#ECE9E1"
             let surface = "#FFFFFF"
-            let restMix = 0.5
+            let restMix = 0.42
             return ResolvedPalette(
                 background: bg,
                 surface: surface,
-                surface2: "#ECEAE4",
-                surface3: "#E3E0D9",
-                surfaceLight: "#ECEAE4",
-                text: "#141414",
-                textMuted: "#5A5A58",
-                textSubtle: "#868580",
-                border: "#D8D5CE",
-                borderStrong: "#BEBBAE",
+                surface2: "#E2DFD6",
+                surface3: "#D5D1C6",
+                surfaceLight: "#E2DFD6",
+                text: "#0E0E0E",
+                textMuted: "#42423F",
+                textSubtle: "#5E5D58",
+                border: "#C3BFB5",
+                borderStrong: "#9E9A8F",
                 accent: accent,
                 accentBorder: accent,
                 accentFg: accentFg,
-                accentSoftFill: mixHex(accent, surface, t: 0.72),
+                accentSoftFill: mixHex(accent, surface, t: 0.66),
                 primary: accent,
                 primaryLight: accent,
-                danger: "#A33B36",
-                overlay: "rgba(20,20,20,0.45)",
+                danger: "#9B2C27",
+                overlay: "rgba(14,14,14,0.48)",
                 glass: "#FFFFFF",
-                nav: "#F2F1EE",
-                heatmapEmpty: "#E2E0DB",
+                nav: "#EAE7DF",
+                heatmapEmpty: "#D5D2CA",
                 heatmapRest: mixHex(chartAccent, bg, t: restMix),
                 heatmapWork: chartAccent,
-                heatmapFuture: "#D8D6D1",
-                chartGrid: "#D4D2CD",
-                chartEmpty: "#EBEAE6",
-                chartAxis: "#8A8A8A",
+                heatmapFuture: "#EAE8E2",
+                chartGrid: "#C2BEB5",
+                chartEmpty: "#DFDCD4",
+                chartAxis: "#5C5B56",
                 chartDotStroke: "#FFFFFF",
                 chartAccent: chartAccent,
                 chartFg: chartFg,
                 chartRings: [
-                    mixHex(chartAccent, bg, t: 0.78),
-                    mixHex(chartAccent, bg, t: 0.6),
-                    mixHex(chartAccent, bg, t: 0.42),
-                    mixHex(chartAccent, bg, t: 0.24),
+                    mixHex(chartAccent, bg, t: 0.74),
+                    mixHex(chartAccent, bg, t: 0.56),
+                    mixHex(chartAccent, bg, t: 0.38),
+                    mixHex(chartAccent, bg, t: 0.20),
                     chartAccent,
                 ],
-                amber: "#5C5C5C",
-                orange: "#5C5C5C",
-                yellow: "#5C5C5C",
+                amber: "#42423F",
+                orange: "#42423F",
+                yellow: "#42423F",
                 blue: accent,
                 indigo: accent,
-                emerald: "#5C5C5C",
-                red: "#A33B36",
-                success: "#141414"
+                emerald: "#42423F",
+                red: "#9B2C27",
+                success: "#0E0E0E"
             )
         }
 
@@ -449,14 +449,14 @@ public enum MuscleTagPalette {
     ]
 
     private static let lightStyles: [String: MuscleTagStyle] = [
-        "chest": MuscleTagStyle(background: "#D6E4F5", foreground: "#1E3A5F"),
-        "back": MuscleTagStyle(background: "#D4EEDC", foreground: "#1F4A32"),
-        "legs": MuscleTagStyle(background: "#E6DCF5", foreground: "#3A2A58"),
-        "shoulders": MuscleTagStyle(background: "#F3E0D0", foreground: "#4A3220"),
-        "arms": MuscleTagStyle(background: "#F3D6DC", foreground: "#5A2028"),
-        "core": MuscleTagStyle(background: "#E0ECCA", foreground: "#2E3C18"),
-        "cardio": MuscleTagStyle(background: "#D0E8F0", foreground: "#1C3C48"),
-        "other": MuscleTagStyle(background: "#E2E0DB", foreground: "#2A2A2A"),
+        "chest": MuscleTagStyle(background: "#C8DCF2", foreground: "#152E4D"),
+        "back": MuscleTagStyle(background: "#C5E7D0", foreground: "#153B26"),
+        "legs": MuscleTagStyle(background: "#DDD0F2", foreground: "#2E1E4A"),
+        "shoulders": MuscleTagStyle(background: "#EED5BF", foreground: "#3F2614"),
+        "arms": MuscleTagStyle(background: "#EFC8D0", foreground: "#4C161E"),
+        "core": MuscleTagStyle(background: "#D3E5B6", foreground: "#233010"),
+        "cardio": MuscleTagStyle(background: "#C0E0EC", foreground: "#13303B"),
+        "other": MuscleTagStyle(background: "#D8D5CD", foreground: "#1F1F1D"),
     ]
 
     public static func colors(for group: String, isDark: Bool = true) -> MuscleTagStyle {

@@ -36,14 +36,14 @@ struct ConsistencyColors: Codable {
 
     static let fallbackLight = ConsistencyColors(
         background: "#FFFFFF",
-        border: "#D4D2CD",
-        text: "#141414",
-        textMuted: "#5C5C5C",
-        textSubtle: "#8A8A8A",
-        empty: "#E2E0DB",
-        rest: "#C4C2BC",
+        border: "#C3BFB5",
+        text: "#0E0E0E",
+        textMuted: "#42423F",
+        textSubtle: "#5E5D58",
+        empty: "#D5D2CA",
+        rest: "#B1B69E",
         work: "#6E7C4E",
-        future: "#ECEBE7"
+        future: "#EAE8E2"
     )
 }
 

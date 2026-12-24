@@ -91,9 +91,11 @@ final class CatalogThemeAndMockTests: XCTestCase {
         XCTAssertEqual(customWhite.chartFg, "#F4F4F2")
 
         let light = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive")
-        XCTAssertEqual(light.background, "#F4F2EC")
+        XCTAssertEqual(light.background, "#ECE9E1")
         XCTAssertEqual(light.surface, "#FFFFFF")
         XCTAssertEqual(light.chartRings.count, 5)
+        XCTAssertLessThan(ThemeTokens.hexLuminance(light.textSubtle), 0.42)
+        XCTAssertLessThan(ThemeTokens.hexLuminance(light.textMuted), 0.30)
 
         XCTAssertEqual(MuscleTagPalette.titleCase("upper_chest-day"), "Upper Chest Day")
         XCTAssertEqual(MuscleTagPalette.colors(for: "unknown", isDark: true), MuscleTagPalette.colors(for: "other", isDark: true))

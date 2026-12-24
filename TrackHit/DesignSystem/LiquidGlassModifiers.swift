@@ -222,26 +222,26 @@ struct TrackHitCardModifier: ViewModifier {
                     LinearGradient(
                         colors: isDark
                             ? [Color.white.opacity(0.18), border.opacity(0.45), Color.white.opacity(0.04)]
-                            : [Color.white.opacity(0.9), Color.black.opacity(0.05), Color.black.opacity(0.09)],
+                            : [Color.black.opacity(0.08), Color.black.opacity(0.11), Color.black.opacity(0.16)],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
-                    lineWidth: isDark ? 0.75 : 0.6
+                    lineWidth: isDark ? 0.75 : 0.85
                 )
             )
             // Tight contact shadow
             .shadow(
-                color: isDark ? Color.black.opacity(0.36) : Color.black.opacity(0.04),
-                radius: 2,
+                color: isDark ? Color.black.opacity(0.36) : Color.black.opacity(0.07),
+                radius: isDark ? 2 : 2.5,
                 x: 0,
                 y: 1
             )
             // Soft ambient elevation shadow
             .shadow(
-                color: isDark ? Color.black.opacity(0.44) : Color.black.opacity(0.075),
-                radius: isDark ? 16 : 18,
+                color: isDark ? Color.black.opacity(0.44) : Color.black.opacity(0.10),
+                radius: 16,
                 x: 0,
-                y: isDark ? 9 : 10
+                y: isDark ? 9 : 8
             )
     }
 }
@@ -716,11 +716,11 @@ struct RangePillsControl: View {
             .padding(3)
             .background(
                 Capsule(style: .continuous)
-                    .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                    .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
             )
             .overlay(
                 Capsule(style: .continuous)
-                    .strokeBorder(palette.borderColor.opacity(0.55), lineWidth: 0.6)
+                    .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
             )
         }
     }

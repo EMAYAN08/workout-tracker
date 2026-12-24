@@ -130,11 +130,11 @@ struct SettingsView: View {
                                     .padding(3)
                                     .background(
                                         Capsule(style: .continuous)
-                                            .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                                            .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
                                     )
                                     .overlay(
                                         Capsule(style: .continuous)
-                                            .strokeBorder(palette.borderColor.opacity(0.55), lineWidth: 0.6)
+                                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
                                     )
                                 }
 
@@ -176,11 +176,11 @@ struct SettingsView: View {
                                     .padding(3)
                                     .background(
                                         Capsule(style: .continuous)
-                                            .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.05))
+                                            .fill(isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.08))
                                     )
                                     .overlay(
                                         Capsule(style: .continuous)
-                                            .strokeBorder(palette.borderColor.opacity(0.55), lineWidth: 0.6)
+                                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
                                     )
                                 }
                             }

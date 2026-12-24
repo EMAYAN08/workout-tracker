@@ -962,13 +962,13 @@ private struct ActiveExerciseCardView: View {
                     .frame(height: 40)
                     .background(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .fill(isWeightFocused ? palette.accentColor.opacity(isDark ? 0.18 : 0.12) : palette.surface2Color)
+                            .fill(isWeightFocused ? palette.accentColor.opacity(isDark ? 0.18 : 0.15) : palette.surface2Color)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
                             .strokeBorder(
-                                isWeightFocused ? palette.accentColor : palette.borderColor.opacity(isDark ? 0.35 : 0.45),
-                                lineWidth: isWeightFocused ? 1.6 : 0.5
+                                isWeightFocused ? palette.accentColor : palette.borderColor.opacity(isDark ? 0.35 : 0.78),
+                                lineWidth: isWeightFocused ? 1.6 : (isDark ? 0.5 : 0.85)
                             )
                     )
                     .contentShape(Rectangle())
@@ -989,13 +989,13 @@ private struct ActiveExerciseCardView: View {
                     .frame(height: 40)
                     .background(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .fill(isRepsFocused ? palette.accentColor.opacity(isDark ? 0.18 : 0.12) : palette.surface2Color)
+                            .fill(isRepsFocused ? palette.accentColor.opacity(isDark ? 0.18 : 0.15) : palette.surface2Color)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
                             .strokeBorder(
-                                isRepsFocused ? palette.accentColor : palette.borderColor.opacity(isDark ? 0.35 : 0.45),
-                                lineWidth: isRepsFocused ? 1.6 : 0.5
+                                isRepsFocused ? palette.accentColor : palette.borderColor.opacity(isDark ? 0.35 : 0.78),
+                                lineWidth: isRepsFocused ? 1.6 : (isDark ? 0.5 : 0.85)
                             )
                     )
                     .contentShape(Rectangle())
@@ -1012,7 +1012,7 @@ private struct ActiveExerciseCardView: View {
                     .foregroundStyle(
                         set.isCompleted
                             ? Color.white
-                            : (set.hasReps ? palette.textMutedColor : palette.textSubtleColor.opacity(0.45))
+                            : (set.hasReps ? palette.textMutedColor : palette.textSubtleColor.opacity(0.55))
                     )
                     .symbolEffect(.bounce, value: set.isCompleted)
                     .frame(width: 40, height: 36)
@@ -1021,7 +1021,7 @@ private struct ActiveExerciseCardView: View {
                             .fill(
                                 set.isCompleted
                                     ? completedEmerald
-                                    : (isDark ? Color.white.opacity(0.05) : palette.surface2Color.opacity(0.7))
+                                    : (isDark ? Color.white.opacity(0.05) : palette.surface2Color.opacity(0.92))
                             )
                     )
                     .overlay(
@@ -1029,7 +1029,7 @@ private struct ActiveExerciseCardView: View {
                             .strokeBorder(
                                 set.isCompleted
                                     ? Color.clear
-                                    : (set.hasReps ? palette.borderStrongColor.opacity(0.8) : palette.borderColor.opacity(0.45)),
+                                    : (set.hasReps ? palette.borderStrongColor.opacity(isDark ? 0.8 : 0.95) : palette.borderColor.opacity(isDark ? 0.45 : 0.75)),
                                 lineWidth: 1.0
                             )
                     )
@@ -1047,8 +1047,8 @@ private struct ActiveExerciseCardView: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(
                     set.isCompleted
-                        ? completedEmerald.opacity(isDark ? 0.12 : 0.10)
-                        : (isPlaying ? Color(hex: "#FF453A").opacity(0.11) : Color.clear)
+                        ? completedEmerald.opacity(isDark ? 0.12 : 0.15)
+                        : (isPlaying ? Color(hex: "#FF453A").opacity(0.12) : Color.clear)
                 )
         )
         .contextMenu {

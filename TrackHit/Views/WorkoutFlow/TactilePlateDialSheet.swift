@@ -273,11 +273,11 @@ struct TactilePlateDialSheet: View {
                     .padding(3)
                     .background(
                         Capsule(style: .continuous)
-                            .fill(isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.05))
+                            .fill(isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.08))
                     )
                     .overlay(
                         Capsule(style: .continuous)
-                            .strokeBorder(palette.borderColor.opacity(0.55), lineWidth: 0.6)
+                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
                     )
 
                     Spacer(minLength: 4)
@@ -333,7 +333,7 @@ struct TactilePlateDialSheet: View {
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                                         .fill(
                                             opt.delta > 0
-                                                ? palette.accentColor.opacity(isDark ? 0.16 : 0.12)
+                                                ? palette.accentColor.opacity(isDark ? 0.16 : 0.15)
                                                 : (isDark ? Color.white.opacity(0.08) : palette.surface2Color)
                                         )
                                 )
@@ -341,9 +341,9 @@ struct TactilePlateDialSheet: View {
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                                         .strokeBorder(
                                             opt.delta > 0
-                                                ? palette.accentColor.opacity(0.32)
-                                                : palette.borderColor.opacity(0.55),
-                                            lineWidth: 0.75
+                                                ? palette.accentColor.opacity(isDark ? 0.32 : 0.48)
+                                                : palette.borderColor.opacity(isDark ? 0.55 : 0.85),
+                                            lineWidth: isDark ? 0.75 : 0.9
                                         )
                                 )
                                 .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -381,7 +381,7 @@ struct TactilePlateDialSheet: View {
                         topTrailingRadius: 28,
                         style: .continuous
                     )
-                    .fill(palette.surfaceColor.opacity(isDark ? 0.94 : 0.96))
+                    .fill(palette.surfaceColor.opacity(isDark ? 0.94 : 0.98))
                 }
                 .overlay(
                     UnevenRoundedRectangle(
@@ -394,17 +394,17 @@ struct TactilePlateDialSheet: View {
                     .stroke(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(isDark ? 0.22 : 0.85),
-                                palette.borderColor.opacity(0.25),
+                                isDark ? Color.white.opacity(0.22) : palette.borderStrongColor.opacity(0.65),
+                                palette.borderColor.opacity(isDark ? 0.25 : 0.45),
                                 Color.clear,
                             ],
                             startPoint: .top,
                             endPoint: .bottom
                         ),
-                        lineWidth: 0.75
+                        lineWidth: isDark ? 0.75 : 0.9
                     )
                 )
-                .shadow(color: Color.black.opacity(isDark ? 0.56 : 0.18), radius: 28, x: 0, y: -6)
+                .shadow(color: Color.black.opacity(isDark ? 0.56 : 0.22), radius: 28, x: 0, y: -6)
                 .ignoresSafeArea(.container, edges: .bottom)
             )
             .offset(y: max(0, dragOffset))
@@ -548,10 +548,10 @@ struct TactilePlateDialSheet: View {
             ZStack {
                 // Recessed metallic track well
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(isDark ? Color.black.opacity(0.32) : palette.surface2Color.opacity(0.85))
+                    .fill(isDark ? Color.black.opacity(0.32) : palette.surface2Color.opacity(0.95))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(palette.borderColor.opacity(0.45), lineWidth: 0.6)
+                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.45 : 0.85), lineWidth: isDark ? 0.6 : 0.9)
                     )
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -628,7 +628,7 @@ struct TactilePlateDialSheet: View {
         let tickWidth: CGFloat = isMilestone ? 2.5 : (isMajor ? 2.0 : 1.25)
         let tickColor: Color = isMilestone
             ? palette.accentColor
-            : (isMajor ? palette.textMutedColor : palette.textSubtleColor.opacity(0.55))
+            : (isMajor ? palette.textMutedColor : palette.textSubtleColor.opacity(isDark ? 0.55 : 0.72))
         let centerTick = scrolledTick ?? tickIndex(for: currentNumericValue)
         let nearCenter = abs(tick - centerTick) <= 1
 
