@@ -499,7 +499,7 @@ Optional preview video: real device footage only, no Health rings you didn’t s
 
 Already in the repo:
 
-- `assets/icon.png` / `icon-light.png` — 1024×1024, RGB, **no transparency**, no rounded-corner bake-in (Apple rounds it). Cream TH print.
+- `assets/icon.png` / `icon-light.png` — 1024×1024, RGB, **no transparency**, no rounded-corner bake-in (Apple rounds it). White dumbbell mark.
 - `assets/icon-dark.png` — 1024×1024 RGB dark-mode pair (wired as `ios.icon.dark`)
 - `assets/icon-tinted.png` — white glyph + alpha (`ios.icon.tinted` + Android `monochromeImage`)
 - Splash `#111111`

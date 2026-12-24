@@ -61,7 +61,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-light.png",
-        "backgroundColor": "#F4F0E8",
+        "backgroundColor": "#FFFFFF",
         "monochromeImage": "./assets/icon-tinted.png"
       },
       "package": "com.trackhit.app"

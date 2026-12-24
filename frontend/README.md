@@ -23,7 +23,7 @@ Apple’s rules: [App Review Guidelines](https://developer.apple.com/app-store/r
 - [x] Added `ios.privacyManifests` for UserDefaults (`CA92.1`) and file timestamps (`C617.1`).
 - [x] `expo-notifications` plugin sets `enableBackgroundRemoteNotifications: false`.
 - [x] Added production profile in [eas.json](eas.json).
-- [x] App icon `assets/icon.png` / `icon-light.png` is **1024×1024 RGB, no alpha** (cream TH print). `icon-dark.png` is the dark-mode pair. `icon-tinted.png` is the iOS tinted / Android mono glyph. Splash is opaque `#111111`. Notification glyph is RGBA (Android small-icon; iOS uses the app icon).
+- [x] App icon `assets/icon.png` / `icon-light.png` is **1024×1024 RGB, no alpha** (white dumbbell mark). `icon-dark.png` is the dark-mode pair. `icon-tinted.png` is the iOS tinted / Android mono glyph. Splash is opaque `#111111`. Notification glyph is RGBA (Android small-icon; iOS uses the app icon).
 
 ---
 
