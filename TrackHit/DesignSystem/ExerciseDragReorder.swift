@@ -31,6 +31,7 @@ struct ExerciseReorderState {
         }
     }
 
+    @MainActor
     mutating func beginDrag(id: String) {
         draggingId = id
         settlingId = id
@@ -39,6 +40,7 @@ struct ExerciseReorderState {
         HapticEngine.medium()
     }
 
+    @MainActor
     mutating func updateDrag(
         totalDeltaY: CGFloat,
         orderedIds: [String],
@@ -85,6 +87,7 @@ struct ExerciseReorderState {
         }
     }
 
+    @MainActor
     mutating func endDrag() -> String? {
         guard let finishedId = draggingId else { return nil }
         HapticEngine.light()
