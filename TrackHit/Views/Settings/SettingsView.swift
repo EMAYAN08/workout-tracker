@@ -887,7 +887,7 @@ struct SettingsView: View {
             NotificationCenter.default.post(name: .trackHitReplaySplash, object: nil)
         } label: {
             VStack(spacing: 8) {
-                Image(isDark ? "BrandIconDark" : "BrandIconLight")
+                Image("BrandIconLight")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 52, height: 52)
@@ -895,7 +895,7 @@ struct SettingsView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: 13, style: .continuous)
                             .strokeBorder(
-                                isDark ? Color.white.opacity(0.14) : palette.borderColor.opacity(0.85),
+                                isDark ? Color.white.opacity(0.16) : palette.borderColor.opacity(0.85),
                                 lineWidth: 0.75
                             )
                     )
@@ -909,14 +909,9 @@ struct SettingsView: View {
                     .font(TrackHitTypography.brand(size: 16))
                     .kerning(3)
                     .foregroundStyle(palette.textColor)
-                VStack(spacing: 3) {
-                    Text(versionText)
-                        .font(TrackHitTypography.ui(size: 12))
-                        .foregroundStyle(palette.textSubtleColor)
-                    Text("Tap to replay intro")
-                        .font(TrackHitTypography.ui(size: 11, weight: .medium))
-                        .foregroundStyle(palette.textSubtleColor.opacity(0.82))
-                }
+                Text(versionText)
+                    .font(TrackHitTypography.ui(size: 12))
+                    .foregroundStyle(palette.textSubtleColor)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
@@ -924,7 +919,7 @@ struct SettingsView: View {
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.96))
         .accessibilityIdentifier("settings.replayIntro")
-        .accessibilityLabel("Replay TrackHit launch intro")
+        .accessibilityLabel("TrackHit \(versionText)")
     }
 
     private func formatRestLabel(_ sec: Int) -> String {
