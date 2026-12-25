@@ -108,9 +108,13 @@ enum ShareRenderer {
             let wkVol = wk.exercises.reduce(0.0) { $0 + Calculations.calculateVolume(sets: $1.sets) }
             return acc + Calculations.convertWeight(wkVol, from: wk.unitSaved, to: unit)
         }.rounded())
+        let totalReps = Int(workouts.reduce(0.0) { acc, wk in
+            acc + wk.exercises.reduce(0.0) { $0 + Calculations.calculateTotalReps(sets: $1.sets) }
+        }.rounded())
         let exerciseCount = workouts.reduce(0) { $0 + $1.exercises.count }
 
         let volumeString = Self.pdfDecimalFormatter.string(from: NSNumber(value: totalVolume)) ?? "\(totalVolume)"
+        let repsString = Self.pdfDecimalFormatter.string(from: NSNumber(value: totalReps)) ?? "\(totalReps)"
 
         let renderer = UIGraphicsPDFRenderer(bounds: pageSize)
         let data = renderer.pdfData { ctx in
@@ -155,7 +159,8 @@ enum ShareRenderer {
             drawText(displayDate, x: margin, y: y, font: displayFont(23), color: text, width: innerW)
             y += 34
 
-            let meta = "\(totalMinutes) mins    \(volumeString) \(unit.rawValue)    \(exerciseCount) Exercises"
+            let middleMetric = (totalVolume == 0 && totalReps > 0) ? "\(repsString) reps" : "\(volumeString) \(unit.rawValue)"
+            let meta = "\(totalMinutes) mins    \(middleMetric)    \(exerciseCount) Exercises"
             drawText(meta, x: margin, y: y, font: uiFont(11, .medium), color: muted, width: innerW)
             y += 22
 
@@ -247,11 +252,11 @@ enum ShareRenderer {
                             cy = y + 12
                         }
                         let w = Calculations.convertWeight(set.weight, from: workout.unitSaved, to: unit)
-                        let wStr = "\(Calculations.formatWeight(w, unit: unit)) \(unit.rawValue)"
-                        let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
+                        let wStr = w > 0 ? "\(Calculations.formatWeight(w, unit: unit)) \(unit.rawValue)" : "BW"
+                        let rStr = Calculations.formatReps(set.reps)
                         drawText("\(sIdx + 1)", x: margin + 18, y: cy, font: tabularUIFont(11, .semibold), color: muted, width: 50)
                         drawText(set.type, x: margin + 90, y: cy, font: uiFont(10, .medium), color: muted, width: 90)
-                        drawText(wStr, x: margin + 210, y: cy, font: tabularUIFont(11, .bold), color: accent, width: 120)
+                        drawText(wStr, x: margin + 210, y: cy, font: tabularUIFont(11, .bold), color: w > 0 ? accent : muted, width: 120)
                         drawText(rStr, x: margin + 360, y: cy, font: tabularUIFont(11, .bold), color: text, width: 90)
                         cy += 19
                     }

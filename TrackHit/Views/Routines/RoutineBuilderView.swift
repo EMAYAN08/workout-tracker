@@ -365,13 +365,14 @@ struct RoutineBuilderView: View {
                                 .foregroundStyle(palette.textMutedColor)
                                 .frame(width: 38, alignment: .leading)
 
+                            let isBodyweightSet = set.weightText.isEmpty || set.weightValue <= 0
                             Button {
                                 openDial(exerciseIndex: ei, setIndex: si, field: .weight)
                             } label: {
-                                Text(set.weightText.isEmpty ? "0" : set.weightText)
-                                    .font(TrackHitTypography.ui(size: 15, weight: .semibold))
+                                Text(isBodyweightSet ? "BW" : set.weightText)
+                                    .font(TrackHitTypography.ui(size: isBodyweightSet ? 13 : 15, weight: .semibold))
                                     .monospacedDigit()
-                                    .foregroundStyle(set.weightText.isEmpty ? palette.textSubtleColor : palette.textColor)
+                                    .foregroundStyle(isBodyweightSet ? palette.textSubtleColor : palette.textColor)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 38)
                                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.surface2Color))

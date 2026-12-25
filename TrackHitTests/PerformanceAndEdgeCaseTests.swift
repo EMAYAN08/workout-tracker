@@ -238,12 +238,12 @@ final class PerformanceAndEdgeCaseTests: XCTestCase {
     }
 
     func testBodyweightRestDayAndPlayingSetDeleteOrReorderEdgeCases() {
-        // Bodyweight 0 lb set: 1RM / volume / PR return 0 / nil, but ActiveSet.hasReps allows completion!
+        // Bodyweight 0 lb set: 1RM / volume remain 0, ActiveSet.hasReps allows completion, and PR tracks by reps!
         let bwWorkoutSet = WorkoutSet(type: "Working", reps: 15, weight: 0)
         XCTAssertEqual(Calculations.calculate1RM(weight: 0, reps: 15), 0)
         XCTAssertEqual(Calculations.calculateVolume(sets: [bwWorkoutSet]), 0)
         let bwEx = WorkoutExercise(id: "pushup", name: "Push Up", muscleGroup: "chest", sets: [bwWorkoutSet])
-        XCTAssertNil(Calculations.detectPersonalRecord(
+        let bwPR = Calculations.detectPersonalRecord(
             exercise: bwEx,
             set: bwWorkoutSet,
             setIndex: 0,
@@ -251,7 +251,13 @@ final class PerformanceAndEdgeCaseTests: XCTestCase {
             history: [],
             currentExercises: [bwEx],
             unit: .lbs
-        ))
+        )
+        XCTAssertNotNil(bwPR)
+        XCTAssertEqual(bwPR?.isBodyweightRepPR, true)
+        XCTAssertEqual(bwPR?.repPr, true)
+        XCTAssertEqual(bwPR?.weightPr, false)
+        XCTAssertEqual(bwPR?.rmPr, false)
+        XCTAssertEqual(bwPR?.reps, 15)
 
         let bwActiveSet = ActiveSet(weightText: "0", repsText: "15")
         XCTAssertTrue(bwActiveSet.hasReps)

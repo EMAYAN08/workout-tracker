@@ -232,13 +232,14 @@ public enum LiveActivityLogic {
     private static func describeSet(_ set: ActiveSet, unit: WeightUnit) -> String {
         let w = fmtNum(set.weightText)
         let r = fmtNum(set.repsText)
-        if let w = w, let r = r {
+        let hasWeight = set.weightValue > 0
+        if hasWeight, let w = w, let r = r {
             return "\(w) \(unit.rawValue) × \(r)"
         }
         if let r = r {
-            return "\(r) reps"
+            return "BW × \(r)"
         }
-        if let w = w {
+        if hasWeight, let w = w {
             return "\(w) \(unit.rawValue)"
         }
         return ""

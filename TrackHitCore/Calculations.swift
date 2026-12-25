@@ -4,11 +4,33 @@ public struct PreviousPerformance: Sendable, Equatable, Codable {
     public var allTimePR: Double
     public var allTime1RM: Double
     public var lastSessionHeaviest: Double
+    public var allTimeBestReps: Double
+    public var lastSessionBestReps: Double
+    public var lastSessionTotalReps: Double
+    public var allTimeBestSessionReps: Double
 
-    public init(allTimePR: Double, allTime1RM: Double, lastSessionHeaviest: Double) {
+    /// `true` when no external weight (> 0) has ever been logged for this exercise.
+    /// Automatically flips to `false` as soon as the user logs any weighted set.
+    public var isBodyweightOnly: Bool {
+        allTimePR <= 0
+    }
+
+    public init(
+        allTimePR: Double,
+        allTime1RM: Double,
+        lastSessionHeaviest: Double,
+        allTimeBestReps: Double = 0,
+        lastSessionBestReps: Double = 0,
+        lastSessionTotalReps: Double = 0,
+        allTimeBestSessionReps: Double = 0
+    ) {
         self.allTimePR = allTimePR
         self.allTime1RM = allTime1RM
         self.lastSessionHeaviest = lastSessionHeaviest
+        self.allTimeBestReps = allTimeBestReps
+        self.lastSessionBestReps = lastSessionBestReps
+        self.lastSessionTotalReps = lastSessionTotalReps
+        self.allTimeBestSessionReps = allTimeBestSessionReps
     }
 }
 
@@ -24,7 +46,7 @@ public struct ExerciseHistorySnapshot: Sendable, Equatable {
 
 public struct PersonalRecordEvent: Sendable, Equatable, Identifiable {
     public var id: String {
-        "\(name)|\(unit.rawValue)|\(weight)|\(reps)|\(e1rm)"
+        "\(name)|\(unit.rawValue)|\(weight)|\(reps)|\(e1rm)|\(repPr)"
     }
 
     public let name: String
@@ -34,8 +56,14 @@ public struct PersonalRecordEvent: Sendable, Equatable, Identifiable {
     public let e1rm: Double
     public let weightPr: Bool
     public let rmPr: Bool
+    public let repPr: Bool
     public let previousWeight: Double
     public let previousE1rm: Double
+    public let previousReps: Double
+
+    public var isBodyweightRepPR: Bool {
+        repPr && !weightPr && !rmPr
+    }
 
     public init(
         name: String,
@@ -46,7 +74,9 @@ public struct PersonalRecordEvent: Sendable, Equatable, Identifiable {
         weightPr: Bool,
         rmPr: Bool,
         previousWeight: Double,
-        previousE1rm: Double
+        previousE1rm: Double,
+        repPr: Bool = false,
+        previousReps: Double = 0
     ) {
         self.name = name
         self.unit = unit
@@ -55,8 +85,10 @@ public struct PersonalRecordEvent: Sendable, Equatable, Identifiable {
         self.e1rm = e1rm
         self.weightPr = weightPr
         self.rmPr = rmPr
+        self.repPr = repPr
         self.previousWeight = previousWeight
         self.previousE1rm = previousE1rm
+        self.previousReps = previousReps
     }
 }
 
@@ -137,6 +169,13 @@ public enum Calculations {
         }
     }
 
+    public static func calculateTotalReps(sets: [WorkoutSet]) -> Double {
+        sets.reduce(0) { total, s in
+            let r = (s.reps.isFinite && s.reps > 0) ? s.reps : 0
+            return total + r
+        }
+    }
+
     /// Single O(N) pass over `history` (no sorting) to compute previous performance for `exerciseId`.
     public static func getPreviousPerformance(
         exerciseId: String,
@@ -147,8 +186,12 @@ public enum Calculations {
 
         var newestDate: Date?
         var lastSessionHeaviest: Double?
+        var lastSessionBestReps: Double = 0
+        var lastSessionTotalReps: Double = 0
         var allTimePR: Double = 0
         var allTime1RM: Double = 0
+        var allTimeBestReps: Double = 0
+        var allTimeBestSessionReps: Double = 0
 
         for workout in history {
             guard let foundExercise = workout.exercises.first(where: { $0.id == exerciseId }),
@@ -159,28 +202,41 @@ public enum Calculations {
             let historyUnit = workout.unitSaved
             var sessionMax = -Double.infinity
             var session1RM = -Double.infinity
+            var sessionMaxReps: Double = 0
+            var sessionTotalReps: Double = 0
 
             for s in foundExercise.sets {
                 let convertedW = convertWeight(s.weight, from: historyUnit, to: currentUnit)
                 if convertedW > sessionMax { sessionMax = convertedW }
                 let rm = calculate1RM(weight: convertedW, reps: s.reps)
                 if rm > session1RM { session1RM = rm }
+                let cleanReps = (s.reps.isFinite && s.reps > 0) ? s.reps : 0
+                if cleanReps > sessionMaxReps { sessionMaxReps = cleanReps }
+                sessionTotalReps += cleanReps
             }
 
             let workoutDate = workout.resolvedDate ?? .distantPast
             if newestDate == nil || workoutDate > newestDate! {
                 newestDate = workoutDate
                 lastSessionHeaviest = sessionMax
+                lastSessionBestReps = sessionMaxReps
+                lastSessionTotalReps = sessionTotalReps
             }
             if sessionMax > allTimePR { allTimePR = sessionMax }
             if session1RM > allTime1RM { allTime1RM = session1RM }
+            if sessionMaxReps > allTimeBestReps { allTimeBestReps = sessionMaxReps }
+            if sessionTotalReps > allTimeBestSessionReps { allTimeBestSessionReps = sessionTotalReps }
         }
 
         guard let heaviest = lastSessionHeaviest else { return nil }
         return PreviousPerformance(
             allTimePR: allTimePR,
             allTime1RM: allTime1RM,
-            lastSessionHeaviest: heaviest
+            lastSessionHeaviest: heaviest,
+            allTimeBestReps: allTimeBestReps,
+            lastSessionBestReps: lastSessionBestReps,
+            lastSessionTotalReps: lastSessionTotalReps,
+            allTimeBestSessionReps: allTimeBestSessionReps
         )
     }
 
@@ -235,6 +291,10 @@ public enum Calculations {
             var lastSessionHeaviest: Double
             var allTimePR: Double
             var allTime1RM: Double
+            var allTimeBestReps: Double
+            var lastSessionBestReps: Double
+            var lastSessionTotalReps: Double
+            var allTimeBestSessionReps: Double
             var previousSets: [WorkoutSet]
         }
 
@@ -249,6 +309,8 @@ public enum Calculations {
             for ex in workout.exercises where !ex.sets.isEmpty {
                 var sessionMax = -Double.infinity
                 var session1RM = -Double.infinity
+                var sessionMaxReps: Double = 0
+                var sessionTotalReps: Double = 0
                 var convertedSets: [WorkoutSet] = []
                 convertedSets.reserveCapacity(ex.sets.count)
 
@@ -257,6 +319,9 @@ public enum Calculations {
                     if convertedW > sessionMax { sessionMax = convertedW }
                     let rm = calculate1RM(weight: convertedW, reps: s.reps)
                     if rm > session1RM { session1RM = rm }
+                    let cleanReps = (s.reps.isFinite && s.reps > 0) ? s.reps : 0
+                    if cleanReps > sessionMaxReps { sessionMaxReps = cleanReps }
+                    sessionTotalReps += cleanReps
                     convertedSets.append(
                         WorkoutSet(
                             type: s.type,
@@ -272,10 +337,14 @@ public enum Calculations {
                     if workoutDate > existing.newestDate {
                         existing.newestDate = workoutDate
                         existing.lastSessionHeaviest = sessionMax
+                        existing.lastSessionBestReps = sessionMaxReps
+                        existing.lastSessionTotalReps = sessionTotalReps
                         existing.previousSets = convertedSets
                     }
                     if sessionMax > existing.allTimePR { existing.allTimePR = sessionMax }
                     if session1RM > existing.allTime1RM { existing.allTime1RM = session1RM }
+                    if sessionMaxReps > existing.allTimeBestReps { existing.allTimeBestReps = sessionMaxReps }
+                    if sessionTotalReps > existing.allTimeBestSessionReps { existing.allTimeBestSessionReps = sessionTotalReps }
                     map[ex.id] = existing
                 } else {
                     map[ex.id] = Accumulator(
@@ -283,6 +352,10 @@ public enum Calculations {
                         lastSessionHeaviest: sessionMax,
                         allTimePR: max(0, sessionMax),
                         allTime1RM: max(0, session1RM),
+                        allTimeBestReps: sessionMaxReps,
+                        lastSessionBestReps: sessionMaxReps,
+                        lastSessionTotalReps: sessionTotalReps,
+                        allTimeBestSessionReps: sessionTotalReps,
                         previousSets: convertedSets
                     )
                 }
@@ -296,7 +369,11 @@ public enum Calculations {
                 performance: PreviousPerformance(
                     allTimePR: acc.allTimePR,
                     allTime1RM: acc.allTime1RM,
-                    lastSessionHeaviest: acc.lastSessionHeaviest
+                    lastSessionHeaviest: acc.lastSessionHeaviest,
+                    allTimeBestReps: acc.allTimeBestReps,
+                    lastSessionBestReps: acc.lastSessionBestReps,
+                    lastSessionTotalReps: acc.lastSessionTotalReps,
+                    allTimeBestSessionReps: acc.allTimeBestSessionReps
                 ),
                 previousSets: acc.previousSets
             )
@@ -351,13 +428,14 @@ public enum Calculations {
         currentExercises: [WorkoutExercise],
         unit: WeightUnit = .lbs
     ) -> PersonalRecordEvent? {
-        let weight = set.weight.isFinite ? set.weight : 0
+        let weight = set.weight.isFinite ? max(0, set.weight) : 0
         let reps = set.reps.isFinite ? set.reps : 0
-        guard weight > 0, reps > 0 else { return nil }
+        guard reps > 0 else { return nil }
 
         let prev = getPreviousPerformance(exerciseId: exercise.id, history: history, currentUnit: unit)
         var bestW = prev?.allTimePR ?? 0
         var bestRm = prev?.allTime1RM ?? 0
+        var bestReps = prev?.allTimeBestReps ?? 0
 
         for (ei, ex) in currentExercises.enumerated() where ex.id == exercise.id {
             for (si, s) in ex.sets.enumerated() {
@@ -367,14 +445,34 @@ public enum Calculations {
                     continue
                 }
                 guard let completedAt = s.completedAt, completedAt != 0 else { continue }
-                let w = s.weight.isFinite ? s.weight : 0
+                let w = s.weight.isFinite ? max(0, s.weight) : 0
                 let r = s.reps.isFinite ? s.reps : 0
                 if w > bestW { bestW = w }
                 let rm = calculate1RM(weight: w, reps: r)
                 if rm > bestRm { bestRm = rm }
+                if r > bestReps { bestReps = r }
             }
         }
 
+        // Bodyweight set (no added weight): track by rep count!
+        if weight <= 0 {
+            guard reps > bestReps else { return nil }
+            return PersonalRecordEvent(
+                name: exercise.name.isEmpty ? "Exercise" : exercise.name,
+                unit: unit,
+                weight: 0,
+                reps: reps,
+                e1rm: 0,
+                weightPr: false,
+                rmPr: false,
+                previousWeight: bestW,
+                previousE1rm: bestRm,
+                repPr: true,
+                previousReps: bestReps
+            )
+        }
+
+        // Weighted set: track weight & estimated 1RM (seamless transition from bodyweight once weight > 0)
         let e1rm = calculate1RM(weight: weight, reps: reps)
         let weightPr = weight > bestW
         let rmPr = e1rm > bestRm
@@ -389,7 +487,9 @@ public enum Calculations {
             weightPr: weightPr,
             rmPr: rmPr,
             previousWeight: bestW,
-            previousE1rm: bestRm
+            previousE1rm: bestRm,
+            repPr: false,
+            previousReps: bestReps
         )
     }
 
@@ -402,27 +502,48 @@ public enum Calculations {
         currentExercises: [ActiveExercise],
         unit: WeightUnit = .lbs
     ) -> PersonalRecordEvent? {
-        let weight = set.weightValue
+        let weight = max(0, set.weightValue)
         let reps = set.repsValue
-        guard weight > 0, reps > 0 else { return nil }
+        guard reps > 0 else { return nil }
 
         let prev = getPreviousPerformance(exerciseId: exercise.id, history: history, currentUnit: unit)
         var bestW = prev?.allTimePR ?? 0
         var bestRm = prev?.allTime1RM ?? 0
+        var bestReps = prev?.allTimeBestReps ?? 0
 
         for (ei, ex) in currentExercises.enumerated() where ex.id == exercise.id {
             for (si, s) in ex.sets.enumerated() {
                 if s.id == set.id { continue }
                 if let targetEI = currentExerciseIndex, ei == targetEI && si == setIndex { continue }
                 guard s.isCompleted else { continue }
-                let w = s.weightValue
+                let w = max(0, s.weightValue)
                 let r = s.repsValue
                 if w > bestW { bestW = w }
                 let rm = calculate1RM(weight: w, reps: r)
                 if rm > bestRm { bestRm = rm }
+                if r > bestReps { bestReps = r }
             }
         }
 
+        // Bodyweight set (no added weight): track by rep count!
+        if weight <= 0 {
+            guard reps > bestReps else { return nil }
+            return PersonalRecordEvent(
+                name: exercise.name.isEmpty ? "Exercise" : exercise.name,
+                unit: unit,
+                weight: 0,
+                reps: reps,
+                e1rm: 0,
+                weightPr: false,
+                rmPr: false,
+                previousWeight: bestW,
+                previousE1rm: bestRm,
+                repPr: true,
+                previousReps: bestReps
+            )
+        }
+
+        // Weighted set: track weight & estimated 1RM (seamless transition from bodyweight once weight > 0)
         let e1rm = calculate1RM(weight: weight, reps: reps)
         let weightPr = weight > bestW
         let rmPr = e1rm > bestRm
@@ -437,7 +558,9 @@ public enum Calculations {
             weightPr: weightPr,
             rmPr: rmPr,
             previousWeight: bestW,
-            previousE1rm: bestRm
+            previousE1rm: bestRm,
+            repPr: false,
+            previousReps: bestReps
         )
     }
 
@@ -506,6 +629,21 @@ public enum Calculations {
             ? String(format: "%.2f", rounded)
             : String(format: "%.1f", rounded)
         var s = formatted
+        while s.contains(".") && (s.hasSuffix("0") || s.hasSuffix(".")) {
+            s.removeLast()
+        }
+        return s
+    }
+
+    public static func formatReps(_ value: Double) -> String {
+        let clean = (value.isFinite && value > 0) ? value : 0
+        let rounded = jsRound(clean * 10.0) / 10.0
+        if rounded.truncatingRemainder(dividingBy: 1) == 0,
+           rounded >= Double(Int.min / 2),
+           rounded <= Double(Int.max / 2) {
+            return String(Int(rounded))
+        }
+        var s = String(format: "%.1f", rounded)
         while s.contains(".") && (s.hasSuffix("0") || s.hasSuffix(".")) {
             s.removeLast()
         }

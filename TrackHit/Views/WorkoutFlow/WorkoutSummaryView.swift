@@ -10,18 +10,20 @@ struct WorkoutSummaryView: View {
     @State private var shareItem: ShareItem?
     @State private var badgeAppeared = false
 
-    private var stats: (isRest: Bool, totalSets: Int, totalVolume: Double, muscleGroups: [String]) {
+    private var stats: (isRest: Bool, totalSets: Int, totalVolume: Double, totalReps: Double, muscleGroups: [String]) {
         let exercises = workout.exercises
         if exercises.isEmpty {
-            return (true, 0, 0, [])
+            return (true, 0, 0, 0, [])
         }
         var setsCount = 0
         var volume = 0.0
+        var reps = 0.0
         for ex in exercises {
             for s in ex.sets {
                 if let completed = s.completedAt, completed != 0, s.type != SetType.warmup.rawValue {
                     setsCount += 1
                     volume += Calculations.convertWeight(s.weight, from: workout.unitSaved, to: unit) * s.reps
+                    reps += (s.reps.isFinite && s.reps > 0) ? s.reps : 0
                 }
             }
         }
@@ -31,11 +33,12 @@ struct WorkoutSummaryView: View {
                 for s in ex.sets where s.type != SetType.warmup.rawValue {
                     setsCount += 1
                     volume += Calculations.convertWeight(s.weight, from: workout.unitSaved, to: unit) * s.reps
+                    reps += (s.reps.isFinite && s.reps > 0) ? s.reps : 0
                 }
             }
         }
         let groups = Array(Set(exercises.map { $0.muscleGroup.lowercased() })).sorted()
-        return (false, setsCount, volume, groups)
+        return (false, setsCount, volume, reps, groups)
     }
 
     private static let summaryDateFormatter: DateFormatter = {
@@ -148,6 +151,9 @@ struct WorkoutSummaryView: View {
         let s = stats
         let volInt = Int(s.totalVolume.rounded())
         let formattedVol = NumberFormatter.localizedString(from: NSNumber(value: volInt), number: .decimal)
+        let repsInt = Int(s.totalReps.rounded())
+        let formattedReps = NumberFormatter.localizedString(from: NSNumber(value: repsInt), number: .decimal)
+        let showRepsTile = volInt == 0 && repsInt > 0
 
         return VStack(spacing: 22) {
             // Hero Trophy Medallion with Ambient Radial Glow
@@ -226,14 +232,25 @@ struct WorkoutSummaryView: View {
                         palette: palette,
                         isDark: isDark
                     )
-                    statTile(
-                        title: "VOLUME",
-                        value: formattedVol,
-                        subtitle: unit.rawValue,
-                        icon: "scalemass.fill",
-                        palette: palette,
-                        isDark: isDark
-                    )
+                    if showRepsTile {
+                        statTile(
+                            title: "REPS",
+                            value: formattedReps,
+                            subtitle: "bodyweight",
+                            icon: "repeat",
+                            palette: palette,
+                            isDark: isDark
+                        )
+                    } else {
+                        statTile(
+                            title: "VOLUME",
+                            value: formattedVol,
+                            subtitle: unit.rawValue,
+                            icon: "scalemass.fill",
+                            palette: palette,
+                            isDark: isDark
+                        )
+                    }
                 }
 
                 if !s.muscleGroups.isEmpty {

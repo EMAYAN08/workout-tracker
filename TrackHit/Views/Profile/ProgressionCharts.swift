@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 import TrackHitCore
 
-// MARK: - Unified Exercise Progression Chart (Est. 1RM / Max Weight / Volume)
+// MARK: - Unified Exercise Progression Chart (Weighted + Bodyweight Reps)
 
 struct ProgressionChartCard: View {
     @Environment(ThemeStore.self) private var themeStore
@@ -10,9 +10,11 @@ struct ProgressionChartCard: View {
 
     @State private var selectedExerciseId: String = ""
     @State private var metric: ProgressionMetric = .e1rm
+    @State private var autoSwitchedToReps: Bool = false
     @State private var range: ChartRange = .m3
     @State private var selectedBucketKey: String?
     @State private var cachedExercises: [(id: String, name: String)] = []
+    @State private var cachedHasWeighted: Bool = true
     @State private var cachedSeries: [ChartBucket] = []
     @State private var cachedKeysToShow: [String] = []
     @State private var cachedPeakValue: Double? = nil
@@ -22,12 +24,20 @@ struct ProgressionChartCard: View {
         case e1rm
         case maxWeight
         case volume
+        case bestReps
+        case totalReps
+
         var id: String { rawValue }
+        var isRepBased: Bool {
+            self == .bestReps || self == .totalReps
+        }
         var label: String {
             switch self {
             case .e1rm: return "Est. 1RM"
             case .maxWeight: return "Max Weight"
             case .volume: return "Volume"
+            case .bestReps: return "Best Reps"
+            case .totalReps: return "Total Reps"
             }
         }
     }
@@ -56,14 +66,46 @@ struct ProgressionChartCard: View {
         return exercises.first?.id ?? ""
     }
 
-    private func computeSeries(exerciseId: String) -> [ChartBucket] {
+    private func exerciseHasWeightedHistory(_ exerciseId: String) -> Bool {
+        guard !exerciseId.isEmpty else { return true }
+        for wk in workoutStore.shownHistory {
+            guard let ex = wk.exercises.first(where: { $0.id == exerciseId }) else { continue }
+            if ex.sets.contains(where: { $0.weight.isFinite && $0.weight > 0 }) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private func resolvedMetric(hasWeighted: Bool) -> ProgressionMetric {
+        if !hasWeighted && !metric.isRepBased {
+            return .bestReps
+        }
+        return metric
+    }
+
+    private func availableMetrics(hasWeighted: Bool) -> [ProgressionMetric] {
+        if hasWeighted {
+            return ProgressionMetric.allCases
+        }
+        return [.bestReps, .totalReps]
+    }
+
+    private func formatMetricValue(_ value: Double, metric activeMetric: ProgressionMetric) -> String {
+        if activeMetric.isRepBased {
+            return "\(Calculations.formatReps(value)) reps"
+        }
+        return "\(Calculations.formatWeight(value, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)"
+    }
+
+    private func computeSeries(exerciseId: String, activeMetric: ProgressionMetric) -> [ChartBucket] {
         guard !exerciseId.isEmpty else { return [] }
         var points: [ChartPoint] = []
         for wk in workoutStore.shownHistory {
             guard let date = wk.resolvedDate,
                   let ex = wk.exercises.first(where: { $0.id == exerciseId }) else { continue }
             let val: Double
-            switch metric {
+            switch activeMetric {
             case .e1rm:
                 let convertedSets = ex.sets.map { s in
                     WorkoutSet(
@@ -80,6 +122,10 @@ struct ProgressionChartCard: View {
             case .volume:
                 let vol = Calculations.calculateVolume(sets: ex.sets)
                 val = Calculations.convertWeight(vol, from: wk.unitSaved, to: workoutStore.unit)
+            case .bestReps:
+                val = ex.sets.map { ($0.reps.isFinite && $0.reps > 0) ? $0.reps : 0 }.max() ?? 0
+            case .totalReps:
+                val = Calculations.calculateTotalReps(sets: ex.sets)
             }
             if val > 0 {
                 points.append(ChartPoint(date: date, value: val))
@@ -91,8 +137,11 @@ struct ProgressionChartCard: View {
     private func refreshCache(for key: String) {
         let exercises = computeAvailableExercises()
         let exId = resolveExerciseId(from: exercises)
-        let data = computeSeries(exerciseId: exId)
+        let hasWeighted = exerciseHasWeightedHistory(exId)
+        let activeMetric = resolvedMetric(hasWeighted: hasWeighted)
+        let data = computeSeries(exerciseId: exId, activeMetric: activeMetric)
         cachedExercises = exercises
+        cachedHasWeighted = hasWeighted
         cachedSeries = data
         cachedKeysToShow = chartThinnedKeys(data)
         cachedPeakValue = data.map(\.value).max()
@@ -106,31 +155,35 @@ struct ProgressionChartCard: View {
         let exercises = lastCacheKey == cacheKey ? cachedExercises : computeAvailableExercises()
         let activeExId = resolveExerciseId(from: exercises)
         let activeExName = exercises.first(where: { $0.id == activeExId })?.name ?? "Exercise"
-        let data = lastCacheKey == cacheKey ? cachedSeries : computeSeries(exerciseId: activeExId)
+        let hasWeighted = lastCacheKey == cacheKey ? cachedHasWeighted : exerciseHasWeightedHistory(activeExId)
+        let activeMetric = resolvedMetric(hasWeighted: hasWeighted)
+        let menuMetrics = availableMetrics(hasWeighted: hasWeighted)
+        let data = lastCacheKey == cacheKey ? cachedSeries : computeSeries(exerciseId: activeExId, activeMetric: activeMetric)
         let keysToShow = lastCacheKey == cacheKey ? cachedKeysToShow : chartThinnedKeys(data)
         let peakValue = lastCacheKey == cacheKey ? cachedPeakValue : data.map(\.value).max()
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
-        let lineColor = metric == .maxWeight ? palette.accentColor : palette.chartAccentColor
+        let lineColor = (activeMetric == .maxWeight || activeMetric == .bestReps) ? palette.accentColor : palette.chartAccentColor
 
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center) {
                 SectionInfoHeader(
                     title: "Progression",
-                    infoText: "Tracks your Brzycki estimated 1RM, heaviest lifted weight, or total session volume for any exercise.",
+                    infoText: "Tracks Est. 1RM, Max Weight, and Volume for weighted lifts—and automatically tracks Best Reps & Total Reps for bodyweight movements until you add weight.",
                     palette: palette
                 )
 
                 Menu {
-                    ForEach(ProgressionMetric.allCases) { m in
+                    ForEach(menuMetrics) { m in
                         Button {
-                            guard metric != m else { return }
+                            guard activeMetric != m else { return }
                             HapticEngine.selection()
                             withAnimation(.easeInOut(duration: 0.2)) {
                                 metric = m
+                                autoSwitchedToReps = false
                                 selectedBucketKey = nil
                             }
                         } label: {
-                            if metric == m {
+                            if activeMetric == m {
                                 Label(m.label, systemImage: "checkmark")
                             } else {
                                 Text(m.label)
@@ -139,7 +192,7 @@ struct ProgressionChartCard: View {
                     }
                 } label: {
                     HStack(spacing: 5) {
-                        Text(metric.label)
+                        Text(activeMetric.label)
                             .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                             .foregroundStyle(palette.textColor)
                         Image(systemName: "chevron.up.chevron.down")
@@ -170,6 +223,14 @@ struct ProgressionChartCard: View {
                             ) { nextId in
                                 selectedExerciseId = nextId
                                 selectedBucketKey = nil
+                                let nextWeighted = exerciseHasWeightedHistory(nextId)
+                                if !nextWeighted && !metric.isRepBased {
+                                    metric = .bestReps
+                                    autoSwitchedToReps = true
+                                } else if nextWeighted && autoSwitchedToReps {
+                                    metric = .e1rm
+                                    autoSwitchedToReps = false
+                                }
                             }
                         }
                         Spacer(minLength: 4)
@@ -179,7 +240,7 @@ struct ProgressionChartCard: View {
                                     .font(TrackHitTypography.ui(size: 9, weight: .bold))
                                     .kerning(0.6)
                                     .foregroundStyle(palette.textSubtleColor)
-                                Text("\(Calculations.formatWeight(peak, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
+                                Text(formatMetricValue(peak, metric: activeMetric))
                                     .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
                                     .monospacedDigit()
                                     .foregroundStyle(lineColor)
@@ -203,7 +264,7 @@ struct ProgressionChartCard: View {
                         Chart(data) { bucket in
                             AreaMark(
                                 x: .value("Date", bucket.key),
-                                y: .value(metric.label, bucket.value)
+                                y: .value(activeMetric.label, bucket.value)
                             )
                             .interpolationMethod(.catmullRom)
                             .foregroundStyle(
@@ -219,7 +280,7 @@ struct ProgressionChartCard: View {
 
                             LineMark(
                                 x: .value("Date", bucket.key),
-                                y: .value(metric.label, bucket.value)
+                                y: .value(activeMetric.label, bucket.value)
                             )
                             .interpolationMethod(.catmullRom)
                             .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
@@ -231,7 +292,7 @@ struct ProgressionChartCard: View {
                                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                                 PointMark(
                                     x: .value("Date", sel.key),
-                                    y: .value(metric.label, sel.value)
+                                    y: .value(activeMetric.label, sel.value)
                                 )
                                 .foregroundStyle(lineColor)
                                 .symbolSize(80)
@@ -271,7 +332,7 @@ struct ProgressionChartCard: View {
                         if let sel = selectedBucket {
                             chartTooltip(
                                 title: sel.fullDate,
-                                value: "\(Calculations.formatWeight(sel.value, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)",
+                                value: formatMetricValue(sel.value, metric: activeMetric),
                                 palette: palette
                             )
                         }

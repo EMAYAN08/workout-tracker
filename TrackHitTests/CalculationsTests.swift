@@ -389,6 +389,146 @@ final class CalculationsTests: XCTestCase {
         XCTAssertEqual(selfCheck?.previousWeight, 0)
     }
 
+    func testBodyweightTrackingAndTransitionToWeighted() {
+        // Phase 1: Pure bodyweight Pull-Ups (weight == 0)
+        let bwSession1 = WorkoutSession(
+            id: "bw_1",
+            timestamp: "2026-01-05T12:00:00.000Z",
+            duration: 1800,
+            unitSaved: .lbs,
+            exercises: [
+                WorkoutExercise(
+                    id: "pullup",
+                    name: "Pull Up",
+                    muscleGroup: "back",
+                    sets: [
+                        WorkoutSet(reps: 10, weight: 0),
+                        WorkoutSet(reps: 8, weight: 0),
+                        WorkoutSet(reps: 7, weight: 0),
+                    ]
+                )
+            ]
+        )
+        let bwSession2 = WorkoutSession(
+            id: "bw_2",
+            timestamp: "2026-01-12T12:00:00.000Z",
+            duration: 1800,
+            unitSaved: .lbs,
+            exercises: [
+                WorkoutExercise(
+                    id: "pullup",
+                    name: "Pull Up",
+                    muscleGroup: "back",
+                    sets: [
+                        WorkoutSet(reps: 12, weight: 0),
+                        WorkoutSet(reps: 10, weight: 0),
+                        WorkoutSet(reps: 9, weight: 0),
+                    ]
+                )
+            ]
+        )
+
+        let bwPerf = Calculations.getPreviousPerformance(
+            exerciseId: "pullup",
+            history: [bwSession1, bwSession2],
+            currentUnit: .lbs
+        )
+        XCTAssertNotNil(bwPerf)
+        XCTAssertEqual(bwPerf?.isBodyweightOnly, true)
+        XCTAssertEqual(bwPerf?.allTimePR, 0)
+        XCTAssertEqual(bwPerf?.allTimeBestReps, 12)
+        XCTAssertEqual(bwPerf?.lastSessionBestReps, 12)
+        XCTAssertEqual(bwPerf?.lastSessionTotalReps, 31)
+        XCTAssertEqual(bwPerf?.allTimeBestSessionReps, 31)
+
+        // Parity with buildExerciseHistoryIndex
+        let bwIndex = Calculations.buildExerciseHistoryIndex(history: [bwSession1, bwSession2], currentUnit: .lbs)
+        XCTAssertEqual(bwIndex["pullup"]?.performance, bwPerf)
+
+        // Bodyweight Rep PR: 14 reps beats prior 12 reps
+        let set14 = ActiveSet(weightText: "", repsText: "14")
+        let pullupActive = ActiveExercise(id: "pullup", name: "Pull Up", muscleGroup: "back", sets: [set14])
+        let repPR = Calculations.detectPersonalRecord(
+            exercise: pullupActive,
+            set: set14,
+            setIndex: 0,
+            currentExerciseIndex: 0,
+            history: [bwSession1, bwSession2],
+            currentExercises: [pullupActive],
+            unit: .lbs
+        )
+        XCTAssertNotNil(repPR)
+        XCTAssertEqual(repPR?.isBodyweightRepPR, true)
+        XCTAssertEqual(repPR?.repPr, true)
+        XCTAssertEqual(repPR?.weightPr, false)
+        XCTAssertEqual(repPR?.rmPr, false)
+        XCTAssertEqual(repPR?.reps, 14)
+        XCTAssertEqual(repPR?.previousReps, 12)
+
+        // Tied bodyweight set (12 reps) returns nil
+        let set12 = ActiveSet(weightText: "0", repsText: "12")
+        let pullupTied = ActiveExercise(id: "pullup", name: "Pull Up", muscleGroup: "back", sets: [set12])
+        XCTAssertNil(Calculations.detectPersonalRecord(
+            exercise: pullupTied,
+            set: set12,
+            setIndex: 0,
+            currentExerciseIndex: 0,
+            history: [bwSession1, bwSession2],
+            currentExercises: [pullupTied],
+            unit: .lbs
+        ))
+
+        // Phase 2: User later adds weight (+25 lbs x 8 weighted pull-ups!) -> immediately tracks weight & e1RM!
+        let weightedSet = ActiveSet(weightText: "25", repsText: "8")
+        let pullupWeighted = ActiveExercise(id: "pullup", name: "Pull Up", muscleGroup: "back", sets: [weightedSet])
+        let transitionPR = Calculations.detectPersonalRecord(
+            exercise: pullupWeighted,
+            set: weightedSet,
+            setIndex: 0,
+            currentExerciseIndex: 0,
+            history: [bwSession1, bwSession2],
+            currentExercises: [pullupWeighted],
+            unit: .lbs
+        )
+        XCTAssertNotNil(transitionPR)
+        XCTAssertEqual(transitionPR?.isBodyweightRepPR, false)
+        XCTAssertEqual(transitionPR?.weightPr, true)
+        XCTAssertEqual(transitionPR?.rmPr, true)
+        XCTAssertEqual(transitionPR?.weight, 25)
+        XCTAssertEqual(transitionPR?.previousWeight, 0)
+
+        // Once weighted session is saved, PreviousPerformance flips isBodyweightOnly -> false while preserving rep records
+        let weightedSession = WorkoutSession(
+            id: "bw_3",
+            timestamp: "2026-01-19T12:00:00.000Z",
+            duration: 1800,
+            unitSaved: .lbs,
+            exercises: [
+                WorkoutExercise(
+                    id: "pullup",
+                    name: "Pull Up",
+                    muscleGroup: "back",
+                    sets: [
+                        WorkoutSet(reps: 8, weight: 25),
+                        WorkoutSet(reps: 8, weight: 25),
+                    ]
+                )
+            ]
+        )
+        let mixedPerf = Calculations.getPreviousPerformance(
+            exerciseId: "pullup",
+            history: [bwSession1, bwSession2, weightedSession],
+            currentUnit: .lbs
+        )
+        XCTAssertEqual(mixedPerf?.isBodyweightOnly, false)
+        XCTAssertEqual(mixedPerf?.allTimePR, 25)
+        XCTAssertEqual(mixedPerf?.lastSessionHeaviest, 25)
+        XCTAssertEqual(mixedPerf?.allTimeBestReps, 12)
+        XCTAssertEqual(mixedPerf?.lastSessionTotalReps, 16)
+        XCTAssertEqual(Calculations.formatReps(12), "12")
+        XCTAssertEqual(Calculations.formatReps(12.5), "12.5")
+    }
+
     // MARK: - calculateStreaks
 
     private func nyCalendar() -> Calendar {

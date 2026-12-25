@@ -888,13 +888,23 @@ private struct ActiveExerciseCardView: View {
                 // Compact Single-Line Previous Performance Ribbon
                 if let prev = prev {
                     HStack(spacing: 12) {
-                        compactPrevToken("PR", "\(Calculations.formatWeight(prev.allTimePR, unit: unit)) \(unit.rawValue)", accent: true)
-                        Text("·")
-                            .foregroundStyle(palette.borderStrongColor)
-                        compactPrevToken("LAST", "\(Calculations.formatWeight(prev.lastSessionHeaviest, unit: unit))", accent: false)
-                        Text("·")
-                            .foregroundStyle(palette.borderStrongColor)
-                        compactPrevToken("1RM", "\(Calculations.formatWeight(prev.allTime1RM, unit: unit))", accent: false)
+                        if prev.isBodyweightOnly {
+                            compactPrevToken("PR", "\(Calculations.formatReps(prev.allTimeBestReps)) reps", accent: true)
+                            Text("·")
+                                .foregroundStyle(palette.borderStrongColor)
+                            compactPrevToken("LAST", "\(Calculations.formatReps(prev.lastSessionBestReps)) reps", accent: false)
+                            Text("·")
+                                .foregroundStyle(palette.borderStrongColor)
+                            compactPrevToken("TOTAL", "\(Calculations.formatReps(prev.lastSessionTotalReps))", accent: false)
+                        } else {
+                            compactPrevToken("PR", "\(Calculations.formatWeight(prev.allTimePR, unit: unit)) \(unit.rawValue)", accent: true)
+                            Text("·")
+                                .foregroundStyle(palette.borderStrongColor)
+                            compactPrevToken("LAST", "\(Calculations.formatWeight(prev.lastSessionHeaviest, unit: unit))", accent: false)
+                            Text("·")
+                                .foregroundStyle(palette.borderStrongColor)
+                            compactPrevToken("1RM", "\(Calculations.formatWeight(prev.allTime1RM, unit: unit))", accent: false)
+                        }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 10)
@@ -969,8 +979,11 @@ private struct ActiveExerciseCardView: View {
         let badge = setTypeBadge(set: set, index: si)
         let prevText: String = {
             guard let ps = previousSet, (ps.weight > 0 || ps.reps > 0) else { return "—" }
+            let rStr = Calculations.formatReps(ps.reps)
+            if ps.weight <= 0 {
+                return "BW×\(rStr)"
+            }
             let wStr = Calculations.formatWeight(ps.weight, unit: unit)
-            let rStr = ps.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(ps.reps))" : "\(ps.reps)"
             return "\(wStr)×\(rStr)"
         }()
 
@@ -1026,13 +1039,14 @@ private struct ActiveExerciseCardView: View {
                 .frame(width: 64, alignment: .center)
 
             // Weight Cell
+            let isBodyweightSet = set.weightText.isEmpty || set.weightValue <= 0
             Button {
                 onOpenDial(si, .weight)
             } label: {
-                Text(set.weightText.isEmpty ? "0" : set.weightText)
-                    .font(TrackHitTypography.ui(size: 16, weight: .bold))
+                Text(isBodyweightSet ? "BW" : set.weightText)
+                    .font(TrackHitTypography.ui(size: isBodyweightSet ? 13 : 16, weight: .bold))
                     .monospacedDigit()
-                    .foregroundStyle(set.weightText.isEmpty ? palette.textSubtleColor : palette.textColor)
+                    .foregroundStyle(isBodyweightSet ? palette.textSubtleColor : palette.textColor)
                     .contentTransition(.numericText())
                     .frame(maxWidth: .infinity)
                     .frame(height: 40)

@@ -56,14 +56,17 @@ struct WorkoutDetailView: View {
         return Self.compactDateFormatter.string(from: date)
     }
 
-    private var dayStats: (minutes: Int, volume: Int, exercises: Int) {
+    private var dayStats: (minutes: Int, volume: Int, totalReps: Int, exercises: Int) {
         let totalSecs = dayWorkouts.reduce(0) { $0 + $1.duration }
         let totalVol = dayWorkouts.reduce(0.0) { acc, wk in
             let wkVol = wk.exercises.reduce(0.0) { $0 + Calculations.calculateVolume(sets: $1.sets) }
             return acc + Calculations.convertWeight(wkVol, from: wk.unitSaved, to: workoutStore.unit)
         }
+        let totalReps = dayWorkouts.reduce(0.0) { acc, wk in
+            acc + wk.exercises.reduce(0.0) { $0 + Calculations.calculateTotalReps(sets: $1.sets) }
+        }
         let exCount = dayWorkouts.reduce(0) { $0 + $1.exercises.count }
-        return (Int((Double(totalSecs) / 60.0).rounded()), Int(totalVol.rounded()), exCount)
+        return (Int((Double(totalSecs) / 60.0).rounded()), Int(totalVol.rounded()), Int(totalReps.rounded()), exCount)
     }
 
     var body: some View {
@@ -119,13 +122,20 @@ struct WorkoutDetailView: View {
 
     private func detailContent(palette: ResolvedPalette, isDark: Bool) -> some View {
         let stats = dayStats
-        let formattedVol = NumberFormatter.localizedString(from: NSNumber(value: stats.volume), number: .decimal)
+        let showRepsKPI = stats.volume == 0 && stats.totalReps > 0
+        let middleValue = showRepsKPI ? stats.totalReps : stats.volume
+        let formattedMiddle = NumberFormatter.localizedString(from: NSNumber(value: middleValue), number: .decimal)
 
         return VStack(alignment: .leading, spacing: 16) {
             // Day KPI Strip
             HStack(spacing: 10) {
                 kpiTile(value: "\(stats.minutes)m", label: "DURATION", palette: palette, isDark: isDark)
-                kpiTile(value: formattedVol, label: workoutStore.unit.rawValue.uppercased(), palette: palette, isDark: isDark)
+                kpiTile(
+                    value: formattedMiddle,
+                    label: showRepsKPI ? "REPS" : workoutStore.unit.rawValue.uppercased(),
+                    palette: palette,
+                    isDark: isDark
+                )
                 kpiTile(value: "\(stats.exercises)", label: "EXERCISES", palette: palette, isDark: isDark)
             }
 
@@ -243,9 +253,9 @@ struct WorkoutDetailView: View {
 
                             ForEach(Array(exercise.sets.enumerated()), id: \.offset) { sIdx, set in
                                 let w = Calculations.convertWeight(set.weight, from: workout.unitSaved, to: workoutStore.unit)
-                                let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
+                                let rStr = Calculations.formatReps(set.reps)
                                 let badge = detailSetBadge(set: set, index: sIdx, palette: palette)
-                                let isTopSet = (peakSetIdx == sIdx) && w > 0 && set.reps > 0
+                                let isTopSet = (peakSetIdx == sIdx) && set.reps > 0
 
                                 HStack(spacing: 10) {
                                     Text(badge.label)
@@ -275,10 +285,10 @@ struct WorkoutDetailView: View {
 
                                     Spacer(minLength: 8)
 
-                                    Text("\(Calculations.formatWeight(w, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
+                                    Text(w > 0 ? "\(Calculations.formatWeight(w, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)" : "BW")
                                         .font(TrackHitTypography.ui(size: 13.5, weight: .bold))
                                         .monospacedDigit()
-                                        .foregroundStyle(palette.chartAccentColor)
+                                        .foregroundStyle(w > 0 ? palette.chartAccentColor : palette.textMutedColor)
                                         .frame(width: 90, alignment: .trailing)
 
                                     Text(rStr)
@@ -301,16 +311,28 @@ struct WorkoutDetailView: View {
     }
 
     private func peakSetIndex(for exercise: WorkoutExercise, workoutUnit: WeightUnit) -> Int? {
+        let hasWeightedWorkingSet = exercise.sets.contains {
+            $0.type != SetType.warmup.rawValue && $0.weight > 0 && $0.reps > 0
+        }
         var bestIdx: Int?
         var bestWeight: Double = 0
         var bestReps: Double = 0
         for (idx, set) in exercise.sets.enumerated() where set.type != SetType.warmup.rawValue {
+            guard set.reps > 0 else { continue }
             let w = Calculations.convertWeight(set.weight, from: workoutUnit, to: workoutStore.unit)
-            guard w > 0, set.reps > 0 else { continue }
-            if w > bestWeight || (w == bestWeight && set.reps > bestReps) {
-                bestWeight = w
-                bestReps = set.reps
-                bestIdx = idx
+            if hasWeightedWorkingSet {
+                guard w > 0 else { continue }
+                if w > bestWeight || (w == bestWeight && set.reps > bestReps) {
+                    bestWeight = w
+                    bestReps = set.reps
+                    bestIdx = idx
+                }
+            } else {
+                // Bodyweight-only exercise: award TOP badge to highest-rep working set
+                if set.reps > bestReps {
+                    bestReps = set.reps
+                    bestIdx = idx
+                }
             }
         }
         return bestIdx

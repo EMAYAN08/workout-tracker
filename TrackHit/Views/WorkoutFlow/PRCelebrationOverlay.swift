@@ -91,6 +91,7 @@ struct PRCelebrationOverlay: View {
                             .lineLimit(2)
 
                         let badgeLabel: String = {
+                            if event.isBodyweightRepPR { return "Bodyweight Rep PR" }
                             if event.weightPr && event.rmPr { return "Weight & Est. 1RM PR" }
                             if event.weightPr { return "Heaviest Weight PR" }
                             return "Estimated 1RM PR"
@@ -102,34 +103,77 @@ struct PRCelebrationOverlay: View {
 
                     // Hero readout
                     HStack(spacing: 14) {
-                        VStack(spacing: 2) {
-                            Text("\(Calculations.formatWeight(event.weight, unit: event.unit)) \(event.unit.rawValue)")
-                                .font(TrackHitTypography.kpi(size: 26))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            let rStr = event.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(event.reps))" : "\(event.reps)"
-                            Text("× \(rStr) reps")
-                                .font(TrackHitTypography.ui(size: 12, weight: .medium))
-                                .foregroundStyle(Color.white.opacity(0.7))
-                        }
-                        .frame(maxWidth: .infinity)
+                        if event.isBodyweightRepPR {
+                            let rStr = Calculations.formatReps(event.reps)
+                            VStack(spacing: 2) {
+                                Text("\(rStr) reps")
+                                    .font(TrackHitTypography.kpi(size: 26))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                Text("Bodyweight")
+                                    .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                                    .foregroundStyle(Color.white.opacity(0.7))
+                            }
+                            .frame(maxWidth: .infinity)
 
-                        Rectangle()
-                            .fill(gold.opacity(0.35))
-                            .frame(width: 1, height: 42)
+                            Rectangle()
+                                .fill(gold.opacity(0.35))
+                                .frame(width: 1, height: 42)
 
-                        VStack(spacing: 2) {
-                            Text("\(Calculations.formatWeight(event.e1rm, unit: event.unit)) \(event.unit.rawValue)")
-                                .font(TrackHitTypography.kpi(size: 26))
-                                .foregroundStyle(gold)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            Text("Est. 1RM")
-                                .font(TrackHitTypography.ui(size: 12, weight: .medium))
-                                .foregroundStyle(Color.white.opacity(0.7))
+                            VStack(spacing: 2) {
+                                if event.previousReps > 0 {
+                                    let delta = max(0, event.reps - event.previousReps)
+                                    Text("+\(Calculations.formatReps(delta)) reps")
+                                        .font(TrackHitTypography.kpi(size: 26))
+                                        .foregroundStyle(gold)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                    Text("Prev: \(Calculations.formatReps(event.previousReps)) reps")
+                                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                                        .foregroundStyle(Color.white.opacity(0.7))
+                                } else {
+                                    Text("First PR")
+                                        .font(TrackHitTypography.kpi(size: 24))
+                                        .foregroundStyle(gold)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                    Text("New Benchmark")
+                                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                                        .foregroundStyle(Color.white.opacity(0.7))
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            VStack(spacing: 2) {
+                                Text("\(Calculations.formatWeight(event.weight, unit: event.unit)) \(event.unit.rawValue)")
+                                    .font(TrackHitTypography.kpi(size: 26))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                let rStr = Calculations.formatReps(event.reps)
+                                Text("× \(rStr) reps")
+                                    .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                                    .foregroundStyle(Color.white.opacity(0.7))
+                            }
+                            .frame(maxWidth: .infinity)
+
+                            Rectangle()
+                                .fill(gold.opacity(0.35))
+                                .frame(width: 1, height: 42)
+
+                            VStack(spacing: 2) {
+                                Text("\(Calculations.formatWeight(event.e1rm, unit: event.unit)) \(event.unit.rawValue)")
+                                    .font(TrackHitTypography.kpi(size: 26))
+                                    .foregroundStyle(gold)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                Text("Est. 1RM")
+                                    .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                                    .foregroundStyle(Color.white.opacity(0.7))
+                            }
+                            .frame(maxWidth: .infinity)
                         }
-                        .frame(maxWidth: .infinity)
                     }
                     .padding(.vertical, 12)
                     .padding(.horizontal, 10)

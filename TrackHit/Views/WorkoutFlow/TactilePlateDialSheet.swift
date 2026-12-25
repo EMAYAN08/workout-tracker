@@ -205,7 +205,8 @@ struct TactilePlateDialSheet: View {
                                         Text(set.type == SetType.warmup.rawValue ? "W" : "S\(idx + 1)")
                                             .font(TrackHitTypography.ui(size: 10, weight: .bold))
                                             .foregroundStyle(isSelected ? palette.accentFgColor.opacity(0.82) : palette.textSubtleColor)
-                                        Text("\(set.weightText.isEmpty ? "0" : set.weightText)×\(set.repsText.isEmpty ? "0" : set.repsText)")
+                                        let weightLabel = (set.weightText.isEmpty || set.weightValue <= 0) ? "BW" : set.weightText
+                                        Text("\(weightLabel)×\(set.repsText.isEmpty ? "0" : set.repsText)")
                                             .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                                             .monospacedDigit()
                                             .foregroundStyle(isSelected ? palette.accentFgColor : palette.textColor)
