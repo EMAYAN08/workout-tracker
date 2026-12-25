@@ -164,13 +164,12 @@ struct CustomExercisesView: View {
                 .environment(workoutStore)
                 .preferredColorScheme(themeStore.colorScheme)
         }
-        .confirmationDialog(
+        .alert(
             "Delete Exercise?",
             isPresented: Binding(
                 get: { exerciseToDelete != nil },
                 set: { if !$0 { exerciseToDelete = nil } }
-            ),
-            titleVisibility: .visible
+            )
         ) {
             if let ex = exerciseToDelete {
                 Button("Delete \"\(ex.name)\"", role: .destructive) {

@@ -138,10 +138,9 @@ struct RoutinesListView: View {
                 .environment(workoutStore)
                 .preferredColorScheme(themeStore.colorScheme)
         }
-        .confirmationDialog(
+        .alert(
             "Log Rest Day?",
-            isPresented: $showRestDayConfirm,
-            titleVisibility: .visible
+            isPresented: $showRestDayConfirm
         ) {
             Button("Log Active Recovery") {
                 workoutStore.logRestDay()
@@ -150,13 +149,12 @@ struct RoutinesListView: View {
         } message: {
             Text("Records today as an active recovery day on your consistency map so your streak stays honest.")
         }
-        .confirmationDialog(
+        .alert(
             "Replace Active Workout?",
             isPresented: Binding(
                 get: { pendingStartAction != nil },
                 set: { if !$0 { pendingStartAction = nil } }
-            ),
-            titleVisibility: .visible
+            )
         ) {
             if let action = pendingStartAction {
                 Button("Start New Workout", role: .destructive) {
@@ -171,13 +169,12 @@ struct RoutinesListView: View {
         } message: {
             Text("You already have a workout in progress. Starting a new one will discard it.")
         }
-        .confirmationDialog(
+        .alert(
             "Delete Routine?",
             isPresented: Binding(
                 get: { routineToDelete != nil },
                 set: { if !$0 { routineToDelete = nil } }
-            ),
-            titleVisibility: .visible
+            )
         ) {
             if let routine = routineToDelete {
                 Button("Delete \"\(routine.name)\"", role: .destructive) {

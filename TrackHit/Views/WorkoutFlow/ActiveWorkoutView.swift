@@ -318,10 +318,9 @@ struct ActiveWorkoutView: View {
             .environment(workoutStore)
             .preferredColorScheme(themeStore.colorScheme)
         }
-        .confirmationDialog(
+        .alert(
             "Cancel Workout?",
-            isPresented: $showCancelConfirm,
-            titleVisibility: .visible
+            isPresented: $showCancelConfirm
         ) {
             Button("Discard Workout", role: .destructive) {
                 HapticEngine.warning()

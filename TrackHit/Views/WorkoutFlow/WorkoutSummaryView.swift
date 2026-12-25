@@ -275,7 +275,7 @@ struct WorkoutSummaryView: View {
             // Footer
             HStack {
                 HStack(spacing: 7) {
-                    Image(isDark ? "BrandIconDark" : "BrandIconLight")
+                    Image("BrandIconLight")
                         .resizable()
                         .scaledToFill()
                         .frame(width: 18, height: 18)

@@ -508,10 +508,9 @@ struct SettingsView: View {
                 statusMessage = "Import failed: \(error.localizedDescription)"
             }
         }
-        .confirmationDialog(
+        .alert(
             "Import Backup",
-            isPresented: $showImportModeDialog,
-            titleVisibility: .visible
+            isPresented: $showImportModeDialog
         ) {
             Button("Merge with Existing") {
                 performImport(mode: .merge)
@@ -525,10 +524,9 @@ struct SettingsView: View {
         } message: {
             Text("Merge keeps existing entries and updates matching IDs. Replace overwrites everything with the backup.")
         }
-        .confirmationDialog(
+        .alert(
             "Delete All Data?",
-            isPresented: $showWipeConfirm,
-            titleVisibility: .visible
+            isPresented: $showWipeConfirm
         ) {
             Button("Delete Everything", role: .destructive) {
                 workoutStore.wipeAllData()
