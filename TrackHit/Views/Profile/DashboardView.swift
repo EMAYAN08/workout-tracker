@@ -54,37 +54,44 @@ struct DashboardView: View {
                             .buttonStyle(.plain)
                         }
 
-                        // Clean 2x2 Editorial KPI Grid (no redundant (i) icons)
+                        // Interactive 2x2 Editorial KPI Grid (tap any card to flip for metric details)
                         LazyVGrid(
                             columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
                             spacing: 12
                         ) {
-                            kpiCard(
+                            FlippableKPICard(
                                 title: "WORKOUTS",
                                 value: "\(stats.workouts)",
+                                subtitle: nil,
                                 icon: "flame.fill",
+                                description: "Total completed training sessions logged. Rest days are excluded.",
                                 palette: palette,
                                 isDark: isDark
                             )
-                            kpiCard(
+                            FlippableKPICard(
                                 title: "TOTAL VOLUME",
                                 value: formatCompactVolume(stats.volume),
                                 subtitle: workoutStore.unit.rawValue,
                                 icon: "scalemass.fill",
+                                description: "Cumulative weight × reps lifted across all completed sets in \(workoutStore.unit.rawValue).",
                                 palette: palette,
                                 isDark: isDark
                             )
-                            kpiCard(
+                            FlippableKPICard(
                                 title: "CURRENT STREAK",
                                 value: "\(stats.streaks.current)d",
+                                subtitle: nil,
                                 icon: "bolt.fill",
+                                description: "Consecutive active days up to today. Logged rest days protect your streak.",
                                 palette: palette,
                                 isDark: isDark
                             )
-                            kpiCard(
+                            FlippableKPICard(
                                 title: "BEST STREAK",
                                 value: "\(stats.streaks.best)d",
+                                subtitle: nil,
                                 icon: "trophy.fill",
+                                description: "Your longest unbroken chain of training and recovery days on record.",
                                 palette: palette,
                                 isDark: isDark
                             )
@@ -127,14 +134,101 @@ struct DashboardView: View {
         .trackHitPinnedHeading("Profile", palette: palette)
     }
 
-    private func kpiCard(
-        title: String,
-        value: String,
-        subtitle: String? = nil,
-        icon: String,
-        palette: ResolvedPalette,
-        isDark: Bool
-    ) -> some View {
+    private func formatCompactVolume(_ value: Double) -> String {
+        if value >= 1_000_000 {
+            return String(format: "%.1fM", value / 1_000_000.0)
+        }
+        if value >= 10_000 {
+            return String(format: "%.1fK", value / 1000.0)
+        }
+        let rounded = Int(value.rounded())
+        return NumberFormatter.localizedString(from: NSNumber(value: rounded), number: .decimal)
+    }
+}
+
+// MARK: - Interactive 3D Flippable KPI Card
+
+private struct CardFlipFaceModifier: ViewModifier, Animatable {
+    var angle: Double
+    let isBack: Bool
+
+    var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let isVisible = isBack ? (angle >= 90) : (angle < 90)
+        let displayAngle = isBack ? (angle - 180) : angle
+        content
+            .opacity(isVisible ? 1 : 0)
+            .rotation3DEffect(
+                .degrees(displayAngle),
+                axis: (x: 0, y: 1, z: 0),
+                perspective: 0.45
+            )
+    }
+}
+
+private struct FlippableKPICard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let title: String
+    let value: String
+    let subtitle: String?
+    let icon: String
+    let description: String
+    let palette: ResolvedPalette
+    let isDark: Bool
+
+    @State private var isFlipped = false
+
+    private let cardHeight: CGFloat = 104
+
+    var body: some View {
+        Button {
+            if isFlipped {
+                HapticEngine.light()
+            } else {
+                HapticEngine.medium()
+            }
+            if reduceMotion {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isFlipped.toggle()
+                }
+            } else {
+                withAnimation(.spring(response: 0.48, dampingFraction: 0.78)) {
+                    isFlipped.toggle()
+                }
+            }
+        } label: {
+            ZStack {
+                if reduceMotion {
+                    frontFace
+                        .opacity(isFlipped ? 0 : 1)
+                        .accessibilityHidden(isFlipped)
+
+                    backFace
+                        .opacity(isFlipped ? 1 : 0)
+                        .accessibilityHidden(!isFlipped)
+                } else {
+                    frontFace
+                        .modifier(CardFlipFaceModifier(angle: isFlipped ? 180 : 0, isBack: false))
+                        .accessibilityHidden(isFlipped)
+
+                    backFace
+                        .modifier(CardFlipFaceModifier(angle: isFlipped ? 180 : 0, isBack: true))
+                        .accessibilityHidden(!isFlipped)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(PressScaleButtonStyle(scale: 0.96))
+        .accessibilityLabel(isFlipped ? "\(title). \(description)" : "\(title), \(value) \(subtitle ?? "")")
+        .accessibilityHint(isFlipped ? "Double tap to show value" : "Double tap to flip for description")
+    }
+
+    private var frontFace: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
@@ -151,6 +245,8 @@ struct DashboardView: View {
                     .minimumScaleFactor(0.8)
             }
 
+            Spacer(minLength: 0)
+
             HStack(alignment: .lastTextBaseline, spacing: 4) {
                 AnimatedStatNumber(
                     text: value,
@@ -166,18 +262,47 @@ struct DashboardView: View {
             }
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .leading)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 
-    private func formatCompactVolume(_ value: Double) -> String {
-        if value >= 1_000_000 {
-            return String(format: "%.1fM", value / 1_000_000.0)
+    private var backFace: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.accentColor)
+                    .frame(width: 20, height: 20)
+                    .background(Circle().fill(palette.accentSoftFillColor))
+
+                Text(title)
+                    .font(TrackHitTypography.ui(size: 9.5, weight: .bold))
+                    .kerning(0.7)
+                    .foregroundStyle(palette.accentColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                Spacer(minLength: 2)
+
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(palette.textSubtleColor)
+            }
+
+            Text(description)
+                .font(TrackHitTypography.ui(size: 11.5, weight: .medium))
+                .foregroundStyle(palette.textMutedColor)
+                .lineSpacing(1.5)
+                .multilineTextAlignment(.leading)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        if value >= 10_000 {
-            return String(format: "%.1fK", value / 1000.0)
-        }
-        let rounded = Int(value.rounded())
-        return NumberFormatter.localizedString(from: NSNumber(value: rounded), number: .decimal)
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(palette.accentColor.opacity(isDark ? 0.08 : 0.05))
+        )
+        .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 }

@@ -792,36 +792,23 @@ struct RangePillsControl: View {
                 }
                 .allowsHitTesting(false)
 
-                // Top Range Labels & Generous Tappable Hit Zones
+                // Top Range Labels (non-interactive visual layer; touch handled cleanly by VernierSliderTouchOverlay)
                 ForEach(Array(ranges.enumerated()), id: \.element.id) { idx, stop in
                     let x = horizontalInset + usableWidth * fraction(for: idx)
                     let isSelected = idx == activeRangeIndex
-                    let zoneWidth = usableWidth / CGFloat(max(1, ranges.count - 1))
 
-                    Button {
-                        guard selection != stop else { return }
-                        HapticEngine.vernierTick(major: true)
-                        PlateAudioEngine.shared.playWeightTick(major: true, isPlateMilestone: true)
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                            selection = stop
-                        }
-                    } label: {
-                        VStack(spacing: 0) {
-                            Text(stop.label)
-                                .font(TrackHitTypography.ui(size: isSelected ? 11.5 : 10.5, weight: isSelected ? .bold : .semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(isSelected ? palette.accentColor : palette.textMutedColor)
-                                .fixedSize()
-                                .padding(.top, 8)
-                            Spacer(minLength: 0)
-                        }
-                        .frame(width: max(44, zoneWidth), height: 58)
-                        .contentShape(Rectangle())
+                    VStack(spacing: 0) {
+                        Text(stop.label)
+                            .font(TrackHitTypography.ui(size: isSelected ? 11.5 : 10.5, weight: isSelected ? .bold : .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(isSelected ? palette.accentColor : palette.textMutedColor)
+                            .fixedSize()
+                            .padding(.top, 8)
+                        Spacer(minLength: 0)
                     }
-                    .buttonStyle(.plain)
+                    .frame(height: 58)
                     .position(x: x, y: 29)
-                    .accessibilityLabel("Time range \(stop.label)")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .allowsHitTesting(false)
                 }
 
                 // Sliding Laser Precision Indicator Needle locked smoothly onto the Vernier tick band
@@ -840,22 +827,30 @@ struct RangePillsControl: View {
                 .position(x: needleX, y: 29)
                 .allowsHitTesting(false)
                 .animation(
-                    dragFraction == nil ? .spring(response: 0.28, dampingFraction: 0.82) : nil,
+                    dragFraction == nil ? .spring(response: 0.24, dampingFraction: 0.84) : nil,
                     value: needleX
                 )
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 10, coordinateSpace: .local)
-                    .onChanged { value in
-                        // Let vertical page scrolls pass through untouched unless already actively scrubbing
-                        if dragFraction == nil, abs(value.translation.height) > abs(value.translation.width) {
-                            return
-                        }
-                        let raw = (value.location.x - horizontalInset) / usableWidth
-                        let clamped = min(1, max(0, raw))
-                        dragFraction = clamped
 
+                // Dedicated UIKit touch overlay: locks exclusively on horizontal drags (just like UISlider)
+                // while allowing vertical ScrollView swipes to pass straight through, plus instant 1-tap snapping.
+                VernierSliderTouchOverlay(
+                    horizontalInset: horizontalInset,
+                    onTap: { clamped in
+                        let idx = nearestRangeIndex(for: clamped)
+                        guard ranges.indices.contains(idx) else { return }
+                        let target = ranges[idx]
+                        if selection != target {
+                            HapticEngine.vernierTick(major: true)
+                            PlateAudioEngine.shared.playWeightTick(major: true, isPlateMilestone: true)
+                            withAnimation(.spring(response: 0.24, dampingFraction: 0.84)) {
+                                selection = target
+                            }
+                        } else {
+                            HapticEngine.selection()
+                        }
+                    },
+                    onScrubChanged: { clamped in
+                        dragFraction = clamped
                         let tick = Int((Double(clamped) * Double(totalIntervals)).rounded())
                         if tick != lastScrubTick {
                             lastScrubTick = tick
@@ -863,28 +858,141 @@ struct RangePillsControl: View {
                             HapticEngine.vernierTick(major: isMajor)
                             PlateAudioEngine.shared.playWeightTick(major: isMajor, isPlateMilestone: isMajor)
                         }
-
+                    },
+                    onScrubEnded: { clamped in
                         let idx = nearestRangeIndex(for: clamped)
-                        if ranges.indices.contains(idx), ranges[idx] != selection {
-                            selection = ranges[idx]
+                        let target = ranges.indices.contains(idx) ? ranges[idx] : selection
+                        if target != selection {
+                            HapticEngine.vernierTick(major: true)
+                            PlateAudioEngine.shared.playWeightTick(major: true, isPlateMilestone: true)
                         }
-                    }
-                    .onEnded { value in
-                        guard dragFraction != nil else { return }
-                        let raw = (value.location.x - horizontalInset) / usableWidth
-                        let clamped = min(1, max(0, raw))
-                        let idx = nearestRangeIndex(for: clamped)
-                        withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
-                            if ranges.indices.contains(idx) {
-                                selection = ranges[idx]
-                            }
+                        withAnimation(.spring(response: 0.24, dampingFraction: 0.84)) {
+                            selection = target
                             dragFraction = nil
                         }
                         lastScrubTick = nil
                     }
-            )
+                )
+            }
         }
         .frame(height: 58)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Time range")
+        .accessibilityValue(selection.label)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment:
+                let next = min(ranges.count - 1, selectedIndex + 1)
+                if ranges.indices.contains(next) { selection = ranges[next] }
+            case .decrement:
+                let prev = max(0, selectedIndex - 1)
+                if ranges.indices.contains(prev) { selection = ranges[prev] }
+            @unknown default:
+                break
+            }
+        }
+    }
+}
+
+/// UIKit touch recognizer overlay that behaves like native `UISlider` inside a vertical `ScrollView`:
+/// - Horizontal (or shallow diagonal) pans win exclusively over the parent scroll view for 1:1 tracking.
+/// - Steep vertical swipes yield immediately to the parent scroll view so page scrolling never sticks.
+/// - Single taps snap immediately to the nearest stop.
+private struct VernierSliderTouchOverlay: UIViewRepresentable {
+    let horizontalInset: CGFloat
+    let onTap: (CGFloat) -> Void
+    let onScrubChanged: (CGFloat) -> Void
+    let onScrubEnded: (CGFloat) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isMultipleTouchEnabled = false
+
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePan(_:)))
+        pan.maximumNumberOfTouches = 1
+        pan.cancelsTouchesInView = true
+        pan.delegate = context.coordinator
+
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
+        tap.require(toFail: pan)
+
+        view.addGestureRecognizer(pan)
+        view.addGestureRecognizer(tap)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.parent = self
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var parent: VernierSliderTouchOverlay
+
+        init(parent: VernierSliderTouchOverlay) {
+            self.parent = parent
+        }
+
+        private func clampedFraction(in view: UIView, x: CGFloat) -> CGFloat {
+            let usable = max(1, view.bounds.width - parent.horizontalInset * 2)
+            let raw = (x - parent.horizontalInset) / usable
+            return min(1, max(0, raw))
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer,
+                  let view = pan.view else {
+                return true
+            }
+            let velocity = pan.velocity(in: view)
+            // Engage slider on horizontal & forgiving diagonal drags; yield steep vertical swipes to ScrollView
+            return abs(velocity.x) >= abs(velocity.y) * 0.65
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            // Once our horizontal pan begins, own the gesture exclusively so ScrollView cannot cancel it
+            false
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            // Require parent ScrollView's pan recognizer to wait for our horizontal/vertical decision
+            // so horizontal slides never lose the race to vertical scrolling (keep edge-back swipes unaffected).
+            guard gestureRecognizer is UIPanGestureRecognizer,
+                  otherGestureRecognizer is UIPanGestureRecognizer,
+                  !(otherGestureRecognizer is UIScreenEdgePanGestureRecognizer) else {
+                return false
+            }
+            return true
+        }
+
+        @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended, let view = recognizer.view else { return }
+            let frac = clampedFraction(in: view, x: recognizer.location(in: view).x)
+            parent.onTap(frac)
+        }
+
+        @objc func handlePan(_ recognizer: UIPanGestureRecognizer) {
+            guard let view = recognizer.view else { return }
+            let frac = clampedFraction(in: view, x: recognizer.location(in: view).x)
+            switch recognizer.state {
+            case .began, .changed:
+                parent.onScrubChanged(frac)
+            case .ended, .cancelled, .failed:
+                parent.onScrubEnded(frac)
+            default:
+                break
+            }
+        }
     }
 }
 
