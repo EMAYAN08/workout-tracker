@@ -1,5 +1,6 @@
 import SwiftUI
 import TrackHitCore
+import UIKit
 
 struct RoutinesListView: View {
     @Environment(ThemeStore.self) private var themeStore
@@ -44,29 +45,12 @@ struct RoutinesListView: View {
 
                         // Hero Start Empty Workout + Dedicated Rest Day Action
                         VStack(spacing: 10) {
-                            Button {
+                            StartEmptyWorkoutHeroCard(
+                                palette: palette,
+                                isDark: isDark
+                            ) {
                                 triggerStart(.empty)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "bolt.fill")
-                                        .font(.system(size: 16, weight: .bold))
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text("Start Empty Workout")
-                                            .font(TrackHitTypography.cardTitle(size: 18))
-                                        Text("Log sets on the fly with zero setup")
-                                            .font(TrackHitTypography.ui(size: 12, weight: .medium))
-                                            .opacity(0.9)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "arrow.right.circle.fill")
-                                        .font(.system(size: 22))
-                                }
-                                .foregroundStyle(palette.accentFgColor)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 15)
                             }
-                            .trackHitGlassButton(prominent: true, tint: palette.accentColor)
-                            .buttonBorderShape(.roundedRectangle(radius: 22))
                             .accessibilityIdentifier("routines.startEmpty")
 
                             Button {
@@ -96,22 +80,6 @@ struct RoutinesListView: View {
                             .buttonStyle(PressScaleButtonStyle(scale: 0.98))
                             .accessibilityIdentifier("routines.logRestDay")
                         }
-
-                        // Section header
-                        HStack {
-                            Text("MY ROUTINES")
-                                .font(TrackHitTypography.label())
-                                .kerning(1.1)
-                                .foregroundStyle(palette.textSubtleColor)
-                            Spacer()
-                            if !routines.isEmpty {
-                                Text("\(routines.count)")
-                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                                    .monospacedDigit()
-                                    .foregroundStyle(palette.textMutedColor)
-                            }
-                        }
-                        .padding(.top, 4)
 
                         if routines.isEmpty {
                             emptyState(palette: palette, isDark: isDark)
@@ -426,3 +394,176 @@ struct RoutinesListView: View {
         }
     }
 }
+
+// MARK: - Subtle Textured Gradient Hero Card
+
+private struct StartEmptyWorkoutHeroCard: View {
+    @Environment(\.trackHitHighContrast) private var highContrast
+
+    let palette: ResolvedPalette
+    let isDark: Bool
+    let action: () -> Void
+
+    private var gradientStops: (top: Color, mid: Color, bottom: Color) {
+        let hsv = ThemeTokens.hexToHsv(palette.accent)
+        let isChromatic = hsv.s >= 0.09
+        let sat = isChromatic ? min(0.90, max(hsv.s, hsv.s * 1.12)) : hsv.s * 0.5
+
+        let topHex = ThemeTokens.hsvToHex(
+            h: hsv.h,
+            s: isChromatic ? min(0.92, sat * 1.04) : sat,
+            v: isChromatic ? (isDark ? 0.43 : 0.46) : (isDark ? 0.27 : 0.34)
+        )
+        let midHex = ThemeTokens.hsvToHex(
+            h: hsv.h,
+            s: isChromatic ? min(0.88, sat * 0.96) : sat,
+            v: isChromatic ? (isDark ? 0.26 : 0.31) : (isDark ? 0.19 : 0.25)
+        )
+        let bottomHex = ThemeTokens.hsvToHex(
+            h: hsv.h,
+            s: isChromatic ? min(0.80, sat * 0.86) : sat,
+            v: isChromatic ? (isDark ? 0.13 : 0.19) : (isDark ? 0.11 : 0.16)
+        )
+        return (Color(hex: topHex), Color(hex: midHex), Color(hex: bottomHex))
+    }
+
+    var body: some View {
+        let stops = gradientStops
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+
+        Button(action: action) {
+            HStack(spacing: 13) {
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.12))
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.7)
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Color.white)
+                }
+                .frame(width: 36, height: 36)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Start Empty Workout")
+                        .font(TrackHitTypography.cardTitle(size: 18))
+                        .foregroundStyle(Color.white)
+                    Text("Log sets on the fly with zero setup")
+                        .font(TrackHitTypography.ui(size: 12.5, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(highContrast ? 0.86 : 0.74))
+                }
+
+                Spacer(minLength: 6)
+
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.14))
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7)
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Color.white)
+                }
+                .frame(width: 32, height: 32)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .background {
+                ZStack {
+                    // Rich deep theme-tinted vertical gradient (matches editorial dark-jewel look)
+                    LinearGradient(
+                        stops: [
+                            .init(color: stops.top, location: 0.0),
+                            .init(color: stops.mid, location: 0.48),
+                            .init(color: stops.bottom, location: 1.0),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+
+                    // Soft top-leading atmospheric glow tinted with the chosen theme accent
+                    RadialGradient(
+                        colors: [
+                            palette.accentColor.opacity(isDark ? 0.24 : 0.22),
+                            Color.clear,
+                        ],
+                        center: UnitPoint(x: 0.18, y: 0.0),
+                        startRadius: 4,
+                        endRadius: 240
+                    )
+
+                    // Subtle diagonal satin sheen for depth
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(isDark ? 0.08 : 0.11),
+                            Color.clear,
+                            Color.black.opacity(isDark ? 0.16 : 0.08),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+
+                    // Ultra-fine matte micro-grain texture
+                    if let grain = SubtleGrainTexture.tile {
+                        Image(uiImage: grain)
+                            .resizable(resizingMode: .tile)
+                            .opacity(isDark ? 0.055 : 0.05)
+                            .blendMode(.overlay)
+                    }
+                }
+                .clipShape(shape)
+            }
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            palette.accentColor.opacity(highContrast ? 0.78 : (isDark ? 0.56 : 0.48)),
+                            palette.accentColor.opacity(highContrast ? 0.34 : (isDark ? 0.20 : 0.16)),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: highContrast ? 1.25 : 0.9
+                )
+            )
+            .shadow(
+                color: Color.black.opacity(isDark ? 0.36 : 0.14),
+                radius: 12,
+                x: 0,
+                y: 6
+            )
+            .contentShape(shape)
+        }
+        .buttonStyle(PressScaleButtonStyle(scale: 0.98))
+    }
+}
+
+private enum SubtleGrainTexture {
+    static let tile: UIImage? = {
+        let size = 128
+        var bytes = [UInt8](repeating: 128, count: size * size)
+        var state: UInt64 = 0x9E37_79B9_7F4A_7C15
+        for i in 0..<bytes.count {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            bytes[i] = UInt8((state >> 56) & 0xFF)
+        }
+        let colorSpace = CGColorSpaceCreateDeviceGray()
+        return bytes.withUnsafeMutableBytes { rawBuffer -> UIImage? in
+            guard let baseAddress = rawBuffer.baseAddress,
+                  let ctx = CGContext(
+                      data: baseAddress,
+                      width: size,
+                      height: size,
+                      bitsPerComponent: 8,
+                      bytesPerRow: size,
+                      space: colorSpace,
+                      bitmapInfo: CGImageAlphaInfo.none.rawValue
+                  ),
+                  let cgImage = ctx.makeImage() else {
+                return nil
+            }
+            return UIImage(cgImage: cgImage, scale: 2.0, orientation: .up)
+        }
+    }()
+}
+
