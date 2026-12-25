@@ -17,6 +17,9 @@ struct RoutineBuilderView: View {
     @State private var dialExerciseIndex = 0
     @State private var dialSetIndex = 0
     @State private var dialField: DialField = .weight
+    @State private var reorderState = ExerciseReorderState()
+    @State private var isReorderMode = false
+    @State private var savedExpandedBeforeReorder = Set<String>()
 
     private var dialSetsBinding: Binding<[ActiveSet]> {
         Binding(
@@ -139,16 +142,33 @@ struct RoutineBuilderView: View {
                                 .frame(maxWidth: .infinity)
                                 .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
                             } else {
-                                HStack {
+                                HStack(spacing: 8) {
                                     Text("EXERCISES (\(exercises.count))")
                                         .font(TrackHitTypography.label())
                                         .kerning(1.0)
                                         .foregroundStyle(palette.textSubtleColor)
                                     Spacer()
+                                    if exercises.count > 1 {
+                                        ExerciseReorderTogglePill(
+                                            isReorderMode: isReorderMode,
+                                            palette: palette,
+                                            isDark: isDark,
+                                            action: toggleReorderMode
+                                        )
+                                    }
                                 }
 
                                 ForEach(Array(exercises.enumerated()), id: \.element.id) { ei, exercise in
                                     exerciseCard(exercise, index: ei, palette: palette, isDark: isDark)
+                                        .trackHitDraggableExerciseCard(
+                                            id: exercise.id,
+                                            state: reorderState,
+                                            cornerRadius: 20,
+                                            accentColor: palette.accentColor,
+                                            isDark: isDark
+                                        ) { newHeight in
+                                            reorderState.recordHeight(newHeight, for: exercise.id)
+                                        }
                                 }
                             }
 
@@ -239,8 +259,41 @@ struct RoutineBuilderView: View {
 
     private func exerciseCard(_ exercise: ActiveExercise, index ei: Int, palette: ResolvedPalette, isDark: Bool) -> some View {
         let isExpanded = expandedIds.contains(exercise.id)
+        let isBeingDragged = reorderState.isDragging(exercise.id)
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                if exercises.count > 1 {
+                    ExerciseDragHandle(
+                        isDragging: isBeingDragged,
+                        isHighlighted: isReorderMode,
+                        palette: palette,
+                        onDragBegan: {
+                            if showDial {
+                                withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
+                                    showDial = false
+                                }
+                            }
+                            reorderState.beginDrag(id: exercise.id)
+                        },
+                        onDragChanged: { delta in
+                            reorderState.updateDrag(
+                                totalDeltaY: delta,
+                                orderedIds: exercises.map(\.id),
+                                spacing: 16
+                            ) { from, to in
+                                moveExercise(from: from, to: to)
+                            }
+                        },
+                        onDragEnded: {
+                            if let finishedId = reorderState.endDrag() {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                                    reorderState.clearSettlingIfMatches(finishedId)
+                                }
+                            }
+                        }
+                    )
+                }
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text(exercise.name)
                         .font(TrackHitTypography.cardTitle(size: 17))
@@ -252,27 +305,9 @@ struct RoutineBuilderView: View {
                             .foregroundStyle(palette.textMutedColor)
                     }
                 }
-                Spacer()
+                Spacer(minLength: 4)
 
                 Menu {
-                    if ei > 0 {
-                        Button {
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
-                                exercises.swapAt(ei, ei - 1)
-                            }
-                        } label: {
-                            Label("Move Up", systemImage: "arrow.up")
-                        }
-                    }
-                    if ei < exercises.count - 1 {
-                        Button {
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
-                                exercises.swapAt(ei, ei + 1)
-                            }
-                        } label: {
-                            Label("Move Down", systemImage: "arrow.down")
-                        }
-                    }
                     Button(role: .destructive) {
                         withAnimation {
                             removeExercise(at: ei)
@@ -300,6 +335,9 @@ struct RoutineBuilderView: View {
                         expandedIds.remove(exercise.id)
                     } else {
                         expandedIds.insert(exercise.id)
+                        if isReorderMode {
+                            isReorderMode = false
+                        }
                     }
                 }
             }
@@ -469,8 +507,48 @@ struct RoutineBuilderView: View {
         guard index >= 0, index < exercises.count else { return }
         let removed = exercises.remove(at: index)
         expandedIds.remove(removed.id)
+        savedExpandedBeforeReorder.remove(removed.id)
+        if exercises.count <= 1 && isReorderMode {
+            isReorderMode = false
+        }
         if dialExerciseIndex >= exercises.count {
             dialExerciseIndex = max(0, exercises.count - 1)
+        }
+    }
+
+    private func moveExercise(from source: Int, to destination: Int) {
+        guard source >= 0, source < exercises.count,
+              destination >= 0, destination < exercises.count,
+              source != destination else { return }
+        let item = exercises.remove(at: source)
+        exercises.insert(item, at: destination)
+        if showDial {
+            if dialExerciseIndex == source {
+                dialExerciseIndex = destination
+            } else if source < destination && dialExerciseIndex > source && dialExerciseIndex <= destination {
+                dialExerciseIndex -= 1
+            } else if destination < source && dialExerciseIndex >= destination && dialExerciseIndex < source {
+                dialExerciseIndex += 1
+            }
+        }
+    }
+
+    private func toggleReorderMode() {
+        HapticEngine.selection()
+        if showDial {
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
+                showDial = false
+            }
+        }
+        withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) {
+            if isReorderMode {
+                expandedIds = savedExpandedBeforeReorder.intersection(Set(exercises.map(\.id)))
+                isReorderMode = false
+            } else {
+                savedExpandedBeforeReorder = expandedIds
+                expandedIds.removeAll()
+                isReorderMode = true
+            }
         }
     }
 

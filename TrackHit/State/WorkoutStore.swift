@@ -539,7 +539,7 @@ final class WorkoutStore {
         }
         activeWorkout = active
         persistSessionDebounced()
-        pushLiveActivity()
+        pushLiveActivityDebounced()
     }
 
     /// Updates a set field. Editing Set 0 weight or reps propagates to all subsequent incomplete sets.

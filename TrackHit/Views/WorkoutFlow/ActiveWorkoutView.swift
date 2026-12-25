@@ -13,6 +13,9 @@ struct ActiveWorkoutView: View {
     @State private var dialSetIndex = 0
     @State private var dialField: DialField = .weight
     @State private var hasInitializedExpanded = false
+    @State private var reorderState = ExerciseReorderState()
+    @State private var isReorderMode = false
+    @State private var savedExpandedBeforeReorder = Set<String>()
 
     private var activeWorkout: ActiveWorkoutState? {
         workoutStore.activeWorkout
@@ -46,6 +49,23 @@ struct ActiveWorkoutView: View {
                             if workout.exercises.isEmpty {
                                 restDayCard(palette: palette, isDark: isDark)
                             } else {
+                                if workout.exercises.count > 1 {
+                                    HStack(spacing: 8) {
+                                        Text("EXERCISES (\(workout.exercises.count))")
+                                            .font(TrackHitTypography.label())
+                                            .kerning(1.0)
+                                            .foregroundStyle(palette.textSubtleColor)
+                                        Spacer()
+                                        ExerciseReorderTogglePill(
+                                            isReorderMode: isReorderMode,
+                                            palette: palette,
+                                            isDark: isDark,
+                                            action: toggleReorderMode
+                                        )
+                                    }
+                                    .padding(.horizontal, 2)
+                                }
+
                                 ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { ei, exercise in
                                     let playingIdx: Int? = (playingSet?.exerciseIndex == ei) ? playingSet?.setIndex : nil
                                     let focusedDial: (setIndex: Int, field: DialField)? = (showDial && dialExerciseIndex == ei)
@@ -57,6 +77,8 @@ struct ActiveWorkoutView: View {
                                         ei: ei,
                                         totalExercises: workout.exercises.count,
                                         isExpanded: expandedIds.contains(exercise.id),
+                                        isDragging: reorderState.isDragging(exercise.id),
+                                        isReorderMode: isReorderMode,
                                         historySnapshot: historyIndex[exercise.id],
                                         focusedDial: focusedDial,
                                         playingSetIndex: playingIdx,
@@ -70,36 +92,44 @@ struct ActiveWorkoutView: View {
                                                     expandedIds.remove(exercise.id)
                                                 } else {
                                                     expandedIds.insert(exercise.id)
-                                                }
-                                            }
-                                        },
-                                        onMoveUp: {
-                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                                workoutStore.moveExercise(from: ei, to: ei - 1)
-                                                if showDial {
-                                                    if dialExerciseIndex == ei {
-                                                        dialExerciseIndex = ei - 1
-                                                    } else if dialExerciseIndex == ei - 1 {
-                                                        dialExerciseIndex = ei
+                                                    if isReorderMode {
+                                                        isReorderMode = false
                                                     }
                                                 }
                                             }
                                         },
-                                        onMoveDown: {
-                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                                                workoutStore.moveExercise(from: ei, to: ei + 1)
-                                                if showDial {
-                                                    if dialExerciseIndex == ei {
-                                                        dialExerciseIndex = ei + 1
-                                                    } else if dialExerciseIndex == ei + 1 {
-                                                        dialExerciseIndex = ei
-                                                    }
+                                        onDragBegan: {
+                                            if showDial {
+                                                withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
+                                                    showDial = false
+                                                }
+                                            }
+                                            reorderState.beginDrag(id: exercise.id)
+                                        },
+                                        onDragChanged: { delta in
+                                            reorderState.updateDrag(
+                                                totalDeltaY: delta,
+                                                orderedIds: workoutStore.activeWorkout?.exercises.map(\.id) ?? [],
+                                                spacing: 14
+                                            ) { from, to in
+                                                handleExerciseMove(from: from, to: to)
+                                            }
+                                        },
+                                        onDragEnded: {
+                                            if let finishedId = reorderState.endDrag() {
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                                                    reorderState.clearSettlingIfMatches(finishedId)
                                                 }
                                             }
                                         },
                                         onRemoveExercise: {
                                             withAnimation {
                                                 workoutStore.removeActiveExercise(at: ei)
+                                                expandedIds.remove(exercise.id)
+                                                savedExpandedBeforeReorder.remove(exercise.id)
+                                                if (workoutStore.activeWorkout?.exercises.count ?? 0) <= 1 && isReorderMode {
+                                                    isReorderMode = false
+                                                }
                                                 if showDial {
                                                     if dialExerciseIndex == ei {
                                                         showDial = false
@@ -138,6 +168,15 @@ struct ActiveWorkoutView: View {
                                             }
                                         }
                                     )
+                                    .trackHitDraggableExerciseCard(
+                                        id: exercise.id,
+                                        state: reorderState,
+                                        cornerRadius: 22,
+                                        accentColor: palette.accentColor,
+                                        isDark: isDark
+                                    ) { newHeight in
+                                        reorderState.recordHeight(newHeight, for: exercise.id)
+                                    }
                                     .id("ex.\(exercise.id)")
                                 }
                             }
@@ -412,6 +451,39 @@ struct ActiveWorkoutView: View {
         withAnimation(.spring(response: 0.30, dampingFraction: 0.86)) {
             showDial = true
             proxy.scrollTo("set.\(exerciseId).\(si)", anchor: .top)
+        }
+    }
+
+    private func handleExerciseMove(from source: Int, to destination: Int) {
+        workoutStore.moveExercise(from: source, to: destination)
+        if showDial {
+            if dialExerciseIndex == source {
+                dialExerciseIndex = destination
+            } else if source < destination && dialExerciseIndex > source && dialExerciseIndex <= destination {
+                dialExerciseIndex -= 1
+            } else if destination < source && dialExerciseIndex >= destination && dialExerciseIndex < source {
+                dialExerciseIndex += 1
+            }
+        }
+    }
+
+    private func toggleReorderMode() {
+        HapticEngine.selection()
+        if showDial {
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
+                showDial = false
+            }
+        }
+        let validIds = Set((workoutStore.activeWorkout?.exercises ?? []).map(\.id))
+        withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) {
+            if isReorderMode {
+                expandedIds = savedExpandedBeforeReorder.intersection(validIds)
+                isReorderMode = false
+            } else {
+                savedExpandedBeforeReorder = expandedIds
+                expandedIds.removeAll()
+                isReorderMode = true
+            }
         }
     }
 }
@@ -733,6 +805,8 @@ private struct ActiveExerciseCardView: View {
     let ei: Int
     let totalExercises: Int
     let isExpanded: Bool
+    let isDragging: Bool
+    let isReorderMode: Bool
     let historySnapshot: ExerciseHistorySnapshot?
     let focusedDial: (setIndex: Int, field: DialField)?
     let playingSetIndex: Int?
@@ -741,8 +815,9 @@ private struct ActiveExerciseCardView: View {
     let isDark: Bool
 
     let onToggleExpanded: () -> Void
-    let onMoveUp: () -> Void
-    let onMoveDown: () -> Void
+    let onDragBegan: () -> Void
+    let onDragChanged: (CGFloat) -> Void
+    let onDragEnded: () -> Void
     let onRemoveExercise: () -> Void
     let onAddSet: () -> Void
     let onOpenDial: (Int, DialField) -> Void
@@ -759,7 +834,18 @@ private struct ActiveExerciseCardView: View {
 
         VStack(alignment: .leading, spacing: 11) {
             // Header
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
+                if totalExercises > 1 {
+                    ExerciseDragHandle(
+                        isDragging: isDragging,
+                        isHighlighted: isReorderMode,
+                        palette: palette,
+                        onDragBegan: onDragBegan,
+                        onDragChanged: onDragChanged,
+                        onDragEnded: onDragEnded
+                    )
+                }
+
                 VStack(alignment: .leading, spacing: 5) {
                     Text(exercise.name)
                         .font(TrackHitTypography.cardTitle(size: 18))
@@ -780,16 +866,6 @@ private struct ActiveExerciseCardView: View {
                 Spacer(minLength: 4)
 
                 Menu {
-                    if ei > 0 {
-                        Button(action: onMoveUp) {
-                            Label("Move Up", systemImage: "arrow.up")
-                        }
-                    }
-                    if ei < totalExercises - 1 {
-                        Button(action: onMoveDown) {
-                            Label("Move Down", systemImage: "arrow.down")
-                        }
-                    }
                     Button(role: .destructive, action: onRemoveExercise) {
                         Label("Remove Exercise", systemImage: "trash")
                     }
