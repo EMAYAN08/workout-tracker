@@ -96,6 +96,10 @@ final class ThemeStore {
         persistNow()
     }
 
+    var recentCustomHexes: [String] {
+        settings.recentCustomHexes
+    }
+
     func setThemeCustomColor(hex: String) {
         guard let normalized = ThemeTokens.normalizeHex(hex) else { return }
         settings.accentId = ThemeTokens.customColorId
@@ -103,6 +107,12 @@ final class ThemeStore {
         settings.accentHex = normalized
         settings.chartHex = normalized
         persistDebounced()
+    }
+
+    func recordRecentCustomHex(_ hex: String) {
+        guard let normalized = ThemeTokens.normalizeHex(hex) else { return }
+        settings.recordRecentCustomHex(normalized)
+        persistNow()
     }
 
     func setAccent(id: String) {

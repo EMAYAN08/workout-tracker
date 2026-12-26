@@ -540,11 +540,16 @@ struct SettingsView: View {
             ColorPickerSheet(
                 title: "Custom Theme Color",
                 initialHex: themeStore.palette.accent,
+                recentHexes: themeStore.recentCustomHexes,
                 palette: themeStore.palette,
-                isDark: themeStore.isDark
-            ) { hex in
-                themeStore.setThemeCustomColor(hex: hex)
-            }
+                isDark: themeStore.isDark,
+                onApply: { hex in
+                    themeStore.setThemeCustomColor(hex: hex)
+                },
+                onCommit: { hex in
+                    themeStore.recordRecentCustomHex(hex)
+                }
+            )
             .preferredColorScheme(themeStore.colorScheme)
         }
     }

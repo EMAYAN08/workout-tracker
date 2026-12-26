@@ -917,6 +917,9 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
     public var accentHex: String
     public var chartHex: String
     public var highContrast: Bool
+    public var recentCustomHexes: [String]
+
+    public static let maxRecentCustomHexes = 5
 
     public static let defaultSettings = ThemeSettings(
         scheme: .dark,
@@ -924,7 +927,8 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
         chartId: ThemeTokens.defaultChartId,
         accentHex: "",
         chartHex: "",
-        highContrast: false
+        highContrast: false,
+        recentCustomHexes: []
     )
 
     public init(
@@ -933,7 +937,8 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
         chartId: String = ThemeTokens.defaultChartId,
         accentHex: String = "",
         chartHex: String = "",
-        highContrast: Bool = false
+        highContrast: Bool = false,
+        recentCustomHexes: [String] = []
     ) {
         self.scheme = scheme
         self.accentId = accentId
@@ -941,6 +946,28 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
         self.accentHex = accentHex
         self.chartHex = chartHex
         self.highContrast = highContrast
+        self.recentCustomHexes = Self.sanitizedRecentHexes(recentCustomHexes)
+    }
+
+    public static func sanitizedRecentHexes(_ raw: [String], limit: Int = maxRecentCustomHexes) -> [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        result.reserveCapacity(min(limit, raw.count))
+        for item in raw {
+            guard let normalized = ThemeTokens.normalizeHex(item) else { continue }
+            if seen.insert(normalized).inserted {
+                result.append(normalized)
+                if result.count >= limit { break }
+            }
+        }
+        return result
+    }
+
+    public mutating func recordRecentCustomHex(_ hex: String, limit: Int = maxRecentCustomHexes) {
+        guard let normalized = ThemeTokens.normalizeHex(hex) else { return }
+        var updated = recentCustomHexes.filter { $0 != normalized }
+        updated.insert(normalized, at: 0)
+        recentCustomHexes = Array(updated.prefix(limit))
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -950,6 +977,7 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
         case accentHex
         case chartHex
         case highContrast
+        case recentCustomHexes
     }
 
     public init(from decoder: Decoder) throws {
@@ -962,6 +990,8 @@ public struct ThemeSettings: Codable, Sendable, Equatable, Hashable {
         self.accentHex = (try? container.decodeIfPresent(String.self, forKey: .accentHex)) ?? ""
         self.chartHex = (try? container.decodeIfPresent(String.self, forKey: .chartHex)) ?? ""
         self.highContrast = (try? container.decodeIfPresent(Bool.self, forKey: .highContrast)) ?? false
+        let rawRecents = (try? container.decodeIfPresent([String].self, forKey: .recentCustomHexes)) ?? []
+        self.recentCustomHexes = Self.sanitizedRecentHexes(rawRecents)
     }
 }
 

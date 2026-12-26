@@ -218,4 +218,41 @@ final class CatalogThemeAndMockTests: XCTestCase {
         XCTAssertEqual(LiveActivityLogic.formatRestClock(90), "1:30")
         XCTAssertEqual(LiveActivityLogic.formatRestClock(125), "2:05")
     }
+
+    func testRecentCustomHexCacheMRUCapAndDecoding() throws {
+        var settings = ThemeSettings.defaultSettings
+        XCTAssertTrue(settings.recentCustomHexes.isEmpty)
+
+        // Records normalized hexes in MRU order and caps at 5
+        settings.recordRecentCustomHex("#112233")
+        settings.recordRecentCustomHex("445566")
+        settings.recordRecentCustomHex("#abc") // -> #AABBCC
+        settings.recordRecentCustomHex("#778899")
+        settings.recordRecentCustomHex("#ff00aa")
+        settings.recordRecentCustomHex("#00ff88")
+        settings.recordRecentCustomHex("not-a-hex") // ignored
+
+        XCTAssertEqual(
+            settings.recentCustomHexes,
+            ["#00FF88", "#FF00AA", "#778899", "#AABBCC", "#445566"]
+        )
+
+        // Re-selecting an existing hex bumps it to the front without duplicating
+        settings.recordRecentCustomHex("#aabbcc")
+        XCTAssertEqual(
+            settings.recentCustomHexes,
+            ["#AABBCC", "#00FF88", "#FF00AA", "#778899", "#445566"]
+        )
+
+        // Round-trip Codable persistence
+        let encoded = try JSONEncoder().encode(settings)
+        let decoded = try JSONDecoder().decode(ThemeSettings.self, from: encoded)
+        XCTAssertEqual(decoded.recentCustomHexes, settings.recentCustomHexes)
+
+        // Backwards-compatible decoding when legacy JSON omits recentCustomHexes
+        let legacyJSON = #"{"scheme":"dark","accentId":"steel","chartId":"steel","accentHex":"","chartHex":"","highContrast":true}"#
+        let legacyDecoded = try JSONDecoder().decode(ThemeSettings.self, from: Data(legacyJSON.utf8))
+        XCTAssertTrue(legacyDecoded.recentCustomHexes.isEmpty)
+        XCTAssertTrue(legacyDecoded.highContrast)
+    }
 }
