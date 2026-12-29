@@ -569,7 +569,8 @@ struct TactilePlateDialSheet: View {
                 .font(TrackHitTypography.ui(size: 12, weight: .bold))
                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                 .padding(.horizontal, 16)
-                .frame(minWidth: 66, height: 36)
+                .frame(minWidth: 66)
+                .frame(height: 36)
                 .background {
                     if selected {
                         Capsule(style: .continuous)
