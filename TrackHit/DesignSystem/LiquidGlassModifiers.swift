@@ -647,6 +647,63 @@ extension View {
             )
         )
     }
+
+    /// Liquid Glass surface using `ConcentricRectangle` on iOS 26+ for elements near
+    /// screen or sheet boundaries so corners optically align with the device/sheet curve.
+    @ViewBuilder
+    func trackHitConcentricGlass(
+        fallbackRadius: CGFloat = 20,
+        interactive: Bool = false,
+        tint: Color? = nil
+    ) -> some View {
+        if #available(iOS 26.0, *) {
+            let shape = ConcentricRectangle(corners: .concentric(minimum: fallbackRadius), isUniform: true)
+            self
+                .clipShape(shape)
+                .trackHitGlass(in: shape, interactive: interactive, tint: tint)
+        } else {
+            self
+                .clipShape(.rect(cornerRadius: fallbackRadius))
+                .trackHitGlass(
+                    in: RoundedRectangle(cornerRadius: fallbackRadius, style: .continuous),
+                    interactive: interactive,
+                    tint: tint
+                )
+        }
+    }
+
+    /// Concentric rounded fill for buttons and cards positioned flush with screen/sheet bounds.
+    @ViewBuilder
+    func trackHitConcentricFill(
+        _ color: Color,
+        fallbackRadius: CGFloat = 18
+    ) -> some View {
+        if #available(iOS 26.0, *) {
+            let shape = ConcentricRectangle(corners: .concentric(minimum: fallbackRadius), isUniform: true)
+            self
+                .background(color, in: shape)
+                .contentShape(shape)
+        } else {
+            self
+                .background(color, in: .rect(cornerRadius: fallbackRadius))
+                .contentShape(.rect(cornerRadius: fallbackRadius))
+        }
+    }
+
+    /// Native iOS 26 `.safeAreaBar` with automatic scroll-edge optical lensing,
+    /// falling back gracefully to `.safeAreaInset` on iOS 18–25.
+    @ViewBuilder
+    func trackHitSafeAreaBar<BarContent: View>(
+        edge: VerticalEdge = .top,
+        spacing: CGFloat = 0,
+        @ViewBuilder content: () -> BarContent
+    ) -> some View {
+        if #available(iOS 26.0, *) {
+            self.safeAreaBar(edge: edge, spacing: spacing, content: content)
+        } else {
+            self.safeAreaInset(edge: edge, spacing: spacing, content: content)
+        }
+    }
 }
 
 // MARK: - Static Editorial Ambient Backdrop (Zero Battery Loop, Subtle Refraction Depth)
@@ -715,6 +772,7 @@ struct MuscleTagPill: View {
                     )
             }
             .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -1045,6 +1103,7 @@ struct SectionInfoHeader: View {
                 .font(TrackHitTypography.sectionTitle())
                 .kerning(-0.3)
                 .foregroundStyle(palette.textColor)
+                .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             if let infoText {
                 Button {
@@ -1052,10 +1111,10 @@ struct SectionInfoHeader: View {
                     showInfo.toggle()
                 } label: {
                     Image(systemName: "info.circle")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.footnote.weight(.medium))
                         .foregroundStyle(palette.textSubtleColor)
                         .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .padding(.vertical, -10)

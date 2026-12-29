@@ -182,49 +182,58 @@ struct StrengthRadarCard: View {
         let ringColors = palette.chartRingColors
 
         VStack(alignment: .leading, spacing: 14) {
-            // Tight Single-Row Header: Editorial Title + Info + Compact Metric Selector
-            HStack(alignment: .center) {
-                SectionInfoHeader(
-                    title: "Strength",
-                    infoText: "6-sector × 5-ring polar heatmap showing relative training focus across major muscle groups for the selected time range.",
-                    palette: palette
-                )
-
-                Menu {
-                    ForEach(RadarMetric.allCases) { m in
-                        Button {
-                            HapticEngine.selection()
-                            metric = m
-                        } label: {
-                            if metric == m {
-                                Label(m.label, systemImage: "checkmark")
-                            } else {
-                                Text(m.label)
-                            }
+            // Adaptive Header: Editorial Title + Info + Liquid Glass Metric Selector
+            let strengthMenu = Menu {
+                ForEach(RadarMetric.allCases) { m in
+                    Button {
+                        HapticEngine.selection()
+                        metric = m
+                    } label: {
+                        if metric == m {
+                            Label(m.label, systemImage: "checkmark")
+                        } else {
+                            Text(m.label)
                         }
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(metric.label)
-                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
-                            .foregroundStyle(palette.textColor)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(palette.textMutedColor)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(height: 32)
-                    .background(palette.surfaceColor, in: .capsule(style: .continuous))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
                 }
-                .accessibilityLabel("Strength metric")
-                .accessibilityValue(metric.label)
+            } label: {
+                HStack(spacing: 5) {
+                    Text(metric.label)
+                        .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                        .foregroundStyle(palette.textColor)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.textMutedColor)
+                        .accessibilityHidden(true)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .trackHitGlass(in: Capsule(), interactive: true)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel("Strength metric")
+            .accessibilityValue(metric.label)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center) {
+                    SectionInfoHeader(
+                        title: "Strength",
+                        infoText: "6-sector × 5-ring polar heatmap showing relative training focus across major muscle groups for the selected time range.",
+                        palette: palette
+                    )
+                    strengthMenu
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionInfoHeader(
+                        title: "Strength",
+                        infoText: "6-sector × 5-ring polar heatmap showing relative training focus across major muscle groups for the selected time range.",
+                        palette: palette
+                    )
+                    strengthMenu
+                }
             }
 
             VStack(spacing: 12) {

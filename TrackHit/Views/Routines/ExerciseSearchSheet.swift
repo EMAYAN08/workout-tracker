@@ -3,6 +3,7 @@ import TrackHitCore
 
 struct ExerciseSearchSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
 
@@ -12,6 +13,7 @@ struct ExerciseSearchSheet: View {
     @State private var selectedGroup: String = "all"
     @State private var customMuscleGroup: String = "chest"
     @State private var cachedResults: [ExerciseTemplate] = []
+    @Namespace private var filterChipNamespace
 
     private let filterGroups = ["all", "chest", "back", "legs", "shoulders", "arms", "core", "cardio", "other"]
     private let muscleOptions = ["chest", "back", "legs", "shoulders", "arms", "core", "cardio", "other"]
@@ -61,67 +63,48 @@ struct ExerciseSearchSheet: View {
                 AmbientBackdrop(palette: palette, isDark: isDark)
 
                 VStack(spacing: 0) {
-                    // Search Field
-                    HStack(spacing: 10) {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundStyle(palette.textSubtleColor)
-                            .accessibilityHidden(true)
-                        TextField("Search 263+ exercises...", text: $query)
-                            .foregroundStyle(palette.textColor)
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("exerciseSearch.field")
-                        if !query.isEmpty {
-                            Button {
-                                query = ""
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(palette.textSubtleColor)
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(.circle)
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.vertical, -10)
-                            .padding(.trailing, -10)
-                            .accessibilityLabel("Clear search")
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 14)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-
-                    // Horizontal Muscle Filter Chips
+                    // Horizontal Muscle Filter Chips with gliding selection pill
                     ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            ForEach(filterGroups, id: \.self) { group in
-                                let isSelected = selectedGroup == group
-                                Button {
-                                    HapticEngine.selection()
-                                    selectedGroup = group
-                                } label: {
-                                    Text(group == "all" ? "All" : MuscleTagPalette.titleCase(group))
-                                        .font(TrackHitTypography.ui(size: 12, weight: .semibold))
-                                        .foregroundStyle(isSelected ? palette.accentFgColor : palette.textMutedColor)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 7)
-                                        .background(
-                                            isSelected ? palette.accentColor : palette.surfaceColor,
-                                            in: .capsule
-                                        )
-                                        .overlay {
-                                            Capsule(style: .continuous)
-                                                .strokeBorder(palette.borderColor.opacity(isSelected ? 0 : 0.7), lineWidth: 0.6)
+                        TrackHitGlassGroup(spacing: 8) {
+                            HStack(spacing: 8) {
+                                ForEach(filterGroups, id: \.self) { group in
+                                    let isSelected = selectedGroup == group
+                                    Button {
+                                        HapticEngine.selection()
+                                        withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.84)) {
+                                            selectedGroup = group
                                         }
-                                        .frame(minHeight: 44)
-                                        .contentShape(.rect)
+                                    } label: {
+                                        Text(group == "all" ? "All" : MuscleTagPalette.titleCase(group))
+                                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                                            .foregroundStyle(isSelected ? palette.accentFgColor : palette.textMutedColor)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 7)
+                                            .background {
+                                                if isSelected {
+                                                    Capsule(style: .continuous)
+                                                        .fill(palette.accentColor)
+                                                        .matchedGeometryEffect(id: "searchChipSelection", in: filterChipNamespace)
+                                                } else {
+                                                    Capsule(style: .continuous)
+                                                        .fill(palette.surfaceColor)
+                                                        .overlay {
+                                                            Capsule(style: .continuous)
+                                                                .strokeBorder(palette.borderColor.opacity(0.7), lineWidth: 0.6)
+                                                        }
+                                                }
+                                            }
+                                            .frame(minHeight: 44)
+                                            .contentShape(.rect)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .trackHitGlassID("search.chip.\(group)", in: filterChipNamespace)
+                                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(isSelected ? .isSelected : [])
                             }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 4)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 4)
                     }
                     .scrollIndicators(.hidden)
 
@@ -170,40 +153,61 @@ struct ExerciseSearchSheet: View {
                             .listRowBackground(palette.surfaceColor)
                         }
 
-                        Section {
-                            ForEach(cachedResults) { exercise in
-                                Button {
-                                    HapticEngine.light()
-                                    onSelect(exercise)
-                                    dismiss()
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(exercise.name)
-                                                .font(TrackHitTypography.ui(size: 15, weight: .semibold))
-                                                .foregroundStyle(palette.textColor)
-                                            MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
-                                        }
-                                        Spacer()
-                                        Image(systemName: "plus.circle")
-                                            .font(.system(size: 19))
-                                            .foregroundStyle(palette.accentColor)
-                                            .accessibilityHidden(true)
-                                    }
-                                    .padding(.vertical, 4)
-                                    .contentShape(.rect)
+                        if cachedResults.isEmpty {
+                            Section {
+                                if !trimmedQuery.isEmpty {
+                                    ContentUnavailableView.search
+                                        .listRowBackground(Color.clear)
+                                } else {
+                                    ContentUnavailableView(
+                                        "No Exercises in Group",
+                                        systemImage: "dumbbell",
+                                        description: Text("Switch to All or create a custom exercise above.")
+                                    )
+                                    .listRowBackground(Color.clear)
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("exerciseSearch.row.\(exercise.id)")
                             }
+                        } else {
+                            Section {
+                                ForEach(cachedResults) { exercise in
+                                    Button {
+                                        HapticEngine.light()
+                                        onSelect(exercise)
+                                        dismiss()
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                Text(exercise.name)
+                                                    .font(TrackHitTypography.ui(size: 15, weight: .semibold))
+                                                    .foregroundStyle(palette.textColor)
+                                                MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
+                                            }
+                                            Spacer()
+                                            Image(systemName: "plus.circle")
+                                                .font(.title3)
+                                                .foregroundStyle(palette.accentColor)
+                                                .accessibilityHidden(true)
+                                        }
+                                        .padding(.vertical, 4)
+                                        .contentShape(.rect)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("exerciseSearch.row.\(exercise.id)")
+                                }
+                            }
+                            .listRowBackground(palette.surfaceColor)
                         }
-                        .listRowBackground(palette.surfaceColor)
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
                     .scrollIndicators(.hidden)
                 }
             }
+            .searchable(
+                text: $query,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search 263+ exercises..."
+            )
             .task(id: cacheKey) {
                 cachedResults = computeFilteredResults(key: cacheKey)
             }

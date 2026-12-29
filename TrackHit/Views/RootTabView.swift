@@ -19,6 +19,7 @@ struct RootTabView: View {
     @State private var profilePath = NavigationPath()
     @State private var settingsPath = NavigationPath()
     @State private var scrollToTopToken: [AppTab: Int] = [:]
+    @Namespace private var calendarZoomNamespace
 
     private var showMiniAccessory: Bool {
         workoutStore.activeWorkout != nil && workoutStore.workoutDocked
@@ -90,9 +91,9 @@ struct RootTabView: View {
                     .navigationDestination(for: ProfileDestination.self) { destination in
                         switch destination {
                         case .calendar:
-                            CalendarView()
+                            CalendarView(zoomNamespace: calendarZoomNamespace)
                         case .dayDetail(let dateKey):
-                            WorkoutDetailView(dateKey: dateKey)
+                            WorkoutDetailView(dateKey: dateKey, zoomNamespace: calendarZoomNamespace)
                         }
                     }
                 }

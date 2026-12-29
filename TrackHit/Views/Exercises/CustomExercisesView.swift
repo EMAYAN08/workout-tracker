@@ -4,6 +4,7 @@ import TrackHitCore
 struct CustomExercisesView: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let scrollToTopToken: Int
 
     @State private var searchQuery = ""
@@ -12,6 +13,7 @@ struct CustomExercisesView: View {
     @State private var editorContext: EditorContext?
     @State private var exerciseToDelete: ExerciseTemplate?
     @State private var showDeleteAlert = false
+    @Namespace private var filterChipNamespace
 
     private struct EditorContext: Identifiable {
         let id = UUID()
@@ -78,34 +80,45 @@ struct CustomExercisesView: View {
 
                         // Muscle group filter chips (edge-to-edge scroll)
                         ScrollView(.horizontal) {
-                            HStack(spacing: 8) {
-                                ForEach(filterGroups, id: \.self) { group in
-                                    let selected = selectedGroup == group
-                                    Button {
-                                        HapticEngine.selection()
-                                        selectedGroup = group
-                                    } label: {
-                                        Text(group == "all" ? "All" : MuscleTagPalette.titleCase(group))
-                                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
-                                            .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
-                                            .padding(.horizontal, 14)
-                                            .frame(minHeight: 34)
-                                            .background(
-                                                selected ? palette.accentColor : palette.surfaceColor,
-                                                in: .capsule
-                                            )
-                                            .overlay {
-                                                Capsule(style: .continuous)
-                                                    .strokeBorder(palette.borderColor.opacity(selected ? 0 : 0.7), lineWidth: 0.6)
+                            TrackHitGlassGroup(spacing: 8) {
+                                HStack(spacing: 8) {
+                                    ForEach(filterGroups, id: \.self) { group in
+                                        let selected = selectedGroup == group
+                                        Button {
+                                            HapticEngine.selection()
+                                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.84)) {
+                                                selectedGroup = group
                                             }
-                                            .frame(minHeight: 44)
-                                            .contentShape(.rect)
+                                        } label: {
+                                            Text(group == "all" ? "All" : MuscleTagPalette.titleCase(group))
+                                                .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                                                .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
+                                                .padding(.horizontal, 14)
+                                                .frame(minHeight: 34)
+                                                .background {
+                                                    if selected {
+                                                        Capsule(style: .continuous)
+                                                            .fill(palette.accentColor)
+                                                            .matchedGeometryEffect(id: "customChipSelection", in: filterChipNamespace)
+                                                    } else {
+                                                        Capsule(style: .continuous)
+                                                            .fill(palette.surfaceColor)
+                                                            .overlay {
+                                                                Capsule(style: .continuous)
+                                                                    .strokeBorder(palette.borderColor.opacity(0.7), lineWidth: 0.6)
+                                                            }
+                                                    }
+                                                }
+                                                .frame(minHeight: 44)
+                                                .contentShape(.rect)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .trackHitGlassID("exercises.chip.\(group)", in: filterChipNamespace)
+                                        .accessibilityAddTraits(selected ? .isSelected : [])
                                     }
-                                    .buttonStyle(.plain)
-                                    .accessibilityAddTraits(selected ? .isSelected : [])
                                 }
+                                .padding(.vertical, 2)
                             }
-                            .padding(.vertical, 2)
                         }
                         .contentMargins(.horizontal, 16, for: .scrollContent)
                         .scrollIndicators(.hidden)
@@ -217,7 +230,8 @@ struct CustomExercisesView: View {
                         Spacer(minLength: 4)
 
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.caption.weight(.semibold))
+                            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                             .foregroundStyle(palette.textSubtleColor)
                             .accessibilityHidden(true)
                     }
@@ -225,6 +239,7 @@ struct CustomExercisesView: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .layoutPriority(1)
                 .accessibilityHint(isExpanded ? "Collapses default sets" : "Expands default sets")
 
                 Menu {
@@ -244,7 +259,7 @@ struct CustomExercisesView: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textMutedColor)
                         .frame(width: 34, height: 30)
                         .background(palette.surface2Color.opacity(isDark ? 0.75 : 0.9), in: .capsule)
@@ -316,36 +331,47 @@ struct CustomExercisesView: View {
         .accessibilityIdentifier("exercises.card.\(exercise.id)")
     }
 
+    @ViewBuilder
     private func emptyState(palette: ResolvedPalette, isDark: Bool) -> some View {
-        let hasFilter = !searchQuery.isEmpty || selectedGroup != "all"
-        return VStack(spacing: 12) {
-            Image(systemName: hasFilter ? "magnifyingglass" : "dumbbell")
-                .font(.system(size: 36, weight: .light))
-                .foregroundStyle(palette.textSubtleColor)
-                .accessibilityHidden(true)
-            Text(hasFilter ? "No matching exercises" : "No custom exercises")
-                .font(TrackHitTypography.cardTitle(size: 20))
-                .foregroundStyle(palette.textColor)
-            Text(hasFilter ? "Try clearing your search or switching muscle group." : "Create custom movements with default weights and reps that sync into routines.")
-                .font(TrackHitTypography.ui(size: 15))
-                .foregroundStyle(palette.textMutedColor)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-            if !hasFilter {
-                Button {
-                    editorContext = EditorContext(exercise: nil)
-                } label: {
-                    Label("Add Custom Exercise", systemImage: "plus")
-                        .font(TrackHitTypography.ui(size: 14, weight: .bold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+        let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasFilter = !trimmedQuery.isEmpty || selectedGroup != "all"
+
+        Group {
+            if !trimmedQuery.isEmpty {
+                ContentUnavailableView.search(text: trimmedQuery)
+            } else if hasFilter {
+                ContentUnavailableView {
+                    Label("No matching exercises", systemImage: "magnifyingglass")
+                        .font(TrackHitTypography.cardTitle(size: 20))
+                        .foregroundStyle(palette.textColor)
+                } description: {
+                    Text("Try clearing your search or switching muscle group.")
+                        .font(TrackHitTypography.ui(size: 15))
+                        .foregroundStyle(palette.textMutedColor)
                 }
-                .trackHitGlassButton(prominent: false, tint: palette.accentColor)
-                .padding(.top, 4)
+            } else {
+                ContentUnavailableView {
+                    Label("No custom exercises", systemImage: "dumbbell")
+                        .font(TrackHitTypography.cardTitle(size: 20))
+                        .foregroundStyle(palette.textColor)
+                } description: {
+                    Text("Create custom movements with default weights and reps that sync into routines.")
+                        .font(TrackHitTypography.ui(size: 15))
+                        .foregroundStyle(palette.textMutedColor)
+                } actions: {
+                    Button {
+                        editorContext = EditorContext(exercise: nil)
+                    } label: {
+                        Label("Add Custom Exercise", systemImage: "plus")
+                            .font(TrackHitTypography.ui(size: 14, weight: .bold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                    }
+                    .trackHitGlassButton(prominent: false, tint: palette.accentColor)
+                }
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 36)
+        .padding(.vertical, 16)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 }

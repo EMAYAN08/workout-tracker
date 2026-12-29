@@ -35,7 +35,6 @@ struct TactilePlateDialSheet: View {
 
     @State private var syncRequestToken: Int = 0
     @State private var syncAnimated: Bool = false
-    @State private var dragOffset: CGFloat = 0
     @State private var isEditingText = false
     @State private var manualText = ""
     @State private var focusTask: Task<Void, Never>?
@@ -122,31 +121,27 @@ struct TactilePlateDialSheet: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Namespace private var dialHeaderNamespace
+
+    private var showsSetSwitcher: Bool {
+        sets.count > 1 || onAddSet != nil
+    }
+
+    private var baseDetentHeight: CGFloat {
+        showsSetSwitcher ? 452 : 398
+    }
+
+    private var detentSet: Set<PresentationDetent> {
+        if dynamicTypeSize.isAccessibilitySize {
+            return [.medium, .large]
+        }
+        return [.height(baseDetentHeight), .large]
+    }
+
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // Subtle progressive scrim so active workout cards stay grounded & readable above
-            Button(action: dismissDial) {
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(isDark ? 0.14 : 0.05),
-                        Color.black.opacity(isDark ? 0.42 : 0.18),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss dial")
-
+        ScrollView {
             VStack(spacing: 12) {
-                // Drag Handle
-                Capsule()
-                    .fill(palette.borderStrongColor.opacity(0.85))
-                    .frame(width: 38, height: 4)
-                    .padding(.top, 8)
-                    .accessibilityHidden(true)
-
                 // Compact Header: Exercise title + Mute + Done
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 1) {
@@ -158,121 +153,165 @@ struct TactilePlateDialSheet: View {
                             .font(TrackHitTypography.ui(size: 11, weight: .semibold))
                             .foregroundStyle(palette.textMutedColor)
                     }
+                    .layoutPriority(1)
 
                     Spacer(minLength: 4)
 
-                    if let onToggleSound {
-                        Button {
-                            HapticEngine.selection()
-                            onToggleSound()
-                        } label: {
-                            Image(systemName: isSoundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(isSoundEnabled ? palette.accentColor : palette.textSubtleColor)
-                                .frame(width: 36, height: 36)
-                                .background(palette.surface2Color.opacity(0.9), in: .circle)
-                                .frame(width: 44, height: 44)
-                                .contentShape(.circle)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("dial.mute")
-                        .accessibilityLabel(isSoundEnabled ? "Mute plate sounds" : "Enable plate sounds")
-                    }
-
-                    Button {
-                        dismissDial()
-                    } label: {
-                        Text("Done")
-                            .font(TrackHitTypography.ui(size: 13, weight: .bold))
-                            .foregroundStyle(palette.textColor)
-                            .padding(.horizontal, 14)
-                            .frame(height: 34)
-                            .background(palette.surface2Color.opacity(0.95), in: .capsule)
-                            .frame(minHeight: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("dial.done")
-                }
-
-                // Compact Set Switcher Strip (if multiple sets)
-                if sets.count > 1 || onAddSet != nil {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 6) {
-                            ForEach(Array(sets.enumerated()), id: \.element.id) { idx, set in
-                                let isSelected = idx == safeSetIndex
+                    TrackHitGlassGroup(spacing: 8) {
+                        HStack(spacing: 8) {
+                            if let onToggleSound {
                                 Button {
                                     HapticEngine.selection()
-                                    commitManualTextIfNeeded()
-                                    activeSetIndex = idx
+                                    onToggleSound()
                                 } label: {
-                                    HStack(spacing: 5) {
-                                        Text(set.type == SetType.warmup.rawValue ? "W" : "S\(idx + 1)")
-                                            .font(TrackHitTypography.ui(size: 10, weight: .bold))
-                                            .foregroundStyle(isSelected ? palette.accentFgColor.opacity(0.82) : palette.textSubtleColor)
-                                        let weightLabel = (set.weightText.isEmpty || set.weightValue <= 0) ? "BW" : set.weightText
-                                        Text("\(weightLabel)×\(set.repsText.isEmpty ? "0" : set.repsText)")
-                                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
-                                            .monospacedDigit()
-                                            .foregroundStyle(isSelected ? palette.accentFgColor : palette.textColor)
-                                    }
-                                    .padding(.horizontal, 11)
-                                    .frame(height: 30)
-                                    .background(
-                                        isSelected ? palette.accentColor : palette.surface2Color.opacity(0.85),
-                                        in: .capsule
-                                    )
+                                    Image(systemName: isSoundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                        .font(.footnote.weight(.semibold))
+                                        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                                        .foregroundStyle(isSoundEnabled ? palette.accentColor : palette.textSubtleColor)
+                                        .frame(width: 36, height: 36)
+                                        .trackHitGlass(in: Circle(), interactive: true)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(.circle)
+                                }
+                                .buttonStyle(.plain)
+                                .trackHitGlassID("dial.mute", in: dialHeaderNamespace)
+                                .padding(.horizontal, -4)
+                                .accessibilityIdentifier("dial.mute")
+                                .accessibilityLabel(isSoundEnabled ? "Mute plate sounds" : "Enable plate sounds")
+                            }
+
+                            Button {
+                                dismissDial()
+                            } label: {
+                                Text("Done")
+                                    .font(TrackHitTypography.ui(size: 13, weight: .bold))
+                                    .foregroundStyle(palette.textColor)
+                                    .padding(.horizontal, 14)
+                                    .frame(height: 36)
+                                    .trackHitGlass(in: Capsule(), interactive: true)
                                     .frame(minHeight: 44)
                                     .contentShape(.rect)
-                                }
-                                .buttonStyle(PressScaleButtonStyle())
-                                .accessibilityAddTraits(isSelected ? .isSelected : [])
                             }
-
-                            if let onAddSet {
-                                Button {
-                                    HapticEngine.light()
-                                    onAddSet()
-                                    activeSetIndex = max(0, sets.count - 1)
-                                } label: {
-                                    Image(systemName: "plus")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(palette.accentColor)
-                                        .frame(width: 30, height: 30)
-                                        .background(palette.accentSoftFillColor, in: .circle)
-                                        .frame(width: 44, height: 44)
-                                        .contentShape(.circle)
-                                }
-                                .buttonStyle(PressScaleButtonStyle())
-                                .accessibilityIdentifier("dial.addSet")
-                                .accessibilityLabel("Add set")
-                            }
-
-                            if onRemoveSet != nil && canDeleteSet && !sets.isEmpty {
-                                Rectangle()
-                                    .fill(palette.borderColor.opacity(0.65))
-                                    .frame(width: 1, height: 18)
-                                    .padding(.horizontal, 3)
-
-                                Button {
-                                    HapticEngine.warning()
-                                    onRemoveSet?(safeSetIndex)
-                                } label: {
-                                    Image(systemName: "trash")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(palette.dangerColor)
-                                        .frame(width: 30, height: 30)
-                                        .background(palette.dangerColor.opacity(0.14), in: .circle)
-                                        .frame(width: 44, height: 44)
-                                        .contentShape(.circle)
-                                }
-                                .buttonStyle(PressScaleButtonStyle())
-                                .accessibilityIdentifier("dial.deleteSet")
-                                .accessibilityLabel("Delete set")
-                            }
+                            .buttonStyle(.plain)
+                            .trackHitGlassID("dial.done", in: dialHeaderNamespace)
+                            .accessibilityIdentifier("dial.done")
                         }
                     }
-                    .scrollIndicators(.hidden)
+                }
+
+                // Compact Set Switcher Strip (scroll pills on left, pinned Add & Delete on right)
+                if showsSetSwitcher {
+                    HStack(spacing: 8) {
+                        ScrollViewReader { proxy in
+                            ScrollView(.horizontal) {
+                                HStack(spacing: 6) {
+                                    ForEach(Array(sets.enumerated()), id: \.element.id) { idx, set in
+                                        let isSelected = idx == safeSetIndex
+                                        Button {
+                                            HapticEngine.selection()
+                                            commitManualTextIfNeeded()
+                                            activeSetIndex = idx
+                                        } label: {
+                                            HStack(spacing: 5) {
+                                                Text(set.type == SetType.warmup.rawValue ? "W" : "S\(idx + 1)")
+                                                    .font(TrackHitTypography.ui(size: 10, weight: .bold))
+                                                    .foregroundStyle(isSelected ? palette.accentFgColor.opacity(0.82) : palette.textSubtleColor)
+                                                let weightLabel = (set.weightText.isEmpty || set.weightValue <= 0) ? "BW" : set.weightText
+                                                Text("\(weightLabel)×\(set.repsText.isEmpty ? "0" : set.repsText)")
+                                                    .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                                                    .monospacedDigit()
+                                                    .foregroundStyle(isSelected ? palette.accentFgColor : palette.textColor)
+                                            }
+                                            .fixedSize(horizontal: true, vertical: false)
+                                            .padding(.horizontal, 11)
+                                            .frame(height: 32)
+                                            .background(
+                                                isSelected ? palette.accentColor : palette.surface2Color.opacity(0.85),
+                                                in: .capsule
+                                            )
+                                            .frame(minHeight: 44)
+                                            .contentShape(.rect)
+                                        }
+                                        .buttonStyle(PressScaleButtonStyle())
+                                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                                        .id(set.id)
+                                    }
+                                }
+                                .padding(.trailing, 12)
+                            }
+                            .scrollIndicators(.hidden)
+                            .mask {
+                                HStack(spacing: 0) {
+                                    Color.black
+                                    LinearGradient(
+                                        colors: [.black, .clear],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                    .frame(width: 14)
+                                }
+                            }
+                            .onAppear {
+                                if sets.indices.contains(safeSetIndex) {
+                                    proxy.scrollTo(sets[safeSetIndex].id, anchor: .center)
+                                }
+                            }
+                            .onChange(of: safeSetIndex) { _, nextIdx in
+                                guard sets.indices.contains(nextIdx) else { return }
+                                withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+                                    proxy.scrollTo(sets[nextIdx].id, anchor: .center)
+                                }
+                            }
+                        }
+
+                        if onAddSet != nil || (onRemoveSet != nil && canDeleteSet && !sets.isEmpty) {
+                            Rectangle()
+                                .fill(palette.borderColor.opacity(0.65))
+                                .frame(width: 1, height: 20)
+
+                            HStack(spacing: 2) {
+                                if let onAddSet {
+                                    Button {
+                                        HapticEngine.light()
+                                        onAddSet()
+                                        activeSetIndex = max(0, sets.count - 1)
+                                    } label: {
+                                        Image(systemName: "plus")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(palette.accentColor)
+                                            .frame(width: 32, height: 32)
+                                            .background(palette.accentSoftFillColor, in: .circle)
+                                            .frame(width: 44, height: 44)
+                                            .contentShape(.circle)
+                                    }
+                                    .buttonStyle(PressScaleButtonStyle())
+                                    .padding(.horizontal, -4)
+                                    .accessibilityIdentifier("dial.addSet")
+                                    .accessibilityLabel("Add set")
+                                }
+
+                                if onRemoveSet != nil && canDeleteSet && !sets.isEmpty {
+                                    Button {
+                                        HapticEngine.warning()
+                                        onRemoveSet?(safeSetIndex)
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(palette.dangerColor)
+                                            .frame(width: 32, height: 32)
+                                            .background(palette.dangerColor.opacity(0.14), in: .circle)
+                                            .frame(width: 44, height: 44)
+                                            .contentShape(.circle)
+                                    }
+                                    .buttonStyle(PressScaleButtonStyle())
+                                    .padding(.horizontal, -4)
+                                    .accessibilityIdentifier("dial.deleteSet")
+                                    .accessibilityLabel("Delete set")
+                                }
+                            }
+                            .fixedSize()
+                        }
+                    }
                 }
 
                 // Field Switcher + Optional Last Recall Pill
@@ -312,6 +351,7 @@ struct TactilePlateDialSheet: View {
                                     .monospacedDigit()
                                     .foregroundStyle(palette.accentColor)
                             }
+                            .fixedSize(horizontal: true, vertical: false)
                             .padding(.horizontal, 10)
                             .frame(height: 30)
                             .background(palette.accentSoftFillColor, in: .capsule)
@@ -380,61 +420,25 @@ struct TactilePlateDialSheet: View {
                         writeFormattedValue(val)
                     }
                 )
-                .frame(height: 76)
+                .frame(height: 74)
 
                 // Primary Thumb-Zone CTA
                 primaryCTAButton
-                    .padding(.bottom, 6)
             }
             .padding(.horizontal, 16)
+            .padding(.top, 16)
             .padding(.bottom, 12)
-            .background {
-                let sheetShape = UnevenRoundedRectangle(
-                    topLeadingRadius: 28,
-                    bottomLeadingRadius: 0,
-                    bottomTrailingRadius: 0,
-                    topTrailingRadius: 28,
-                    style: .continuous
-                )
-                ZStack {
-                    sheetShape.fill(.ultraThinMaterial)
-                    sheetShape.fill(palette.surfaceColor.opacity(isDark ? 0.94 : 0.98))
-                }
-                .overlay {
-                    sheetShape.stroke(
-                        LinearGradient(
-                            colors: [
-                                isDark ? Color.white.opacity(0.22) : palette.borderStrongColor.opacity(0.65),
-                                palette.borderColor.opacity(isDark ? 0.25 : 0.45),
-                                Color.clear,
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: isDark ? 0.75 : 0.9
-                    )
-                }
-                .shadow(color: Color.black.opacity(isDark ? 0.56 : 0.22), radius: 28, x: 0, y: -6)
-                .ignoresSafeArea(.container, edges: .bottom)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents(detentSet)
+        .presentationDragIndicator(.visible)
+        .presentationBackgroundInteraction(.enabled(upThrough: .height(baseDetentHeight)))
+        .presentationBackground {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                palette.surfaceColor.opacity(isDark ? 0.92 : 0.97)
             }
-            .offset(y: max(0, dragOffset))
-            .gesture(
-                DragGesture(minimumDistance: 16)
-                    .onChanged { value in
-                        if value.translation.height > abs(value.translation.width) && value.translation.height > 0 {
-                            dragOffset = value.translation.height
-                        }
-                    }
-                    .onEnded { value in
-                        if dragOffset > 80 || value.predictedEndTranslation.height > 180 {
-                            dismissDial()
-                        } else {
-                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.82)) {
-                                dragOffset = 0
-                            }
-                        }
-                    }
-            )
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("dial.sheet")
@@ -443,6 +447,7 @@ struct TactilePlateDialSheet: View {
             requestRulerSync(animated: false)
         }
         .onDisappear {
+            commitManualTextIfNeeded()
             focusTask?.cancel()
         }
         .onChange(of: activeField) { _, _ in
@@ -621,15 +626,15 @@ struct TactilePlateDialSheet: View {
                 Text(title)
                     .font(TrackHitTypography.ui(size: 16, weight: .bold))
                 Image(systemName: iconName)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.subheadline.weight(.bold))
+                    .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                     .accessibilityHidden(true)
             }
             .foregroundStyle(canLogDirectly ? Color.white : palette.accentFgColor)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
-            .background(bgColor, in: .rect(cornerRadius: 16))
+            .trackHitConcentricFill(bgColor, fallbackRadius: 16)
             .shadow(color: bgColor.opacity(isDark ? 0.34 : 0.22), radius: 12, x: 0, y: 4)
-            .contentShape(.rect(cornerRadius: 16))
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.97))
         .accessibilityIdentifier("dial.primaryAction")
@@ -701,10 +706,7 @@ struct TactilePlateDialSheet: View {
     private func dismissDial() {
         commitManualTextIfNeeded()
         HapticEngine.light()
-        withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.88)) {
-            dragOffset = 0
-            isPresented = false
-        }
+        isPresented = false
     }
 }
 

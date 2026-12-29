@@ -135,38 +135,42 @@ struct ConsistencyMapCard: View {
                     palette: palette
                 )
 
-                Button {
-                    shareMap()
-                } label: {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(palette.textColor)
-                        .frame(width: 34, height: 34)
-                        .background(palette.surface2Color, in: .circle)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("dashboard.shareConsistency")
-                .accessibilityLabel("Share consistency map")
-
-                NavigationLink(value: ProfileDestination.calendar) {
+                TrackHitGlassGroup(spacing: 6) {
                     HStack(spacing: 4) {
-                        Image(systemName: "calendar")
-                            .font(.system(size: 12, weight: .semibold))
-                            .accessibilityHidden(true)
-                        Text("History")
-                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
+                        Button {
+                            shareMap()
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(palette.textColor)
+                                .frame(width: 34, height: 34)
+                                .trackHitGlass(in: Circle(), interactive: true)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("dashboard.shareConsistency")
+                        .accessibilityLabel("Share consistency map")
+
+                        NavigationLink(value: ProfileDestination.calendar) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "calendar")
+                                    .font(.caption.weight(.semibold))
+                                    .accessibilityHidden(true)
+                                Text("History")
+                                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
+                            }
+                            .foregroundStyle(palette.accentFgColor)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 34)
+                            .background(palette.accentColor, in: .capsule)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("dashboard.historyButton")
                     }
-                    .foregroundStyle(palette.accentFgColor)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 34)
-                    .background(palette.accentColor, in: .capsule)
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("dashboard.historyButton")
             }
 
             heatmapCardBody(snapshot: snapshot, palette: palette, isDark: isDark)

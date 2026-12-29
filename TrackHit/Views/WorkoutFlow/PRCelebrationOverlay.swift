@@ -40,6 +40,7 @@ struct PRCelebrationOverlay: View {
                         HStack(spacing: 6) {
                             Image(systemName: "sparkles")
                                 .foregroundStyle(gold)
+                                .symbolEffect(.pulse, value: reduceMotion ? false : cardScale == 1.0)
                                 .accessibilityHidden(true)
                             Text("NEW PERSONAL RECORD")
                                 .font(TrackHitTypography.ui(size: 11, weight: .bold))
@@ -49,10 +50,10 @@ struct PRCelebrationOverlay: View {
                         Spacer()
                         Button(action: onDismiss) {
                             Image(systemName: "xmark")
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.footnote.weight(.bold))
                                 .foregroundStyle(Color.white.opacity(0.85))
                                 .frame(width: 32, height: 32)
-                                .background(Color.white.opacity(0.14), in: .circle)
+                                .trackHitGlass(in: Circle(), interactive: true)
                                 .frame(width: 44, height: 44)
                                 .contentShape(.circle)
                         }
@@ -78,6 +79,7 @@ struct PRCelebrationOverlay: View {
                             .frame(width: 82, height: 82)
                         Image(systemName: "trophy.fill")
                             .font(.system(size: 38, weight: .bold))
+                            .symbolEffect(.bounce, value: reduceMotion ? false : cardScale == 1.0)
                             .foregroundStyle(
                                 LinearGradient(
                                     colors: [Color(hex: "#FDE047"), gold, deepGold],
@@ -199,37 +201,45 @@ struct PRCelebrationOverlay: View {
                 }
                 .padding(22)
                 .background {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(Color(hex: "#14120C").opacity(0.92))
-                        .overlay {
-                            if !reduceMotion {
-                                GeometryReader { geo in
-                                    Rectangle()
-                                        .fill(
-                                            LinearGradient(
-                                                colors: [.clear, gold.opacity(0.22), .clear],
-                                                startPoint: .leading,
-                                                endPoint: .trailing
-                                            )
+                    let sheenOverlay = Group {
+                        if !reduceMotion {
+                            GeometryReader { geo in
+                                Rectangle()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [.clear, gold.opacity(0.22), .clear],
+                                            startPoint: .leading,
+                                            endPoint: .trailing
                                         )
-                                        .frame(width: max(80, geo.size.width * 0.28), height: geo.size.height * 1.6)
-                                        .rotationEffect(.degrees(24))
-                                        .offset(x: geo.size.width * sheenProgress, y: -geo.size.height * 0.3)
-                                }
+                                    )
+                                    .frame(width: max(80, geo.size.width * 0.28), height: geo.size.height * 1.6)
+                                    .rotationEffect(.degrees(24))
+                                    .offset(x: geo.size.width * sheenProgress, y: -geo.size.height * 0.3)
                             }
                         }
-                        .clipShape(.rect(cornerRadius: 28))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                                .strokeBorder(
-                                    LinearGradient(
-                                        colors: [gold.opacity(0.9), deepGold.opacity(0.35)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    ),
-                                    lineWidth: 1.5
-                                )
-                        }
+                    }
+                    let borderGradient = LinearGradient(
+                        colors: [gold.opacity(0.9), deepGold.opacity(0.35)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    if #available(iOS 26.0, *) {
+                        let cardShape = ConcentricRectangle(corners: .concentric(minimum: 28), isUniform: true)
+                        cardShape
+                            .fill(Color(hex: "#14120C").opacity(0.92))
+                            .overlay { sheenOverlay }
+                            .clipShape(cardShape)
+                            .overlay { cardShape.strokeBorder(borderGradient, lineWidth: 1.5) }
+                    } else {
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .fill(Color(hex: "#14120C").opacity(0.92))
+                            .overlay { sheenOverlay }
+                            .clipShape(.rect(cornerRadius: 28))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                                    .strokeBorder(borderGradient, lineWidth: 1.5)
+                            }
+                    }
                 }
                 .shadow(color: gold.opacity(0.32), radius: 28, x: 0, y: 12)
                 .padding(.horizontal, 24)

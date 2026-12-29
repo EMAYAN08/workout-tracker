@@ -193,7 +193,7 @@ struct ExerciseDragHandle: View {
     var body: some View {
         ZStack {
             Image(systemName: "line.3.horizontal")
-                .font(.system(size: 14.5, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(
                     isDragging
                         ? palette.accentColor
@@ -208,8 +208,10 @@ struct ExerciseDragHandle: View {
                 onDragEnded: onDragEnded
             )
         }
-        .frame(minWidth: 44, minHeight: 44)
+        .frame(width: 44, height: 44)
         .contentShape(.rect)
+        .padding(.leading, -10)
+        .padding(.trailing, -4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Reorder exercise")
         .accessibilityHint("Drag up or down, or use actions to rearrange")

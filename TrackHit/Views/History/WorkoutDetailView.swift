@@ -6,6 +6,7 @@ struct WorkoutDetailView: View {
     @Environment(WorkoutStore.self) private var workoutStore
     @Environment(\.calendar) private var envCalendar
     let dateKey: String
+    let zoomNamespace: Namespace.ID
 
     @State private var shareItem: ShareItem?
     @State private var showShareError = false
@@ -73,6 +74,7 @@ struct WorkoutDetailView: View {
         .toolbarVisibility(.visible, for: .navigationBar)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbarVisibility(.hidden, for: .tabBar)
+        .navigationTransition(.zoom(sourceID: dateKey, in: zoomNamespace))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -84,7 +86,7 @@ struct WorkoutDetailView: View {
                     }
                 } label: {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textColor)
                 }
                 .accessibilityIdentifier("workoutDetail.share")
@@ -121,12 +123,17 @@ struct WorkoutDetailView: View {
             }
 
             if workouts.isEmpty {
-                Text("No workouts logged for this day.")
-                    .font(TrackHitTypography.ui(size: 15))
-                    .foregroundStyle(palette.textMutedColor)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
-                    .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+                ContentUnavailableView {
+                    Label("No workouts logged", systemImage: "figure.strengthtraining.traditional")
+                        .font(TrackHitTypography.cardTitle(size: 18))
+                        .foregroundStyle(palette.textColor)
+                } description: {
+                    Text("No sessions were recorded on \(displayDate).")
+                        .font(TrackHitTypography.ui(size: 14))
+                        .foregroundStyle(palette.textMutedColor)
+                }
+                .padding(.vertical, 16)
+                .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
             } else {
                 ForEach(Array(workouts.enumerated()), id: \.element.id) { idx, workout in
                     WorkoutDetailSessionCard(

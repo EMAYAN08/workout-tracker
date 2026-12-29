@@ -58,39 +58,41 @@ struct WorkoutSummaryView: View {
 
             VStack(spacing: 0) {
                 // Top bar
-                HStack {
-                    Button {
-                        HapticEngine.light()
-                        onClose()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(palette.textColor)
-                            .frame(width: 44, height: 44)
-                            .contentShape(.circle)
-                    }
-                    .trackHitGlass(in: Circle(), interactive: true)
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("summary.close")
-                    .accessibilityLabel("Close summary")
+                TrackHitGlassGroup(spacing: 10) {
+                    HStack {
+                        Button {
+                            HapticEngine.light()
+                            onClose()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(palette.textColor)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.circle)
+                        }
+                        .trackHitGlass(in: Circle(), interactive: true)
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("summary.close")
+                        .accessibilityLabel("Close summary")
 
-                    Spacer()
+                        Spacer()
 
-                    Button {
-                        shareSummary(stats: computedStats)
-                    } label: {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                            .font(TrackHitTypography.ui(size: 14, weight: .semibold))
-                            .foregroundStyle(palette.textColor)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 34)
+                        Button {
+                            shareSummary(stats: computedStats)
+                        } label: {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                                .font(TrackHitTypography.ui(size: 14, weight: .semibold))
+                                .foregroundStyle(palette.textColor)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 34)
+                        }
+                        .trackHitGlassButton(prominent: false)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("summary.share")
                     }
-                    .trackHitGlassButton(prominent: false)
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("summary.share")
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
 
                 GeometryReader { geo in
                     ScrollView {
@@ -125,14 +127,13 @@ struct WorkoutSummaryView: View {
                         .foregroundStyle(palette.accentFgColor)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(palette.accentColor, in: .rect(cornerRadius: 18))
+                        .trackHitConcentricFill(palette.accentColor, fallbackRadius: 18)
                         .shadow(
                             color: palette.accentColor.opacity(isDark ? 0.34 : 0.22),
                             radius: 14,
                             x: 0,
                             y: 6
                         )
-                        .contentShape(.rect(cornerRadius: 18))
                 }
                 .buttonStyle(PressScaleButtonStyle(scale: 0.97))
                 .padding(.horizontal, 16)

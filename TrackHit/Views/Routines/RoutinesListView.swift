@@ -14,6 +14,7 @@ struct RoutinesListView: View {
     @State private var showDeleteAlert = false
     @State private var showRestDayConfirm = false
     @State private var cachedMetaById: [String: RoutineCardMeta] = [:]
+    @Namespace private var routineZoomNamespace
 
     private enum PendingStartAction: Identifiable {
         case empty
@@ -120,6 +121,7 @@ struct RoutinesListView: View {
                                         showDeleteAlert = true
                                     }
                                 )
+                                .matchedTransitionSource(id: routine.id, in: routineZoomNamespace)
                                 .scrollTransition(.interactive, axis: .vertical) { content, phase in
                                     content
                                         .scaleEffect(phase.isIdentity ? 1.0 : 0.985)
@@ -154,12 +156,13 @@ struct RoutinesListView: View {
                 builderContext = RoutineBuilderContext(routine: nil)
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.body.weight(.bold))
                     .foregroundStyle(palette.textColor)
                     .frame(width: 44, height: 44)
                     .contentShape(.circle)
             }
             .trackHitGlass(in: Circle(), interactive: true)
+            .matchedTransitionSource(id: "routine.create", in: routineZoomNamespace)
             .buttonStyle(.plain)
             .accessibilityIdentifier("routines.addButton")
             .accessibilityLabel("Create routine")
@@ -169,6 +172,7 @@ struct RoutinesListView: View {
                 .environment(themeStore)
                 .environment(workoutStore)
                 .preferredColorScheme(themeStore.colorScheme)
+                .navigationTransition(.zoom(sourceID: ctx.routine?.id ?? "routine.create", in: routineZoomNamespace))
         }
         .alert(
             "Log Rest Day?",
@@ -229,19 +233,15 @@ struct RoutinesListView: View {
     }
 
     private func emptyState(palette: ResolvedPalette, isDark: Bool) -> some View {
-        VStack(spacing: 14) {
-            Image(systemName: "list.bullet.clipboard")
-                .font(.system(size: 36, weight: .light))
-                .foregroundStyle(palette.textSubtleColor)
-                .accessibilityHidden(true)
-            Text("No routines yet")
+        ContentUnavailableView {
+            Label("No routines yet", systemImage: "list.bullet.clipboard")
                 .font(TrackHitTypography.cardTitle(size: 20))
                 .foregroundStyle(palette.textColor)
+        } description: {
             Text("Build your Push, Pull, Legs split or tap Start Empty Workout above.")
                 .font(TrackHitTypography.ui(size: 15))
                 .foregroundStyle(palette.textMutedColor)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 20)
+        } actions: {
             Button {
                 HapticEngine.light()
                 builderContext = RoutineBuilderContext(routine: nil)
@@ -252,10 +252,8 @@ struct RoutinesListView: View {
                     .padding(.vertical, 6)
             }
             .trackHitGlassButton(prominent: false, tint: palette.accentColor)
-            .padding(.top, 4)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        .padding(.vertical, 16)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 

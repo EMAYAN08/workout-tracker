@@ -8,6 +8,8 @@ struct CalendarView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    let zoomNamespace: Namespace.ID
+
     @State private var monthOffset = 0
     @State private var spotlightKey: String?
     @State private var cachedState = CalendarSnapshot.empty
@@ -218,7 +220,8 @@ struct CalendarView: View {
                                         calendar: cal,
                                         palette: palette,
                                         isDark: isDark,
-                                        differentiateWithoutColor: differentiateWithoutColor
+                                        differentiateWithoutColor: differentiateWithoutColor,
+                                        zoomNamespace: zoomNamespace
                                     )
                                 } else {
                                     Color.clear.frame(height: 46)
@@ -286,7 +289,7 @@ struct CalendarView: View {
                                                 .overlay {
                                                     if differentiateWithoutColor && isSpotlight {
                                                         Image(systemName: "checkmark")
-                                                            .font(.system(size: 8, weight: .bold))
+                                                            .font(.caption2.weight(.bold))
                                                             .foregroundStyle(ThemeTokens.hexLuminance(entry.color) > 0.62 ? Color(hex: "#141414") : .white)
                                                     }
                                                 }
@@ -321,10 +324,17 @@ struct CalendarView: View {
                         .padding(16)
                         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
                     } else {
-                        Text("No sessions logged in \(snapshot.monthTitle).")
-                            .font(TrackHitTypography.ui(size: 15))
-                            .foregroundStyle(palette.textSubtleColor)
-                            .padding(.top, 12)
+                        ContentUnavailableView {
+                            Label("No sessions logged", systemImage: "calendar")
+                                .font(TrackHitTypography.cardTitle(size: 18))
+                                .foregroundStyle(palette.textColor)
+                        } description: {
+                            Text("Nothing recorded in \(snapshot.monthTitle).")
+                                .font(TrackHitTypography.ui(size: 14))
+                                .foregroundStyle(palette.textMutedColor)
+                        }
+                        .padding(.vertical, 12)
+                        .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -359,6 +369,7 @@ private struct CalendarDayCell: View {
     let palette: ResolvedPalette
     let isDark: Bool
     let differentiateWithoutColor: Bool
+    let zoomNamespace: Namespace.ID
 
     var body: some View {
         let dayNum = calendar.component(.day, from: date)
@@ -444,6 +455,7 @@ private struct CalendarDayCell: View {
                 tileContent
             }
             .buttonStyle(.plain)
+            .matchedTransitionSource(id: dayKey, in: zoomNamespace)
             .accessibilityIdentifier("calendar.day.\(dayKey)")
             .accessibilityLabel("\(spokenDate), \(labelSummary)")
             .accessibilityHint("Opens workout details")

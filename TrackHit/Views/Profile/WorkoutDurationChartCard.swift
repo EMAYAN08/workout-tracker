@@ -85,53 +85,62 @@ struct WorkoutDurationChartCard: View {
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
 
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center) {
-                SectionInfoHeader(
-                    title: "Workout Duration",
-                    infoText: "Total training time per day, week, or month. Rest days with zero duration never lower your session average.",
-                    palette: palette
-                )
-
-                Menu {
-                    ForEach(DurationUnit.allCases) { u in
-                        Button {
-                            guard displayUnit != u else { return }
-                            HapticEngine.selection()
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                displayUnit = u
-                                selectedBucketKey = nil
-                            }
-                        } label: {
-                            if displayUnit == u {
-                                Label(u.label, systemImage: "checkmark")
-                            } else {
-                                Text(u.label)
-                            }
+            let unitMenu = Menu {
+                ForEach(DurationUnit.allCases) { u in
+                    Button {
+                        guard displayUnit != u else { return }
+                        HapticEngine.selection()
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            displayUnit = u
+                            selectedBucketKey = nil
+                        }
+                    } label: {
+                        if displayUnit == u {
+                            Label(u.label, systemImage: "checkmark")
+                        } else {
+                            Text(u.label)
                         }
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(displayUnit.label)
-                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
-                            .foregroundStyle(palette.textColor)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(palette.textMutedColor)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(height: 32)
-                    .background(palette.surfaceColor, in: .capsule(style: .continuous))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
                 }
-                .accessibilityLabel("Duration unit")
-                .accessibilityValue(displayUnit.label)
-                .accessibilityIdentifier("duration.unitMenu")
+            } label: {
+                HStack(spacing: 5) {
+                    Text(displayUnit.label)
+                        .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                        .foregroundStyle(palette.textColor)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.textMutedColor)
+                        .accessibilityHidden(true)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .trackHitGlass(in: Capsule(), interactive: true)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel("Duration unit")
+            .accessibilityValue(displayUnit.label)
+            .accessibilityIdentifier("duration.unitMenu")
+
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center) {
+                    SectionInfoHeader(
+                        title: "Workout Duration",
+                        infoText: "Total training time per day, week, or month. Rest days with zero duration never lower your session average.",
+                        palette: palette
+                    )
+                    unitMenu
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionInfoHeader(
+                        title: "Workout Duration",
+                        infoText: "Total training time per day, week, or month. Rest days with zero duration never lower your session average.",
+                        palette: palette
+                    )
+                    unitMenu
+                }
             }
 
             VStack(alignment: .leading, spacing: 12) {

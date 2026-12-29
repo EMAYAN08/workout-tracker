@@ -171,7 +171,7 @@ struct CustomExerciseEditorView: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
-                        .padding(.bottom, showDial ? 340 : 100)
+                        .padding(.bottom, showDial ? 440 : 100)
                     }
                     .scrollIndicators(.hidden)
                     .trackHitSoftSystemEdge()
@@ -188,37 +188,35 @@ struct CustomExerciseEditorView: View {
                             .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
-            }
-
-            if showDial {
-                TactilePlateDialSheet(
-                    isPresented: $showDial,
-                    sets: sets,
-                    activeSetIndex: $dialSetIndex,
-                    activeField: $dialField,
-                    exerciseName: name.isEmpty ? "Exercise" : name,
-                    unit: workoutStore.unit,
-                    palette: palette,
-                    isDark: isDark,
-                    isSoundEnabled: workoutStore.plateSoundEnabled,
-                    showLogSetCTA: false,
-                    canDeleteSet: sets.count > 1,
-                    onToggleSound: {
-                        workoutStore.setPlateSoundEnabled(!workoutStore.plateSoundEnabled)
-                    },
-                    onMutate: { setIdx, field, value in
-                        guard sets.indices.contains(setIdx) else { return }
-                        if field == .weight {
-                            sets[setIdx].weightText = value
-                        } else {
-                            sets[setIdx].repsText = value
-                        }
-                    },
-                    onAddSet: addSet,
-                    onRemoveSet: removeSet
-                )
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(50)
+                .sheet(isPresented: $showDial) {
+                    TactilePlateDialSheet(
+                        isPresented: $showDial,
+                        sets: sets,
+                        activeSetIndex: $dialSetIndex,
+                        activeField: $dialField,
+                        exerciseName: name.isEmpty ? "Exercise" : name,
+                        unit: workoutStore.unit,
+                        palette: palette,
+                        isDark: isDark,
+                        isSoundEnabled: workoutStore.plateSoundEnabled,
+                        showLogSetCTA: false,
+                        canDeleteSet: sets.count > 1,
+                        onToggleSound: {
+                            workoutStore.setPlateSoundEnabled(!workoutStore.plateSoundEnabled)
+                        },
+                        onMutate: { setIdx, field, value in
+                            guard sets.indices.contains(setIdx) else { return }
+                            if field == .weight {
+                                sets[setIdx].weightText = value
+                            } else {
+                                sets[setIdx].repsText = value
+                            }
+                        },
+                        onAddSet: addSet,
+                        onRemoveSet: removeSet
+                    )
+                    .preferredColorScheme(themeStore.colorScheme)
+                }
             }
         }
         .onAppear {

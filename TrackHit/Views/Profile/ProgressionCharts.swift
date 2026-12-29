@@ -191,54 +191,63 @@ struct ProgressionChartCard: View {
         let lineColor = (activeMetric == .maxWeight || activeMetric == .bestReps) ? palette.accentColor : palette.chartAccentColor
 
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center) {
-                SectionInfoHeader(
-                    title: "Progression",
-                    infoText: "Tracks Est. 1RM, Max Weight, and Volume for weighted lifts—and automatically tracks Best Reps & Total Reps for bodyweight movements until you add weight.",
-                    palette: palette
-                )
-
-                Menu {
-                    ForEach(menuMetrics) { m in
-                        Button {
-                            guard activeMetric != m else { return }
-                            HapticEngine.selection()
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                metric = m
-                                autoSwitchedToReps = false
-                                selectedBucketKey = nil
-                            }
-                        } label: {
-                            if activeMetric == m {
-                                Label(m.label, systemImage: "checkmark")
-                            } else {
-                                Text(m.label)
-                            }
+            let metricMenu = Menu {
+                ForEach(menuMetrics) { m in
+                    Button {
+                        guard activeMetric != m else { return }
+                        HapticEngine.selection()
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            metric = m
+                            autoSwitchedToReps = false
+                            selectedBucketKey = nil
+                        }
+                    } label: {
+                        if activeMetric == m {
+                            Label(m.label, systemImage: "checkmark")
+                        } else {
+                            Text(m.label)
                         }
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(activeMetric.label)
-                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
-                            .foregroundStyle(palette.textColor)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(palette.textMutedColor)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(height: 32)
-                    .background(palette.surfaceColor, in: .capsule(style: .continuous))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
                 }
-                .accessibilityLabel("Progression metric")
-                .accessibilityValue(activeMetric.label)
-                .accessibilityIdentifier("progression.metricMenu")
+            } label: {
+                HStack(spacing: 5) {
+                    Text(activeMetric.label)
+                        .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                        .foregroundStyle(palette.textColor)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.textMutedColor)
+                        .accessibilityHidden(true)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .trackHitGlass(in: Capsule(), interactive: true)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel("Progression metric")
+            .accessibilityValue(activeMetric.label)
+            .accessibilityIdentifier("progression.metricMenu")
+
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center) {
+                    SectionInfoHeader(
+                        title: "Progression",
+                        infoText: "Tracks Est. 1RM, Max Weight, and Volume for weighted lifts—and automatically tracks Best Reps & Total Reps for bodyweight movements until you add weight.",
+                        palette: palette
+                    )
+                    metricMenu
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionInfoHeader(
+                        title: "Progression",
+                        infoText: "Tracks Est. 1RM, Max Weight, and Volume for weighted lifts—and automatically tracks Best Reps & Total Reps for bodyweight movements until you add weight.",
+                        palette: palette
+                    )
+                    metricMenu
+                }
             }
 
             VStack(spacing: 12) {
@@ -426,17 +435,13 @@ private struct ChartExerciseMenu: View {
                     .foregroundStyle(palette.textColor)
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(palette.textMutedColor)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 34)
-            .background(palette.surface2Color, in: .capsule(style: .continuous))
-            .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
-            }
+            .trackHitGlass(in: Capsule(), interactive: true)
             .frame(minHeight: 44)
             .contentShape(.rect)
         }

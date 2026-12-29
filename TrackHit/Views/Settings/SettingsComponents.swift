@@ -61,7 +61,8 @@ struct SettingsIconBadge: View {
                         )
                 }
             Image(systemName: systemName)
-                .font(.system(size: 14.5, weight: .medium))
+                .font(.callout.weight(.medium))
+                .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(foreground)
                 .imageScale(.medium)
         }
@@ -89,7 +90,7 @@ struct SettingsTrailingAccessoryIcon: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.caption.weight(.semibold))
             .foregroundStyle(color)
             .frame(width: 16, alignment: .trailing)
             .accessibilityHidden(true)

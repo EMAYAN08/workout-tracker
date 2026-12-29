@@ -163,6 +163,7 @@ struct RoutineBuilderView: View {
 
                             Button {
                                 HapticEngine.light()
+                                showDial = false
                                 showSearch = true
                             } label: {
                                 Label("Add Exercise", systemImage: "plus.circle.fill")
@@ -176,10 +177,40 @@ struct RoutineBuilderView: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 12)
-                        .padding(.bottom, showDial ? 340 : 120)
+                        .padding(.bottom, showDial ? 460 : 120)
                     }
                     .scrollIndicators(.hidden)
                     .trackHitSoftSystemEdge()
+                    .sheet(isPresented: $showDial) {
+                        if dialExerciseIndex < exercises.count {
+                            TactilePlateDialSheet(
+                                isPresented: $showDial,
+                                sets: exercises[dialExerciseIndex].sets,
+                                activeSetIndex: $dialSetIndex,
+                                activeField: $dialField,
+                                exerciseName: exercises[dialExerciseIndex].name,
+                                unit: workoutStore.unit,
+                                palette: palette,
+                                isDark: isDark,
+                                isSoundEnabled: workoutStore.plateSoundEnabled,
+                                showLogSetCTA: false,
+                                canDeleteSet: exercises[dialExerciseIndex].sets.count > 1,
+                                onToggleSound: {
+                                    workoutStore.setPlateSoundEnabled(!workoutStore.plateSoundEnabled)
+                                },
+                                onMutate: { setIdx, field, newValue in
+                                    applyLocalSetEdit(exerciseIndex: dialExerciseIndex, setIndex: setIdx, field: field, value: newValue)
+                                },
+                                onAddSet: {
+                                    addSet(to: dialExerciseIndex)
+                                },
+                                onRemoveSet: { setIdx in
+                                    removeSet(exerciseIndex: dialExerciseIndex, setIndex: setIdx)
+                                }
+                            )
+                            .preferredColorScheme(themeStore.colorScheme)
+                        }
+                    }
                 }
                 .navigationTitle(existingRoutine == nil ? "New Routine" : "Edit Routine")
                 .navigationBarTitleDisplayMode(.inline)
@@ -201,44 +232,14 @@ struct RoutineBuilderView: View {
                         .accessibilityIdentifier("routineBuilder.save")
                     }
                 }
-                .sheet(isPresented: $showSearch) {
-                    ExerciseSearchSheet { template in
-                        addExercise(template)
-                    }
-                    .environment(themeStore)
-                    .environment(workoutStore)
-                    .preferredColorScheme(themeStore.colorScheme)
-                }
             }
-
-            if showDial && dialExerciseIndex < exercises.count {
-                TactilePlateDialSheet(
-                    isPresented: $showDial,
-                    sets: exercises[dialExerciseIndex].sets,
-                    activeSetIndex: $dialSetIndex,
-                    activeField: $dialField,
-                    exerciseName: exercises[dialExerciseIndex].name,
-                    unit: workoutStore.unit,
-                    palette: palette,
-                    isDark: isDark,
-                    isSoundEnabled: workoutStore.plateSoundEnabled,
-                    showLogSetCTA: false,
-                    canDeleteSet: exercises[dialExerciseIndex].sets.count > 1,
-                    onToggleSound: {
-                        workoutStore.setPlateSoundEnabled(!workoutStore.plateSoundEnabled)
-                    },
-                    onMutate: { setIdx, field, newValue in
-                        applyLocalSetEdit(exerciseIndex: dialExerciseIndex, setIndex: setIdx, field: field, value: newValue)
-                    },
-                    onAddSet: {
-                        addSet(to: dialExerciseIndex)
-                    },
-                    onRemoveSet: { setIdx in
-                        removeSet(exerciseIndex: dialExerciseIndex, setIndex: setIdx)
-                    }
-                )
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(50)
+            .sheet(isPresented: $showSearch) {
+                ExerciseSearchSheet { template in
+                    addExercise(template)
+                }
+                .environment(themeStore)
+                .environment(workoutStore)
+                .preferredColorScheme(themeStore.colorScheme)
             }
         }
         .onAppear {
@@ -252,7 +253,7 @@ struct RoutineBuilderView: View {
         let isExpanded = expandedIds.contains(exercise.id)
         let isBeingDragged = reorderState.isDragging(exercise.id)
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 if exercises.count > 1 {
                     ExerciseDragHandle(
                         isDragging: isBeingDragged,
@@ -260,9 +261,7 @@ struct RoutineBuilderView: View {
                         palette: palette,
                         onDragBegan: {
                             if showDial {
-                                withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
-                                    showDial = false
-                                }
+                                showDial = false
                             }
                             reorderState.beginDrag(id: exercise.id)
                         },
@@ -311,17 +310,20 @@ struct RoutineBuilderView: View {
                             Text(exercise.name)
                                 .font(TrackHitTypography.cardTitle(size: 17))
                                 .foregroundStyle(palette.textColor)
+                                .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                             HStack(spacing: 8) {
                                 MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
                                 Text("^[\(exercise.sets.count) set](inflect: true)")
                                     .font(TrackHitTypography.ui(size: 12, weight: .medium))
                                     .foregroundStyle(palette.textMutedColor)
+                                    .lineLimit(1)
                             }
                         }
                         Spacer(minLength: 4)
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.caption.weight(.semibold))
+                            .contentTransition(.symbolEffect(.replace))
                             .foregroundStyle(palette.textSubtleColor)
                             .accessibilityHidden(true)
                     }
@@ -329,6 +331,7 @@ struct RoutineBuilderView: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .layoutPriority(1)
                 .accessibilityHint(isExpanded ? "Collapses exercise sets" : "Expands exercise sets")
 
                 Menu {
@@ -341,11 +344,12 @@ struct RoutineBuilderView: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.textMutedColor)
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
+                .padding(.trailing, -10)
                 .accessibilityLabel("Options for \(exercise.name)")
             }
 
