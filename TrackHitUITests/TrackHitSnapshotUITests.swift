@@ -230,19 +230,19 @@ final class TrackHitSnapshotUITests: XCTestCase {
         settle(1.2)
         capture("10_history_calendar_\(suffix)")
 
-        let detailPredicate = NSPredicate(format: "label CONTAINS[c] %@", "Open workout details")
-        let loggedDayButton = app.buttons.matching(detailPredicate).firstMatch
-        let loggedDayAny = app.descendants(matching: .any).matching(detailPredicate).firstMatch
+        let loggedDayPredicate = NSPredicate(format: "identifier BEGINSWITH %@", "calendar.day.")
+        let loggedDayButton = app.buttons.matching(loggedDayPredicate).firstMatch
+        let loggedDayLink = app.links.matching(loggedDayPredicate).firstMatch
         if loggedDayButton.waitForExistence(timeout: 6) {
             loggedDayButton.tap()
             settle(1.0)
             capture("11_workout_detail_\(suffix)")
-        } else if loggedDayAny.waitForExistence(timeout: 3) {
-            loggedDayAny.tap()
+        } else if loggedDayLink.waitForExistence(timeout: 3) {
+            loggedDayLink.tap()
             settle(1.0)
             capture("11_workout_detail_\(suffix)")
         } else {
-            XCTFail("Expected a logged day cell with 'Open workout details' in its accessibility label (\(suffix))")
+            XCTFail("Expected a logged day button with identifier starting with 'calendar.day.' (\(suffix))")
         }
 
         // CalendarView and WorkoutDetailView hide the tab bar; pop back so subsequent tab switches succeed.
