@@ -214,7 +214,7 @@ struct ActiveWorkoutView: View {
                     }
                     .scrollIndicators(.hidden)
                     .trackHitHideHardTopEdge()
-                    .trackHitSafeAreaBar(edge: .top, spacing: 0) {
+                    .safeAreaInset(edge: .top, spacing: 0) {
                         VStack(spacing: 0) {
                             VStack(spacing: 8) {
                                 topGlassBar(workout: workout, palette: palette, isDark: isDark)
@@ -228,25 +228,21 @@ struct ActiveWorkoutView: View {
                             }
                             .padding(.bottom, 8)
                             .background {
-                                if #unavailable(iOS 26.0) {
-                                    palette.backgroundColor
-                                        .ignoresSafeArea(edges: .top)
-                                }
+                                palette.backgroundColor
+                                    .ignoresSafeArea(edges: .top)
                             }
 
-                            if #unavailable(iOS 26.0) {
-                                LinearGradient(
-                                    colors: [
-                                        palette.backgroundColor,
-                                        palette.backgroundColor.opacity(0.65),
-                                        palette.backgroundColor.opacity(0.0),
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                                .frame(height: 24)
-                                .allowsHitTesting(false)
-                            }
+                            LinearGradient(
+                                colors: [
+                                    palette.backgroundColor,
+                                    palette.backgroundColor.opacity(0.65),
+                                    palette.backgroundColor.opacity(0.0),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 24)
+                            .allowsHitTesting(false)
                         }
                     }
                     .trackHitSoftBottomEdge()
