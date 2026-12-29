@@ -23,7 +23,6 @@ struct TrackHitApp: App {
     init() {
         Self.ensureBrandFontRegistered()
         Self.configureNavigationBarTypography()
-        Self.configureScrollViewAppearance()
 
         let args = ProcessInfo.processInfo.arguments
         let uiTesting = args.contains("-UITesting")
