@@ -288,8 +288,8 @@ struct PRCelebrationOverlay: View {
             cardShape
                 .fill(Color(hex: "#14120C").opacity(0.92))
                 .overlay { sheenOverlay }
+                .overlay { cardShape.stroke(borderGradient, lineWidth: 3) }
                 .clipShape(cardShape)
-                .overlay { cardShape.strokeBorder(borderGradient, lineWidth: 1.5) }
         } else {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .fill(Color(hex: "#14120C").opacity(0.92))

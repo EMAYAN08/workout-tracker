@@ -658,9 +658,19 @@ extension View {
     ) -> some View {
         if #available(iOS 26.0, *) {
             let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(fallbackRadius)), isUniform: true)
+            let glass: Glass = {
+                var value: Glass = .regular
+                if let tint {
+                    value = value.tint(tint)
+                }
+                if interactive {
+                    value = value.interactive()
+                }
+                return value
+            }()
             self
                 .clipShape(shape)
-                .trackHitGlass(in: shape, interactive: interactive, tint: tint)
+                .glassEffect(glass, in: shape)
         } else {
             self
                 .clipShape(.rect(cornerRadius: fallbackRadius))
