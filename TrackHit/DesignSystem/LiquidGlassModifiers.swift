@@ -73,13 +73,13 @@ struct TrackHitGlassModifier<S: InsettableShape>: ViewModifier {
             content.glassEffect(resolvedGlass, in: shape)
         } else {
             content
-                .background(shape.fill(.ultraThinMaterial))
+                .background(.ultraThinMaterial, in: shape)
                 .background {
-                    if let tint = tint {
+                    if let tint {
                         shape.fill(tint.opacity(0.18))
                     }
                 }
-                .overlay(
+                .overlay {
                     shape.strokeBorder(
                         LinearGradient(
                             colors: [Color.white.opacity(0.28), Color.white.opacity(0.06)],
@@ -88,14 +88,14 @@ struct TrackHitGlassModifier<S: InsettableShape>: ViewModifier {
                         ),
                         lineWidth: 0.75
                     )
-                )
+                }
         }
     }
 
     @available(iOS 26.0, *)
     private var resolvedGlass: Glass {
         var glass: Glass = .regular
-        if let tint = tint {
+        if let tint {
             glass = glass.tint(tint)
         }
         if interactive {
@@ -113,13 +113,13 @@ struct TrackHitGlassButtonModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             if prominent {
-                if let tint = tint {
+                if let tint {
                     content.buttonStyle(.glassProminent).tint(tint)
                 } else {
                     content.buttonStyle(.glassProminent)
                 }
             } else {
-                if let tint = tint {
+                if let tint {
                     content.buttonStyle(.glass).tint(tint)
                 } else {
                     content.buttonStyle(.glass)
@@ -127,13 +127,13 @@ struct TrackHitGlassButtonModifier: ViewModifier {
             }
         } else {
             if prominent {
-                if let tint = tint {
+                if let tint {
                     content.buttonStyle(.borderedProminent).tint(tint)
                 } else {
                     content.buttonStyle(.borderedProminent)
                 }
             } else {
-                if let tint = tint {
+                if let tint {
                     content.buttonStyle(.bordered).tint(tint)
                 } else {
                     content.buttonStyle(.bordered)
@@ -173,35 +173,35 @@ struct TrackHitGlassUnionModifier<ID: Hashable & Sendable>: ViewModifier {
 
 struct TrackHitGlassGroup<Content: View>: View {
     let spacing: CGFloat?
-    @ViewBuilder let content: () -> Content
+    let content: Content
 
-    init(spacing: CGFloat? = nil, @ViewBuilder content: @escaping () -> Content) {
+    init(spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
         self.spacing = spacing
-        self.content = content
+        self.content = content()
     }
 
     var body: some View {
         if #available(iOS 26.0, *) {
             GlassEffectContainer(spacing: spacing) {
-                content()
+                content
             }
         } else {
-            content()
+            content
         }
     }
 }
 
-// MARK: - High Contrast Environment Flag
+// MARK: - High Contrast & Scroll Collapse Environment Flags
 
-private struct TrackHitHighContrastKey: EnvironmentKey {
-    static let defaultValue: Bool = false
+@MainActor
+@Observable
+final class TrackHitScrollCollapseState {
+    var progress: CGFloat = 0
 }
 
 extension EnvironmentValues {
-    var trackHitHighContrast: Bool {
-        get { self[TrackHitHighContrastKey.self] }
-        set { self[TrackHitHighContrastKey.self] = newValue }
-    }
+    @Entry var trackHitHighContrast: Bool = false
+    @Entry var trackHitScrollCollapseState: TrackHitScrollCollapseState? = nil
 }
 
 // MARK: - Layered Depth Content Card (Specular Dark Rim + Dual-Layer Optical Shadows)
@@ -216,7 +216,7 @@ struct TrackHitCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
-            .background(
+            .background {
                 ZStack {
                     shape.fill(surface)
                     if isDark {
@@ -230,8 +230,8 @@ struct TrackHitCardModifier: ViewModifier {
                         )
                     }
                 }
-            )
-            .overlay(
+            }
+            .overlay {
                 shape.strokeBorder(
                     LinearGradient(
                         colors: {
@@ -249,7 +249,7 @@ struct TrackHitCardModifier: ViewModifier {
                     ),
                     lineWidth: highContrast ? (isDark ? 1.15 : 1.25) : (isDark ? 0.75 : 0.85)
                 )
-            )
+            }
             // Tight contact shadow
             .shadow(
                 color: isDark
@@ -365,15 +365,8 @@ struct SoftBottomBlur: View {
     }
 }
 
-private struct TrackHitScrollCollapseKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
 private struct TrackHitScrollOffsetReporter: ViewModifier {
-    @State private var collapseProgress: CGFloat = 0
+    @Environment(\.trackHitScrollCollapseState) private var scrollState
 
     func body(content: Content) -> some View {
         content
@@ -390,11 +383,9 @@ private struct TrackHitScrollOffsetReporter: ViewModifier {
                 let smooth = t * t * (3 - 2 * t)
                 return (smooth * 100).rounded() / 100
             } action: { _, newProgress in
-                if newProgress != collapseProgress {
-                    collapseProgress = newProgress
-                }
+                guard let scrollState, scrollState.progress != newProgress else { return }
+                scrollState.progress = newProgress
             }
-            .preference(key: TrackHitScrollCollapseKey.self, value: collapseProgress)
     }
 }
 
@@ -419,25 +410,50 @@ private struct PinnedHeadingTitleLayout: Layout {
     }
 }
 
+/// Leaf view reading `scrollState.progress` so scroll updates never invalidate the whole screen modifier.
+private struct PinnedHeadingTitleView: View {
+    let title: String
+    let palette: ResolvedPalette
+    let scrollState: TrackHitScrollCollapseState
+
+    var body: some View {
+        let progress = scrollState.progress
+        let scale = 1.0 - (14.0 / 34.0) * progress
+
+        PinnedHeadingTitleLayout(progress: progress, leadingInset: 20) {
+            Text(title)
+                .font(TrackHitTypography.display(size: 34))
+                .kerning(-0.8 + 0.35 * progress)
+                .foregroundStyle(palette.textColor)
+                .shadow(color: palette.backgroundColor.opacity(0.85), radius: 6, y: 1)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .scaleEffect(scale, anchor: UnitPoint(x: 0.5 * progress, y: 0.5))
+                .accessibilityAddTraits(.isHeader)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 /// Pinned screen title. At rest it sits large and left. As the page scrolls it
 /// eases via GPU scaleEffect to a smaller centered title in the frost, and emits
 /// zero state updates once scrolled past 64pt.
 struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
     let title: String
     let palette: ResolvedPalette
-    @ViewBuilder var trailing: () -> Trailing
+    let trailing: Trailing
 
-    @State private var progress: CGFloat = 0
+    @State private var scrollState = TrackHitScrollCollapseState()
+
+    init(title: String, palette: ResolvedPalette, trailing: Trailing) {
+        self.title = title
+        self.palette = palette
+        self.trailing = trailing
+    }
 
     func body(content: Content) -> some View {
-        let scale = 1.0 - (14.0 / 34.0) * progress
-
         content
-            .onPreferenceChange(TrackHitScrollCollapseKey.self) { nextProgress in
-                if nextProgress != progress {
-                    progress = nextProgress
-                }
-            }
+            .environment(\.trackHitScrollCollapseState, scrollState)
             .overlay(alignment: .top) {
                 ZStack(alignment: .top) {
                     SoftTopBlur(tint: palette.backgroundColor)
@@ -445,22 +461,15 @@ struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
                         .ignoresSafeArea(edges: .top)
 
                     ZStack(alignment: .top) {
-                        PinnedHeadingTitleLayout(progress: progress, leadingInset: 20) {
-                            Text(title)
-                                .font(TrackHitTypography.display(size: 34))
-                                .kerning(-0.8 + 0.35 * progress)
-                                .foregroundStyle(palette.textColor)
-                                .shadow(color: palette.backgroundColor.opacity(0.85), radius: 6, y: 1)
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .scaleEffect(scale, anchor: UnitPoint(x: 0.5 * progress, y: 0.5))
-                                .accessibilityAddTraits(.isHeader)
-                        }
-                        .allowsHitTesting(false)
+                        PinnedHeadingTitleView(
+                            title: title,
+                            palette: palette,
+                            scrollState: scrollState
+                        )
 
                         HStack {
                             Spacer(minLength: 0)
-                            trailing()
+                            trailing
                         }
                         .padding(.trailing, 16)
                         .padding(.top, 2)
@@ -471,8 +480,8 @@ struct TrackHitPinnedHeadingModifier<Trailing: View>: ViewModifier {
             .background {
                 NavigationBarHider(hidden: true)
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarVisibility(.hidden, for: .navigationBar)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     }
 }
 
@@ -481,13 +490,13 @@ extension View {
     func trackHitPinnedHeading<Trailing: View>(
         _ title: String,
         palette: ResolvedPalette,
-        @ViewBuilder trailing: @escaping () -> Trailing
+        @ViewBuilder trailing: () -> Trailing
     ) -> some View {
-        modifier(TrackHitPinnedHeadingModifier(title: title, palette: palette, trailing: trailing))
+        modifier(TrackHitPinnedHeadingModifier(title: title, palette: palette, trailing: trailing()))
     }
 
     func trackHitPinnedHeading(_ title: String, palette: ResolvedPalette) -> some View {
-        trackHitPinnedHeading(title, palette: palette) { EmptyView() }
+        modifier(TrackHitPinnedHeadingModifier(title: title, palette: palette, trailing: EmptyView()))
     }
 
     /// Root scroll views publish quantized 0..1 collapse progress so the pinned heading eases to center.
@@ -697,14 +706,14 @@ struct MuscleTagPill: View {
             .foregroundStyle(Color(hex: style.foreground))
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(Capsule(style: .continuous).fill(Color(hex: style.background)))
-            .overlay(
+            .background(Color(hex: style.background), in: .capsule)
+            .overlay {
                 Capsule(style: .continuous)
                     .strokeBorder(
                         highContrast ? Color(hex: style.foreground).opacity(isDark ? 0.35 : 0.25) : Color.clear,
                         lineWidth: 0.75
                     )
-            )
+            }
             .lineLimit(1)
     }
 }
@@ -756,7 +765,7 @@ struct RangePillsControl: View {
                 // Recessed metallic track well matching TactilePlateDialSheet
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(isDark ? Color.black.opacity(0.32) : palette.surface2Color.opacity(0.95))
-                    .overlay(
+                    .overlay {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .strokeBorder(
                                 highContrast
@@ -764,7 +773,7 @@ struct RangePillsControl: View {
                                     : palette.borderColor.opacity(isDark ? 0.48 : 0.85),
                                 lineWidth: highContrast ? 1.0 : (isDark ? 0.65 : 0.9)
                             )
-                    )
+                    }
 
                 // Full-width symmetrical Vernier ticks (centered edge-to-edge)
                 Canvas { ctx, size in
@@ -1003,20 +1012,12 @@ struct AnimatedStatNumber: View {
     var monospaced: Bool = true
 
     var body: some View {
-        Group {
-            if monospaced {
-                Text(text)
-                    .font(font)
-                    .monospacedDigit()
-            } else {
-                Text(text)
-                    .font(font)
-            }
-        }
-        .foregroundStyle(color)
-        .contentTransition(.numericText())
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        Text(text)
+            .font(monospaced ? font.monospacedDigit() : font)
+            .foregroundStyle(color)
+            .contentTransition(.numericText())
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 
@@ -1034,7 +1035,7 @@ struct SectionInfoHeader: View {
     }
 
     private var buttonIdentifier: String {
-        let slug = title.lowercased().replacingOccurrences(of: " ", with: "_")
+        let slug = title.lowercased().replacing(" ", with: "_")
         return "sectionInfo.button.\(slug)"
     }
 
@@ -1044,7 +1045,8 @@ struct SectionInfoHeader: View {
                 .font(TrackHitTypography.sectionTitle())
                 .kerning(-0.3)
                 .foregroundStyle(palette.textColor)
-            if let infoText = infoText {
+                .accessibilityAddTraits(.isHeader)
+            if let infoText {
                 Button {
                     HapticEngine.selection()
                     showInfo.toggle()

@@ -11,6 +11,7 @@ struct CustomExercisesView: View {
     @State private var expandedIds = Set<String>()
     @State private var editorContext: EditorContext?
     @State private var exerciseToDelete: ExerciseTemplate?
+    @State private var showDeleteAlert = false
 
     private struct EditorContext: Identifiable {
         let id = UUID()
@@ -20,12 +21,12 @@ struct CustomExercisesView: View {
     private let filterGroups = ["all", "chest", "back", "legs", "shoulders", "arms", "core", "cardio", "other"]
 
     private var filteredExercises: [ExerciseTemplate] {
-        let trimmed = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmed = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         return workoutStore.shownExercises.filter { ex in
             let matchesGroup = selectedGroup == "all" || ex.muscleGroup.lowercased() == selectedGroup
             let matchesQuery = trimmed.isEmpty
-                || ex.name.lowercased().contains(trimmed)
-                || ex.muscleGroup.lowercased().contains(trimmed)
+                || ex.name.localizedStandardContains(trimmed)
+                || ex.muscleGroup.localizedStandardContains(trimmed)
             return matchesGroup && matchesQuery
         }
     }
@@ -33,12 +34,13 @@ struct CustomExercisesView: View {
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
+        let filtered = filteredExercises
 
         ZStack {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         Color.clear.frame(height: 1).id("exercises.top")
 
@@ -46,6 +48,7 @@ struct CustomExercisesView: View {
                         HStack(spacing: 10) {
                             Image(systemName: "magnifyingglass")
                                 .foregroundStyle(palette.textSubtleColor)
+                                .accessibilityHidden(true)
                             TextField("Search custom exercises...", text: $searchQuery)
                                 .foregroundStyle(palette.textColor)
                                 .autocorrectionDisabled()
@@ -56,23 +59,25 @@ struct CustomExercisesView: View {
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
                                         .foregroundStyle(palette.textSubtleColor)
-                                        .frame(width: 32, height: 32)
-                                        .contentShape(Circle())
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(.circle)
                                 }
                                 .buttonStyle(.plain)
+                                .padding(.trailing, -10)
+                                .accessibilityLabel("Clear search")
                             }
                         }
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
-                        .background(Capsule(style: .continuous).fill(palette.surfaceColor))
-                        .overlay(
+                        .background(palette.surfaceColor, in: .capsule)
+                        .overlay {
                             Capsule(style: .continuous)
                                 .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
-                        )
+                        }
                         .padding(.horizontal, 16)
 
                         // Muscle group filter chips (edge-to-edge scroll)
-                        ScrollView(.horizontal, showsIndicators: false) {
+                        ScrollView(.horizontal) {
                             HStack(spacing: 8) {
                                 ForEach(filterGroups, id: \.self) { group in
                                     let selected = selectedGroup == group
@@ -86,24 +91,25 @@ struct CustomExercisesView: View {
                                             .padding(.horizontal, 14)
                                             .frame(minHeight: 34)
                                             .background(
-                                                Capsule(style: .continuous)
-                                                    .fill(selected ? palette.accentColor : palette.surfaceColor)
+                                                selected ? palette.accentColor : palette.surfaceColor,
+                                                in: .capsule
                                             )
-                                            .overlay(
+                                            .overlay {
                                                 Capsule(style: .continuous)
                                                     .strokeBorder(palette.borderColor.opacity(selected ? 0 : 0.7), lineWidth: 0.6)
-                                            )
-                                            .frame(minHeight: 40)
-                                            .contentShape(Capsule())
+                                            }
+                                            .frame(minHeight: 44)
+                                            .contentShape(.rect)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityAddTraits(selected ? .isSelected : [])
                                 }
                             }
                             .padding(.vertical, 2)
                         }
                         .contentMargins(.horizontal, 16, for: .scrollContent)
                         .scrollIndicators(.hidden)
-                        .mask(
+                        .mask {
                             HStack(spacing: 0) {
                                 Color.black
                                 LinearGradient(
@@ -113,14 +119,14 @@ struct CustomExercisesView: View {
                                 )
                                 .frame(width: 16)
                             }
-                        )
+                        }
 
-                        if filteredExercises.isEmpty {
+                        if filtered.isEmpty {
                             emptyState(palette: palette, isDark: isDark)
                                 .padding(.horizontal, 16)
                                 .padding(.top, 10)
                         } else {
-                            ForEach(filteredExercises) { ex in
+                            ForEach(filtered) { ex in
                                 exerciseCard(ex, palette: palette, isDark: isDark)
                                     .padding(.horizontal, 16)
                             }
@@ -150,8 +156,8 @@ struct CustomExercisesView: View {
                 Image(systemName: "plus")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(palette.textColor)
-                    .frame(width: 40, height: 40)
-                    .contentShape(Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
             }
             .trackHitGlass(in: Circle(), interactive: true)
             .buttonStyle(.plain)
@@ -166,22 +172,18 @@ struct CustomExercisesView: View {
         }
         .alert(
             "Delete Exercise?",
-            isPresented: Binding(
-                get: { exerciseToDelete != nil },
-                set: { if !$0 { exerciseToDelete = nil } }
-            )
-        ) {
-            if let ex = exerciseToDelete {
-                Button("Delete \"\(ex.name)\"", role: .destructive) {
-                    HapticEngine.warning()
-                    workoutStore.deleteCustomExercise(id: ex.id)
-                    exerciseToDelete = nil
-                }
+            isPresented: $showDeleteAlert,
+            presenting: exerciseToDelete
+        ) { ex in
+            Button("Delete \"\(ex.name)\"", role: .destructive) {
+                HapticEngine.warning()
+                workoutStore.deleteCustomExercise(id: ex.id)
+                exerciseToDelete = nil
             }
             Button("Cancel", role: .cancel) {
                 exerciseToDelete = nil
             }
-        } message: {
+        } message: { _ in
             Text("This also removes the exercise from any routines that include it.")
         }
     }
@@ -189,21 +191,41 @@ struct CustomExercisesView: View {
     private func exerciseCard(_ exercise: ExerciseTemplate, palette: ResolvedPalette, isDark: Bool) -> some View {
         let isExpanded = expandedIds.contains(exercise.id)
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(exercise.name)
-                        .font(TrackHitTypography.cardTitle(size: 18))
-                        .kerning(-0.2)
-                        .foregroundStyle(palette.textColor)
-                    HStack(spacing: 8) {
-                        MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
-                        Text("\(exercise.defaultSets.count) default \(exercise.defaultSets.count == 1 ? "set" : "sets")")
-                            .font(TrackHitTypography.ui(size: 12, weight: .medium))
-                            .foregroundStyle(palette.textMutedColor)
+            HStack(spacing: 6) {
+                Button {
+                    HapticEngine.selection()
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                        if isExpanded { expandedIds.remove(exercise.id) }
+                        else { expandedIds.insert(exercise.id) }
                     }
-                }
+                } label: {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(exercise.name)
+                                .font(TrackHitTypography.cardTitle(size: 18))
+                                .kerning(-0.2)
+                                .foregroundStyle(palette.textColor)
+                                .multilineTextAlignment(.leading)
+                            HStack(spacing: 8) {
+                                MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
+                                Text("^[\(exercise.defaultSets.count) default set](inflect: true)")
+                                    .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                                    .foregroundStyle(palette.textMutedColor)
+                            }
+                        }
 
-                Spacer(minLength: 4)
+                        Spacer(minLength: 4)
+
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(palette.textSubtleColor)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(isExpanded ? "Collapses default sets" : "Expands default sets")
 
                 Menu {
                     Button {
@@ -216,6 +238,7 @@ struct CustomExercisesView: View {
                     Button(role: .destructive) {
                         HapticEngine.light()
                         exerciseToDelete = exercise
+                        showDeleteAlert = true
                     } label: {
                         Label("Delete Exercise", systemImage: "trash")
                     }
@@ -224,23 +247,11 @@ struct CustomExercisesView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(palette.textMutedColor)
                         .frame(width: 34, height: 30)
-                        .background(Capsule().fill(palette.surface2Color.opacity(isDark ? 0.75 : 0.9)))
-                        .frame(width: 42, height: 42)
-                        .contentShape(Rectangle())
+                        .background(palette.surface2Color.opacity(isDark ? 0.75 : 0.9), in: .capsule)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
                 }
                 .accessibilityLabel("Actions for \(exercise.name)")
-
-                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(palette.textSubtleColor)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                HapticEngine.selection()
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
-                    if isExpanded { expandedIds.remove(exercise.id) }
-                    else { expandedIds.insert(exercise.id) }
-                }
             }
 
             if isExpanded && !exercise.defaultSets.isEmpty {
@@ -258,14 +269,17 @@ struct CustomExercisesView: View {
 
                     ForEach(Array(exercise.defaultSets.enumerated()), id: \.offset) { si, set in
                         let convertedW = Calculations.convertWeight(set.weight, from: exercise.unitSaved, to: workoutStore.unit)
-                        let rStr = set.reps.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(set.reps))" : "\(set.reps)"
+                        let weightLabel = convertedW <= 0
+                            ? "BW"
+                            : "\(Calculations.formatWeight(convertedW, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)"
+                        let rStr = Calculations.formatReps(set.reps)
                         HStack {
                             Text("\(si + 1)")
                                 .font(TrackHitTypography.ui(size: 13, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.textMutedColor)
                                 .frame(width: 40, alignment: .leading)
-                            Text("\(Calculations.formatWeight(convertedW, unit: workoutStore.unit)) \(workoutStore.unit.rawValue)")
+                            Text(weightLabel)
                                 .font(TrackHitTypography.ui(size: 14, weight: .semibold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.accentColor)
@@ -280,7 +294,7 @@ struct CustomExercisesView: View {
                     }
                 }
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
+                .background(palette.surface2Color, in: .rect(cornerRadius: 12))
             }
         }
         .padding(16)
@@ -293,6 +307,7 @@ struct CustomExercisesView: View {
             }
             Button(role: .destructive) {
                 exerciseToDelete = exercise
+                showDeleteAlert = true
             } label: {
                 Label("Delete", systemImage: "trash")
             }
@@ -307,6 +322,7 @@ struct CustomExercisesView: View {
             Image(systemName: hasFilter ? "magnifyingglass" : "dumbbell")
                 .font(.system(size: 36, weight: .light))
                 .foregroundStyle(palette.textSubtleColor)
+                .accessibilityHidden(true)
             Text(hasFilter ? "No matching exercises" : "No custom exercises")
                 .font(TrackHitTypography.cardTitle(size: 20))
                 .foregroundStyle(palette.textColor)

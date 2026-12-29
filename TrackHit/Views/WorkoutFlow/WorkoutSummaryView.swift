@@ -3,17 +3,19 @@ import TrackHitCore
 
 struct WorkoutSummaryView: View {
     @Environment(ThemeStore.self) private var themeStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let workout: WorkoutSession
     let unit: WeightUnit
     let onClose: () -> Void
 
     @State private var shareItem: ShareItem?
     @State private var badgeAppeared = false
+    @State private var showExportError = false
 
-    private var stats: (isRest: Bool, totalSets: Int, totalVolume: Double, totalReps: Double, muscleGroups: [String]) {
+    private var stats: WorkoutSummaryStats {
         let exercises = workout.exercises
         if exercises.isEmpty {
-            return (true, 0, 0, 0, [])
+            return WorkoutSummaryStats(isRest: true, totalSets: 0, totalVolume: 0, totalReps: 0, muscleGroups: [])
         }
         var setsCount = 0
         var volume = 0.0
@@ -38,23 +40,18 @@ struct WorkoutSummaryView: View {
             }
         }
         let groups = Array(Set(exercises.map { $0.muscleGroup.lowercased() })).sorted()
-        return (false, setsCount, volume, reps, groups)
+        return WorkoutSummaryStats(isRest: false, totalSets: setsCount, totalVolume: volume, totalReps: reps, muscleGroups: groups)
     }
-
-    private static let summaryDateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "EEEE, MMM d, yyyy"
-        return f
-    }()
 
     private var formattedDate: String {
         guard let date = workout.resolvedDate else { return "" }
-        return Self.summaryDateFormatter.string(from: date)
+        return date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().year())
     }
 
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
+        let computedStats = stats
 
         ZStack {
             AmbientBackdrop(palette: palette, isDark: isDark)
@@ -69,8 +66,8 @@ struct WorkoutSummaryView: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(palette.textColor)
-                            .frame(width: 42, height: 42)
-                            .contentShape(Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
                     }
                     .trackHitGlass(in: Circle(), interactive: true)
                     .buttonStyle(.plain)
@@ -80,7 +77,7 @@ struct WorkoutSummaryView: View {
                     Spacer()
 
                     Button {
-                        shareSummary()
+                        shareSummary(stats: computedStats)
                     } label: {
                         Label("Share", systemImage: "square.and.arrow.up")
                             .font(TrackHitTypography.ui(size: 14, weight: .semibold))
@@ -96,11 +93,20 @@ struct WorkoutSummaryView: View {
                 .padding(.top, 12)
 
                 GeometryReader { geo in
-                    ScrollView(showsIndicators: false) {
+                    ScrollView {
                         VStack {
                             Spacer(minLength: 8)
-                            summaryCard(palette: palette, isDark: isDark)
-                                .padding(.horizontal, 16)
+                            WorkoutSummaryCardView(
+                                workout: workout,
+                                stats: computedStats,
+                                unit: unit,
+                                formattedDate: formattedDate,
+                                badgeAppeared: badgeAppeared,
+                                palette: palette,
+                                isDark: isDark,
+                                reduceMotion: reduceMotion
+                            )
+                            .padding(.horizontal, 16)
                             Spacer(minLength: 16)
                         }
                         .frame(minHeight: geo.size.height)
@@ -119,17 +125,14 @@ struct WorkoutSummaryView: View {
                         .foregroundStyle(palette.accentFgColor)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(palette.accentColor)
-                        )
+                        .background(palette.accentColor, in: .rect(cornerRadius: 18))
                         .shadow(
                             color: palette.accentColor.opacity(isDark ? 0.34 : 0.22),
                             radius: 14,
                             x: 0,
                             y: 6
                         )
-                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .contentShape(.rect(cornerRadius: 18))
                 }
                 .buttonStyle(PressScaleButtonStyle(scale: 0.97))
                 .padding(.horizontal, 16)
@@ -140,22 +143,73 @@ struct WorkoutSummaryView: View {
         .sheet(item: $shareItem) { item in
             ShareSheet(items: item.items)
         }
+        .alert("Unable to Share", isPresented: $showExportError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Could not generate the workout summary image. Please try again.")
+        }
         .onAppear {
+            guard !reduceMotion else {
+                badgeAppeared = true
+                return
+            }
             withAnimation(.spring(response: 0.55, dampingFraction: 0.72)) {
                 badgeAppeared = true
             }
         }
     }
 
-    private func summaryCard(palette: ResolvedPalette, isDark: Bool) -> some View {
-        let s = stats
-        let volInt = Int(s.totalVolume.rounded())
-        let formattedVol = NumberFormatter.localizedString(from: NSNumber(value: volInt), number: .decimal)
-        let repsInt = Int(s.totalReps.rounded())
-        let formattedReps = NumberFormatter.localizedString(from: NSNumber(value: repsInt), number: .decimal)
+    private func shareSummary(stats: WorkoutSummaryStats) {
+        HapticEngine.light()
+        let palette = themeStore.palette
+        let isDark = themeStore.isDark
+        let exportView = WorkoutSummaryCardView(
+            workout: workout,
+            stats: stats,
+            unit: unit,
+            formattedDate: formattedDate,
+            badgeAppeared: true,
+            palette: palette,
+            isDark: isDark,
+            reduceMotion: true
+        )
+        .padding(20)
+        .frame(width: 390)
+        .background(palette.backgroundColor)
+        if let url = ShareRenderer.renderPNG(view: exportView, scale: 3.0, fileName: "TrackHit-Workout.png") {
+            shareItem = ShareItem(items: [url])
+        } else {
+            showExportError = true
+        }
+    }
+}
+
+private struct WorkoutSummaryStats {
+    let isRest: Bool
+    let totalSets: Int
+    let totalVolume: Double
+    let totalReps: Double
+    let muscleGroups: [String]
+}
+
+private struct WorkoutSummaryCardView: View {
+    let workout: WorkoutSession
+    let stats: WorkoutSummaryStats
+    let unit: WeightUnit
+    let formattedDate: String
+    let badgeAppeared: Bool
+    let palette: ResolvedPalette
+    let isDark: Bool
+    let reduceMotion: Bool
+
+    var body: some View {
+        let volInt = Int(stats.totalVolume.rounded())
+        let formattedVol = volInt.formatted(.number)
+        let repsInt = Int(stats.totalReps.rounded())
+        let formattedReps = repsInt.formatted(.number)
         let showRepsTile = volInt == 0 && repsInt > 0
 
-        return VStack(spacing: 22) {
+        VStack(spacing: 22) {
             // Hero Trophy Medallion with Ambient Radial Glow
             ZStack {
                 Circle()
@@ -175,7 +229,7 @@ struct WorkoutSummaryView: View {
                 Circle()
                     .fill(palette.accentColor.opacity(isDark ? 0.18 : 0.14))
                     .frame(width: 86, height: 86)
-                    .overlay(
+                    .overlay {
                         Circle()
                             .strokeBorder(
                                 LinearGradient(
@@ -185,21 +239,23 @@ struct WorkoutSummaryView: View {
                                 ),
                                 lineWidth: 1.4
                             )
-                    )
+                    }
 
-                Image(systemName: s.isRest ? "moon.zzz.fill" : "trophy.fill")
+                Image(systemName: stats.isRest ? "moon.zzz.fill" : "trophy.fill")
                     .font(.system(size: 36, weight: .bold))
                     .foregroundStyle(palette.accentColor)
-                    .symbolEffect(.bounce, value: badgeAppeared)
+                    .symbolEffect(.bounce, value: reduceMotion ? false : badgeAppeared)
             }
             .padding(.top, 2)
+            .accessibilityHidden(true)
 
             VStack(spacing: 6) {
-                Text(s.isRest ? "Rest Day Logged" : "Workout Complete")
+                Text(stats.isRest ? "Rest Day Logged" : "Workout Complete")
                     .font(TrackHitTypography.display(size: 30))
                     .kerning(-0.5)
                     .foregroundStyle(palette.textColor)
-                Text(workout.routineName ?? (s.isRest ? "Active Recovery" : "Workout"))
+                    .accessibilityAddTraits(.isHeader)
+                Text(workout.routineName ?? (stats.isRest ? "Active Recovery" : "Workout"))
                     .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                     .foregroundStyle(palette.accentColor)
                 if workout.autoFinished == true {
@@ -209,7 +265,7 @@ struct WorkoutSummaryView: View {
                 }
             }
 
-            if s.isRest {
+            if stats.isRest {
                 Text("Recovery builds strength. Your consistency map stays honest.")
                     .font(TrackHitTypography.ui(size: 15))
                     .foregroundStyle(palette.textMutedColor)
@@ -218,22 +274,22 @@ struct WorkoutSummaryView: View {
             } else {
                 // 3 Frosted Telemetry Stat Cards
                 HStack(spacing: 10) {
-                    statTile(
+                    SummaryStatTile(
                         title: "TIME",
                         value: Calculations.formatDuration(workout.duration),
                         icon: "clock.fill",
                         palette: palette,
                         isDark: isDark
                     )
-                    statTile(
+                    SummaryStatTile(
                         title: "SETS",
-                        value: "\(s.totalSets)",
+                        value: "\(stats.totalSets)",
                         icon: "flame.fill",
                         palette: palette,
                         isDark: isDark
                     )
                     if showRepsTile {
-                        statTile(
+                        SummaryStatTile(
                             title: "REPS",
                             value: formattedReps,
                             subtitle: "bodyweight",
@@ -242,7 +298,7 @@ struct WorkoutSummaryView: View {
                             isDark: isDark
                         )
                     } else {
-                        statTile(
+                        SummaryStatTile(
                             title: "VOLUME",
                             value: formattedVol,
                             subtitle: unit.rawValue,
@@ -253,7 +309,7 @@ struct WorkoutSummaryView: View {
                     }
                 }
 
-                if !s.muscleGroups.isEmpty {
+                if !stats.muscleGroups.isEmpty {
                     VStack(spacing: 10) {
                         Text("TARGETED MUSCLES")
                             .font(TrackHitTypography.label())
@@ -261,7 +317,7 @@ struct WorkoutSummaryView: View {
                             .foregroundStyle(palette.textSubtleColor)
 
                         FlowWrapLayout(spacing: 6, alignment: .center) {
-                            ForEach(s.muscleGroups, id: \.self) { group in
+                            ForEach(stats.muscleGroups, id: \.self) { group in
                                 MuscleTagPill(group: group, isDark: isDark)
                             }
                         }
@@ -275,11 +331,11 @@ struct WorkoutSummaryView: View {
             // Footer
             HStack {
                 HStack(spacing: 7) {
-                    Image("BrandIconLight")
+                    Image(decorative: "BrandIconLight")
                         .resizable()
                         .scaledToFill()
                         .frame(width: 18, height: 18)
-                        .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
+                        .clipShape(.rect(cornerRadius: 4.5))
                     Text("TRACKHIT")
                         .font(TrackHitTypography.brand(size: 14))
                         .kerning(2.5)
@@ -294,19 +350,22 @@ struct WorkoutSummaryView: View {
         .padding(24)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 28)
     }
+}
 
-    private func statTile(
-        title: String,
-        value: String,
-        subtitle: String? = nil,
-        icon: String,
-        palette: ResolvedPalette,
-        isDark: Bool
-    ) -> some View {
+private struct SummaryStatTile: View {
+    let title: String
+    let value: String
+    var subtitle: String? = nil
+    let icon: String
+    let palette: ResolvedPalette
+    let isDark: Bool
+
+    var body: some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(palette.accentColor)
+                .accessibilityHidden(true)
             AnimatedStatNumber(
                 text: value,
                 font: TrackHitTypography.kpi(size: 22),
@@ -324,18 +383,5 @@ struct WorkoutSummaryView: View {
         .padding(.vertical, 14)
         .padding(.horizontal, 6)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 16, elevated: true)
-    }
-
-    private func shareSummary() {
-        HapticEngine.light()
-        let palette = themeStore.palette
-        let isDark = themeStore.isDark
-        let exportView = summaryCard(palette: palette, isDark: isDark)
-            .padding(20)
-            .frame(width: 390)
-            .background(palette.backgroundColor)
-        if let url = ShareRenderer.renderPNG(view: exportView, scale: 3.0, fileName: "TrackHit-Workout.png") {
-            shareItem = ShareItem(items: [url])
-        }
     }
 }

@@ -1,7 +1,58 @@
 import Foundation
 
-public enum PersistenceIO {
-    public static let queue = DispatchQueue(label: "com.trackhit.persistence", qos: .utility)
+public actor PersistenceActor {
+    private enum Command: Sendable {
+        case work(@Sendable (PersistenceStore) -> Void)
+        case loadOrMigrate(CheckedContinuation<LoadedStoreSnapshot, Never>)
+        case barrier(CheckedContinuation<Void, Never>)
+    }
+
+    public let store: PersistenceStore
+    private let continuation: AsyncStream<Command>.Continuation
+    private let worker: Task<Void, Never>
+
+    public init(store: PersistenceStore = PersistenceStore()) {
+        self.store = store
+        var capturedContinuation: AsyncStream<Command>.Continuation!
+        let stream = AsyncStream<Command>(bufferingPolicy: .unbounded) { cont in
+            capturedContinuation = cont
+        }
+        self.continuation = capturedContinuation
+        let localStore = store
+        self.worker = Task.detached(priority: .utility) {
+            for await command in stream {
+                switch command {
+                case .work(let op):
+                    op(localStore)
+                case .loadOrMigrate(let cont):
+                    cont.resume(returning: localStore.loadOrMigrate())
+                case .barrier(let cont):
+                    cont.resume()
+                }
+            }
+        }
+    }
+
+    deinit {
+        continuation.finish()
+        worker.cancel()
+    }
+
+    public nonisolated func enqueue(_ op: @escaping @Sendable (PersistenceStore) -> Void) {
+        continuation.yield(.work(op))
+    }
+
+    public func loadOrMigrate() async -> LoadedStoreSnapshot {
+        await withCheckedContinuation { cont in
+            continuation.yield(.loadOrMigrate(cont))
+        }
+    }
+
+    public func flush() async {
+        await withCheckedContinuation { cont in
+            continuation.yield(.barrier(cont))
+        }
+    }
 }
 
 public struct PersistedSettings: Codable, Sendable, Equatable {

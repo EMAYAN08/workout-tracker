@@ -20,6 +20,10 @@ struct ColorPickerSheet: View {
     @State private var didCommit = false
     @State private var suppressHexOnChange = false
 
+    private static let hueStops: [Color] = stride(from: 0.0, through: 360.0, by: 30.0).map {
+        Color(hex: ThemeTokens.hsvToHex(h: $0, s: 1, v: 1))
+    }
+
     private var previewHex: String {
         ThemeTokens.hsvToHex(h: hue, s: saturation, v: brightness).uppercased()
     }
@@ -33,17 +37,17 @@ struct ColorPickerSheet: View {
             ZStack {
                 AmbientBackdrop(palette: palette, isDark: isDark)
 
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     VStack(spacing: 18) {
                         // Live preview pill
                         HStack(spacing: 14) {
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .fill(Color(hex: activeHex))
                                 .frame(width: 68, height: 68)
-                                .overlay(
+                                .overlay {
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
-                                )
+                                }
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("LIVE PREVIEW")
                                     .font(TrackHitTypography.label())
@@ -87,7 +91,7 @@ struct ColorPickerSheet: View {
 
                                 Circle()
                                     .strokeBorder(Color.white, lineWidth: 2.5)
-                                    .background(Circle().fill(Color(hex: previewHex)))
+                                    .background(Color(hex: previewHex), in: .circle)
                                     .frame(width: 24, height: 24)
                                     .shadow(color: .black.opacity(0.4), radius: 3)
                                     .position(
@@ -95,57 +99,76 @@ struct ColorPickerSheet: View {
                                         y: CGFloat(1.0 - brightness) * h
                                     )
                             }
-                            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .contentShape(.rect(cornerRadius: 18, style: .continuous))
                             .gesture(
                                 DragGesture(minimumDistance: 0)
                                     .onChanged { value in
                                         saturation = max(0, min(1, Double(value.location.x / w)))
                                         brightness = max(0, min(1, 1.0 - Double(value.location.y / h)))
-                                        let next = previewHex
-                                        suppressHexOnChange = true
-                                        hexInput = next
-                                        hasModified = true
-                                        didCommit = false
-                                        onApply(next)
+                                        applyCurrentHSV()
                                     }
                             )
                         }
                         .frame(height: 210)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Saturation and brightness pad")
+                        .accessibilityValue("Saturation \(Int((saturation * 100).rounded())) percent, brightness \(Int((brightness * 100).rounded())) percent")
+                        .accessibilityAdjustableAction { direction in
+                            let step = 0.05
+                            switch direction {
+                            case .increment:
+                                brightness = min(1, brightness + step)
+                            case .decrement:
+                                brightness = max(0, brightness - step)
+                            @unknown default:
+                                break
+                            }
+                            applyCurrentHSV()
+                        }
 
                         // Hue Rainbow Slider
                         GeometryReader { geo in
                             let w = max(1, geo.size.width)
-                            let stops: [Color] = stride(from: 0.0, through: 360.0, by: 30.0).map {
-                                Color(hex: ThemeTokens.hsvToHex(h: $0, s: 1, v: 1))
-                            }
 
                             ZStack(alignment: .leading) {
                                 Capsule()
-                                    .fill(LinearGradient(colors: stops, startPoint: .leading, endPoint: .trailing))
+                                    .fill(LinearGradient(colors: Self.hueStops, startPoint: .leading, endPoint: .trailing))
                                     .frame(height: 24)
                                 Circle()
                                     .fill(Color(hex: ThemeTokens.hsvToHex(h: hue, s: 1, v: 1)))
                                     .frame(width: 28, height: 28)
-                                    .overlay(Circle().strokeBorder(Color.white, lineWidth: 2.5))
+                                    .overlay {
+                                        Circle().strokeBorder(Color.white, lineWidth: 2.5)
+                                    }
                                     .shadow(color: .black.opacity(0.35), radius: 3)
                                     .offset(x: max(0, min(w - 28, CGFloat(hue / 360.0) * (w - 28))))
                             }
                             .frame(maxHeight: .infinity)
-                            .contentShape(Rectangle())
+                            .contentShape(.rect)
                             .gesture(
                                 DragGesture(minimumDistance: 0)
                                     .onChanged { value in
                                         hue = max(0, min(359.9, Double(value.location.x / w) * 360.0))
-                                        let next = previewHex
-                                        suppressHexOnChange = true
-                                        hexInput = next
-                                        hasModified = true
-                                        didCommit = false
-                                        onApply(next)
+                                        applyCurrentHSV()
                                     }
                             )
                         }
-                        .frame(height: 32)
+                        .frame(height: 44)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Hue")
+                        .accessibilityValue("\(Int(hue.rounded())) degrees")
+                        .accessibilityAdjustableAction { direction in
+                            let step = 15.0
+                            switch direction {
+                            case .increment:
+                                hue = min(359.9, hue + step)
+                            case .decrement:
+                                hue = max(0, hue - step)
+                            @unknown default:
+                                break
+                            }
+                            applyCurrentHSV()
+                        }
 
                         // Hex Input Field
                         HStack(spacing: 12) {
@@ -209,13 +232,14 @@ struct ColorPickerSheet: View {
                                                 Circle()
                                                     .fill(Color(hex: hex))
                                                     .frame(width: 14, height: 14)
-                                                    .overlay(
+                                                    .overlay {
                                                         Circle()
                                                             .strokeBorder(
                                                                 isDark ? Color.white.opacity(0.28) : Color.black.opacity(0.18),
                                                                 lineWidth: 0.6
                                                             )
-                                                    )
+                                                    }
+                                                    .accessibilityHidden(true)
                                                 Text(hex)
                                                     .font(TrackHitTypography.ui(size: 12.5, weight: .semibold))
                                                     .monospacedDigit()
@@ -224,20 +248,22 @@ struct ColorPickerSheet: View {
                                             .padding(.horizontal, 11)
                                             .padding(.vertical, 8)
                                             .background(
-                                                Capsule(style: .continuous)
-                                                    .fill(isSelected ? palette.accentSoftFillColor : palette.surfaceColor)
+                                                isSelected ? palette.accentSoftFillColor : palette.surfaceColor,
+                                                in: .capsule(style: .continuous)
                                             )
-                                            .overlay(
+                                            .overlay {
                                                 Capsule(style: .continuous)
                                                     .strokeBorder(
                                                         isSelected ? palette.accentColor : palette.borderColor.opacity(isDark ? 0.65 : 0.85),
                                                         lineWidth: isSelected ? 1.2 : 0.7
                                                     )
-                                            )
-                                            .contentShape(Capsule(style: .continuous))
+                                            }
+                                            .frame(minHeight: 44)
+                                            .contentShape(.rect)
                                         }
                                         .buttonStyle(PressScaleButtonStyle(scale: 0.96))
                                         .accessibilityLabel("Recent color \(hex)")
+                                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                                     }
                                 }
                             }
@@ -260,7 +286,7 @@ struct ColorPickerSheet: View {
                         HapticEngine.success()
                         dismiss()
                     }
-                    .fontWeight(.bold)
+                    .bold()
                 }
             }
         }
@@ -280,6 +306,15 @@ struct ColorPickerSheet: View {
                 commitCurrentColor()
             }
         }
+    }
+
+    private func applyCurrentHSV() {
+        let next = previewHex
+        suppressHexOnChange = true
+        hexInput = next
+        hasModified = true
+        didCommit = false
+        onApply(next)
     }
 
     private func selectHex(_ hex: String, commitImmediately: Bool) {

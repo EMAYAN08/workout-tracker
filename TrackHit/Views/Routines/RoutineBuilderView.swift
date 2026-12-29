@@ -20,19 +20,7 @@ struct RoutineBuilderView: View {
     @State private var reorderState = ExerciseReorderState()
     @State private var isReorderMode = false
     @State private var savedExpandedBeforeReorder = Set<String>()
-
-    private var dialSetsBinding: Binding<[ActiveSet]> {
-        Binding(
-            get: {
-                guard dialExerciseIndex >= 0, dialExerciseIndex < exercises.count else { return [] }
-                return exercises[dialExerciseIndex].sets
-            },
-            set: { updated in
-                guard dialExerciseIndex >= 0, dialExerciseIndex < exercises.count else { return }
-                exercises[dialExerciseIndex].sets = updated
-            }
-        )
-    }
+    @State private var hasLoaded = false
 
     private var resolvedAccentHex: String {
         let resolver = RoutineColorResolver(routines: workoutStore.shownRoutines)
@@ -62,14 +50,15 @@ struct RoutineBuilderView: View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
         let dotColor = Color(hex: resolvedAccentHex)
+        let muscles = targetedMuscleGroups
 
         ZStack {
             NavigationStack {
                 ZStack {
                     AmbientBackdrop(palette: palette, isDark: isDark)
 
-                    ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 16) {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 16) {
                             // Name & Routine Identity Card
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack(spacing: 8) {
@@ -77,6 +66,7 @@ struct RoutineBuilderView: View {
                                         .fill(dotColor)
                                         .frame(width: 10, height: 10)
                                         .shadow(color: dotColor.opacity(0.45), radius: 4)
+                                        .accessibilityHidden(true)
                                     Text("ROUTINE NAME")
                                         .font(TrackHitTypography.label())
                                         .kerning(1.0)
@@ -96,19 +86,16 @@ struct RoutineBuilderView: View {
                                     .foregroundStyle(palette.textColor)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 12)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .fill(palette.surface2Color)
-                                    )
-                                    .overlay(
+                                    .background(palette.surface2Color, in: .rect(cornerRadius: 12))
+                                    .overlay {
                                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                                             .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
-                                    )
+                                    }
                                     .accessibilityIdentifier("routineBuilder.nameField")
 
-                                if !targetedMuscleGroups.isEmpty {
+                                if !muscles.isEmpty {
                                     FlowWrapLayout(spacing: 6) {
-                                        ForEach(targetedMuscleGroups, id: \.self) { group in
+                                        ForEach(muscles, id: \.self) { group in
                                             MuscleTagPill(group: group, isDark: isDark)
                                         }
                                     }
@@ -124,7 +111,8 @@ struct RoutineBuilderView: View {
                                         .font(.system(size: 30, weight: .semibold))
                                         .foregroundStyle(palette.accentColor)
                                         .frame(width: 60, height: 60)
-                                        .background(Circle().fill(palette.accentSoftFillColor))
+                                        .background(palette.accentSoftFillColor, in: .circle)
+                                        .accessibilityHidden(true)
 
                                     VStack(spacing: 5) {
                                         Text("Build Your Split")
@@ -147,6 +135,7 @@ struct RoutineBuilderView: View {
                                         .font(TrackHitTypography.label())
                                         .kerning(1.0)
                                         .foregroundStyle(palette.textSubtleColor)
+                                        .accessibilityAddTraits(.isHeader)
                                     Spacer()
                                     if exercises.count > 1 {
                                         ExerciseReorderTogglePill(
@@ -207,7 +196,7 @@ struct RoutineBuilderView: View {
                         Button("Save") {
                             saveRoutine()
                         }
-                        .fontWeight(.bold)
+                        .bold()
                         .trackHitGlassButton(prominent: true, tint: palette.accentColor)
                         .accessibilityIdentifier("routineBuilder.save")
                     }
@@ -225,7 +214,7 @@ struct RoutineBuilderView: View {
             if showDial && dialExerciseIndex < exercises.count {
                 TactilePlateDialSheet(
                     isPresented: $showDial,
-                    sets: dialSetsBinding,
+                    sets: exercises[dialExerciseIndex].sets,
                     activeSetIndex: $dialSetIndex,
                     activeField: $dialField,
                     exerciseName: exercises[dialExerciseIndex].name,
@@ -253,6 +242,8 @@ struct RoutineBuilderView: View {
             }
         }
         .onAppear {
+            guard !hasLoaded else { return }
+            hasLoaded = true
             loadInitial()
         }
     }
@@ -261,7 +252,7 @@ struct RoutineBuilderView: View {
         let isExpanded = expandedIds.contains(exercise.id)
         let isBeingDragged = reorderState.isDragging(exercise.id)
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 if exercises.count > 1 {
                     ExerciseDragHandle(
                         isDragging: isBeingDragged,
@@ -285,27 +276,60 @@ struct RoutineBuilderView: View {
                             }
                         },
                         onDragEnded: {
-                            if let finishedId = reorderState.endDrag() {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
-                                    reorderState.clearSettlingIfMatches(finishedId)
-                                }
+                            reorderState.endDrag { finishedId in
+                                reorderState.clearSettlingIfMatches(finishedId)
                             }
-                        }
+                        },
+                        onMoveUp: ei > 0 ? {
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                                moveExercise(from: ei, to: ei - 1)
+                            }
+                        } : nil,
+                        onMoveDown: ei < exercises.count - 1 ? {
+                            withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                                moveExercise(from: ei, to: ei + 1)
+                            }
+                        } : nil
                     )
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(exercise.name)
-                        .font(TrackHitTypography.cardTitle(size: 17))
-                        .foregroundStyle(palette.textColor)
-                    HStack(spacing: 8) {
-                        MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
-                        Text("\(exercise.sets.count) \(exercise.sets.count == 1 ? "set" : "sets")")
-                            .font(TrackHitTypography.ui(size: 12, weight: .medium))
-                            .foregroundStyle(palette.textMutedColor)
+                Button {
+                    HapticEngine.selection()
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                        if isExpanded {
+                            expandedIds.remove(exercise.id)
+                        } else {
+                            expandedIds.insert(exercise.id)
+                            if isReorderMode {
+                                isReorderMode = false
+                            }
+                        }
                     }
+                } label: {
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(exercise.name)
+                                .font(TrackHitTypography.cardTitle(size: 17))
+                                .foregroundStyle(palette.textColor)
+                                .multilineTextAlignment(.leading)
+                            HStack(spacing: 8) {
+                                MuscleTagPill(group: exercise.muscleGroup, isDark: isDark)
+                                Text("^[\(exercise.sets.count) set](inflect: true)")
+                                    .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                                    .foregroundStyle(palette.textMutedColor)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(palette.textSubtleColor)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                 }
-                Spacer(minLength: 4)
+                .buttonStyle(.plain)
+                .accessibilityHint(isExpanded ? "Collapses exercise sets" : "Expands exercise sets")
 
                 Menu {
                     Button(role: .destructive) {
@@ -319,36 +343,19 @@ struct RoutineBuilderView: View {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(palette.textMutedColor)
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
                 }
-
-                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(palette.textSubtleColor)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                HapticEngine.selection()
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
-                    if isExpanded {
-                        expandedIds.remove(exercise.id)
-                    } else {
-                        expandedIds.insert(exercise.id)
-                        if isReorderMode {
-                            isReorderMode = false
-                        }
-                    }
-                }
+                .accessibilityLabel("Options for \(exercise.name)")
             }
 
             if isExpanded {
                 VStack(spacing: 8) {
                     HStack {
-                        Text("SET").frame(width: 38, alignment: .leading)
+                        Text("SET").frame(width: 34, alignment: .leading)
                         Text(workoutStore.unit.rawValue.uppercased()).frame(maxWidth: .infinity)
                         Text("REPS").frame(maxWidth: .infinity)
-                        Color.clear.frame(width: 32)
+                        Color.clear.frame(width: 44)
                     }
                     .font(TrackHitTypography.ui(size: 10, weight: .bold))
                     .kerning(0.6)
@@ -363,7 +370,7 @@ struct RoutineBuilderView: View {
                                 .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(palette.textMutedColor)
-                                .frame(width: 38, alignment: .leading)
+                                .frame(width: 34, alignment: .leading)
 
                             let isBodyweightSet = set.weightText.isEmpty || set.weightValue <= 0
                             Button {
@@ -374,14 +381,16 @@ struct RoutineBuilderView: View {
                                     .monospacedDigit()
                                     .foregroundStyle(isBodyweightSet ? palette.textSubtleColor : palette.textColor)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 38)
-                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.surface2Color))
-                                    .overlay(
+                                    .frame(height: 44)
+                                    .background(palette.surface2Color, in: .rect(cornerRadius: 10))
+                                    .overlay {
                                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                                             .strokeBorder(isWeightFocused ? palette.accentColor : Color.clear, lineWidth: 1.5)
-                                    )
+                                    }
+                                    .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(isBodyweightSet ? "Set \(si + 1) weight, bodyweight" : "Set \(si + 1) weight, \(set.weightText) \(workoutStore.unit.rawValue)")
 
                             Button {
                                 openDial(exerciseIndex: ei, setIndex: si, field: .reps)
@@ -391,25 +400,29 @@ struct RoutineBuilderView: View {
                                     .monospacedDigit()
                                     .foregroundStyle(set.repsText.isEmpty ? palette.textSubtleColor : palette.textColor)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 38)
-                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.surface2Color))
-                                    .overlay(
+                                    .frame(height: 44)
+                                    .background(palette.surface2Color, in: .rect(cornerRadius: 10))
+                                    .overlay {
                                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                                             .strokeBorder(isRepsFocused ? palette.accentColor : Color.clear, lineWidth: 1.5)
-                                    )
+                                    }
+                                    .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Set \(si + 1) reps, \(set.repsText.isEmpty ? "0" : set.repsText)")
 
                             Button {
                                 removeSet(exerciseIndex: ei, setIndex: si)
                             } label: {
                                 Image(systemName: "minus.circle")
-                                    .font(.system(size: 15))
+                                    .font(.system(size: 16))
                                     .foregroundStyle(exercise.sets.count > 1 ? palette.textMutedColor : palette.textSubtleColor.opacity(0.35))
-                                    .frame(width: 32, height: 32)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                             .disabled(exercise.sets.count <= 1)
+                            .accessibilityLabel("Remove set \(si + 1)")
                         }
                     }
 
@@ -420,11 +433,9 @@ struct RoutineBuilderView: View {
                             .font(TrackHitTypography.ui(size: 13, weight: .semibold))
                             .foregroundStyle(palette.accentColor)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(palette.accentSoftFillColor)
-                            )
+                            .frame(height: 44)
+                            .background(palette.accentSoftFillColor, in: .rect(cornerRadius: 10))
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 2)

@@ -9,12 +9,40 @@ final class ThemeStore {
     var settings: ThemeSettings
     var schemeOverride: AppColorScheme?
 
-    private let persistence: PersistenceStore
-    private var saveTask: Task<Void, Never>?
+    private(set) var palette: ResolvedPalette
+    private(set) var lightPalette: ResolvedPalette
 
-    init(persistence: PersistenceStore = PersistenceStore()) {
+    @ObservationIgnored private let persistence: PersistenceStore
+    @ObservationIgnored private let persistenceActor: PersistenceActor
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+
+    init(
+        persistence: PersistenceStore = PersistenceStore(),
+        persistenceActor: PersistenceActor? = nil
+    ) {
         self.persistence = persistence
-        self.settings = .defaultSettings
+        self.persistenceActor = persistenceActor ?? PersistenceActor(store: persistence)
+        let initial = ThemeSettings.defaultSettings
+        self.settings = initial
+        self.palette = ThemeTokens.resolvePalette(
+            scheme: initial.scheme,
+            accentId: initial.accentId,
+            chartId: initial.accentId,
+            customAccentHex: initial.accentHex,
+            customChartHex: initial.accentHex,
+            highContrast: initial.highContrast
+        )
+        self.lightPalette = ThemeTokens.resolvePalette(
+            scheme: .light,
+            accentId: initial.accentId,
+            chartId: initial.accentId,
+            customAccentHex: initial.accentHex,
+            customChartHex: initial.accentHex
+        )
+    }
+
+    deinit {
+        saveTask?.cancel()
     }
 
     var effectiveScheme: AppColorScheme {
@@ -29,12 +57,20 @@ final class ThemeStore {
         settings.highContrast
     }
 
+    var highContrastSetting: Bool {
+        get { isHighContrast }
+        set {
+            HapticEngine.selection()
+            setHighContrast(newValue)
+        }
+    }
+
     var colorScheme: ColorScheme {
         isDark ? .dark : .light
     }
 
-    var palette: ResolvedPalette {
-        ThemeTokens.resolvePalette(
+    private func rebuildPalettes() {
+        let next = ThemeTokens.resolvePalette(
             scheme: effectiveScheme,
             accentId: settings.accentId,
             chartId: settings.accentId,
@@ -42,16 +78,19 @@ final class ThemeStore {
             customChartHex: settings.accentHex,
             highContrast: settings.highContrast
         )
-    }
-
-    var lightPalette: ResolvedPalette {
-        ThemeTokens.resolvePalette(
+        if next != palette {
+            palette = next
+        }
+        let nextLight = ThemeTokens.resolvePalette(
             scheme: .light,
             accentId: settings.accentId,
             chartId: settings.accentId,
             customAccentHex: settings.accentHex,
             customChartHex: settings.accentHex
         )
+        if nextLight != lightPalette {
+            lightPalette = nextLight
+        }
     }
 
     var currentThemeLabel: String {
@@ -72,11 +111,13 @@ final class ThemeStore {
     func applyLoaded(_ loaded: ThemeSettings, forcedScheme: AppColorScheme? = nil) {
         settings = loaded
         schemeOverride = forcedScheme
+        rebuildPalettes()
     }
 
     func setScheme(_ scheme: AppColorScheme) {
         schemeOverride = nil
         settings.scheme = scheme
+        rebuildPalettes()
         persistNow()
     }
 
@@ -87,12 +128,14 @@ final class ThemeStore {
     func setHighContrast(_ enabled: Bool) {
         guard settings.highContrast != enabled else { return }
         settings.highContrast = enabled
+        rebuildPalettes()
         persistNow()
     }
 
     func setThemeColor(id: String) {
         settings.accentId = id
         settings.chartId = id
+        rebuildPalettes()
         persistNow()
     }
 
@@ -106,6 +149,7 @@ final class ThemeStore {
         settings.chartId = ThemeTokens.customColorId
         settings.accentHex = normalized
         settings.chartHex = normalized
+        rebuildPalettes()
         persistDebounced()
     }
 
@@ -134,8 +178,7 @@ final class ThemeStore {
     private func persistNow() {
         saveTask?.cancel()
         let snapshot = settings
-        let store = persistence
-        PersistenceIO.queue.async {
+        persistenceActor.enqueue { store in
             var current = store.loadSettings()
             current.themeSettings = snapshot
             try? store.saveSettings(current)
@@ -145,11 +188,11 @@ final class ThemeStore {
     private func persistDebounced() {
         saveTask?.cancel()
         let snapshot = settings
-        let store = persistence
+        let actor = persistenceActor
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(180))
             guard !Task.isCancelled else { return }
-            PersistenceIO.queue.async {
+            actor.enqueue { store in
                 var current = store.loadSettings()
                 current.themeSettings = snapshot
                 try? store.saveSettings(current)

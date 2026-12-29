@@ -36,15 +36,15 @@ struct TrackHitApp: App {
         self.isDemoMode = demoMode
         self.forcedScheme = forced
 
-        let theme = ThemeStore()
-        let workout = WorkoutStore(themeStore: theme)
+        let persistence = PersistenceStore()
+        let persistenceActor = PersistenceActor(store: persistence)
+        let theme = ThemeStore(persistence: persistence, persistenceActor: persistenceActor)
+        let workout = WorkoutStore(themeStore: theme, persistence: persistence, persistenceActor: persistenceActor)
 
-        // Pre-sync persisted theme, audio, and haptic preferences before the first frame
+        // Pre-load persisted theme, audio, and haptic preferences before the first frame
         // so WelcomeSplashView honors user settings (and stays silent during -UITesting)
         // before its launch choreography triggers at t = 0.24s.
-        let savedSettings = PersistenceIO.queue.sync {
-            workout.persistence.loadSettings()
-        }
+        let savedSettings = persistence.loadSettings()
         theme.applyLoaded(savedSettings.themeSettings, forcedScheme: forced)
         workout.plateSoundEnabled = savedSettings.plateSoundEnabled
         workout.hapticsEnabled = savedSettings.hapticsEnabled
@@ -69,11 +69,12 @@ struct TrackHitApp: App {
                     .environment(themeStore)
                     .environment(workoutStore)
                     .environment(\.trackHitHighContrast, themeStore.isHighContrast)
-                    .preferredColorScheme(themeStore.colorScheme)
+                    .scrollIndicators(.hidden)
                     .tint(themeStore.palette.accentColor)
+                    .accessibilityHidden(showSplash)
                     .task {
                         guard !workoutStore.hydrated else { return }
-                        workoutStore.hydrate(
+                        await workoutStore.hydrate(
                             demoMode: isDemoMode,
                             forcedScheme: forcedScheme,
                             skipPermissions: isUITesting
@@ -105,12 +106,11 @@ struct TrackHitApp: App {
                     }
 
                 if showSplash {
-                    WelcomeSplashView(palette: themeStore.lightPalette, isDark: false) {
+                    WelcomeSplashView(palette: themeStore.lightPalette) {
                         withAnimation(.easeOut(duration: 0.4)) {
                             showSplash = false
                         }
                     }
-                    .preferredColorScheme(.light)
                     .id(splashReplayId)
                     .transition(.opacity)
                     .zIndex(100)
@@ -129,7 +129,7 @@ struct TrackHitApp: App {
         }
     }
 
-    // MARK: - Font Registration, Navigation Bar & ScrollView Appearance
+    // MARK: - Font Registration & Navigation Bar Appearance
 
     private static func ensureBrandFontRegistered() {
         let names = [
@@ -191,10 +191,5 @@ struct TrackHitApp: App {
         navBar.standardAppearance = clear
         navBar.scrollEdgeAppearance = clear
         navBar.compactAppearance = clear
-    }
-
-    private static func configureScrollViewAppearance() {
-        UIScrollView.appearance().showsVerticalScrollIndicator = false
-        UIScrollView.appearance().showsHorizontalScrollIndicator = false
     }
 }

@@ -269,14 +269,14 @@ public enum ExerciseCatalog {
     ]
 
     public static func search(query: String, customExercises: [ExerciseTemplate] = []) -> [ExerciseTemplate] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return [] }
 
         let customHits = customExercises.filter { ex in
-            ex.name.lowercased().contains(q) || ex.muscleGroup.lowercased().contains(q)
+            ex.name.localizedStandardContains(q) || ex.muscleGroup.localizedStandardContains(q)
         }
         let catalogHits = all.filter { ex in
-            ex.name.lowercased().contains(q) || ex.muscleGroup.lowercased().contains(q)
+            ex.name.localizedStandardContains(q) || ex.muscleGroup.localizedStandardContains(q)
         }
 
         var seen = Set<String>()

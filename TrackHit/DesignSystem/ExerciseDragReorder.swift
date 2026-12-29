@@ -88,15 +88,16 @@ struct ExerciseReorderState {
     }
 
     @MainActor
-    mutating func endDrag() -> String? {
-        guard let finishedId = draggingId else { return nil }
+    mutating func endDrag(onSettled: @escaping @MainActor (String) -> Void) {
+        guard let finishedId = draggingId else { return }
         HapticEngine.light()
         withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
             fingerDeltaY = 0
             accumulatedSlotShift = 0
             draggingId = nil
+        } completion: {
+            onSettled(finishedId)
         }
-        return finishedId
     }
 
     mutating func clearSettlingIfMatches(_ id: String) {
@@ -109,7 +110,6 @@ struct ExerciseReorderState {
 // MARK: - Lifted Card Visual & Offset Modifier
 
 private struct DraggableExerciseCardModifier: ViewModifier {
-    let id: String
     let isDragging: Bool
     let isElevated: Bool
     let fingerDeltaY: CGFloat
@@ -126,14 +126,14 @@ private struct DraggableExerciseCardModifier: ViewModifier {
             } action: { newHeight in
                 onHeightChange(newHeight)
             }
-            .overlay(
+            .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
                         isDragging ? accentColor.opacity(isDark ? 0.88 : 0.78) : Color.clear,
                         lineWidth: isDragging ? 1.5 : 0
                     )
                     .allowsHitTesting(false)
-            )
+            }
             .scaleEffect(isDragging ? 1.02 : 1.0)
             .shadow(
                 color: isDragging ? Color.black.opacity(isDark ? 0.48 : 0.18) : Color.clear,
@@ -159,13 +159,13 @@ extension View {
         isDark: Bool,
         onHeightChange: @escaping (CGFloat) -> Void
     ) -> some View {
-        modifier(
+        let dragging = state.isDragging(id)
+        return modifier(
             DraggableExerciseCardModifier(
-                id: id,
-                isDragging: state.isDragging(id),
+                isDragging: dragging,
                 isElevated: state.isElevated(id),
-                fingerDeltaY: state.fingerDeltaY,
-                accumulatedSlotShift: state.accumulatedSlotShift,
+                fingerDeltaY: dragging ? state.fingerDeltaY : 0,
+                accumulatedSlotShift: dragging ? state.accumulatedSlotShift : 0,
                 cornerRadius: cornerRadius,
                 accentColor: accentColor,
                 isDark: isDark,
@@ -187,6 +187,8 @@ struct ExerciseDragHandle: View {
     let onDragBegan: () -> Void
     let onDragChanged: (CGFloat) -> Void
     let onDragEnded: () -> Void
+    var onMoveUp: (() -> Void)? = nil
+    var onMoveDown: (() -> Void)? = nil
 
     var body: some View {
         ZStack {
@@ -206,10 +208,29 @@ struct ExerciseDragHandle: View {
                 onDragEnded: onDragEnded
             )
         }
-        .frame(width: 30, height: 42)
-        .contentShape(Rectangle())
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Reorder exercise")
-        .accessibilityHint("Drag up or down to rearrange exercise order")
+        .accessibilityHint("Drag up or down, or use actions to rearrange")
+        .modifier(OptionalMoveActionsModifier(onMoveUp: onMoveUp, onMoveDown: onMoveDown))
+    }
+}
+
+private struct OptionalMoveActionsModifier: ViewModifier {
+    let onMoveUp: (() -> Void)?
+    let onMoveDown: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityActions {
+                if let onMoveUp {
+                    Button("Move up", action: onMoveUp)
+                }
+                if let onMoveDown {
+                    Button("Move down", action: onMoveDown)
+                }
+            }
     }
 }
 
@@ -240,7 +261,7 @@ private struct ExerciseDragHandleOverlay: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
-        coordinator.stopAutoScroll()
+        coordinator.cancelIfPanning()
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
@@ -321,6 +342,14 @@ private struct ExerciseDragHandleOverlay: UIViewRepresentable {
             default:
                 break
             }
+        }
+
+        func cancelIfPanning() {
+            stopAutoScroll()
+            guard isPanning else { return }
+            isPanning = false
+            activeScrollView = nil
+            parent.onDragEnded()
         }
 
         private func emitDragDelta() {
@@ -407,18 +436,16 @@ struct ExerciseReorderTogglePill: View {
             .foregroundStyle(isReorderMode ? palette.accentFgColor : palette.textMutedColor)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(isReorderMode ? palette.accentColor : palette.surface2Color)
-            )
-            .overlay(
+            .background(isReorderMode ? palette.accentColor : palette.surface2Color, in: .capsule)
+            .overlay {
                 Capsule(style: .continuous)
                     .strokeBorder(
                         isReorderMode ? Color.clear : palette.borderColor.opacity(isDark ? 0.65 : 0.85),
                         lineWidth: 0.6
                     )
-            )
-            .contentShape(Capsule(style: .continuous))
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.96))
         .accessibilityLabel(isReorderMode ? "Done reordering exercises" : "Collapse cards to reorder exercises")

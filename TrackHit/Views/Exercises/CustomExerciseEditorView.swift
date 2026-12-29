@@ -15,6 +15,7 @@ struct CustomExerciseEditorView: View {
     @State private var showDial = false
     @State private var dialSetIndex = 0
     @State private var dialField: DialField = .weight
+    @State private var hasLoaded = false
 
     private let muscleOptions = ["chest", "back", "legs", "shoulders", "arms", "core", "cardio", "other"]
 
@@ -27,7 +28,7 @@ struct CustomExerciseEditorView: View {
                 ZStack {
                     AmbientBackdrop(palette: palette, isDark: isDark)
 
-                    ScrollView(showsIndicators: false) {
+                    ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             // Details card
                             VStack(alignment: .leading, spacing: 14) {
@@ -41,7 +42,7 @@ struct CustomExerciseEditorView: View {
                                         .foregroundStyle(palette.textColor)
                                         .padding(.horizontal, 14)
                                         .padding(.vertical, 12)
-                                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
+                                        .background(palette.surface2Color, in: .rect(cornerRadius: 12))
                                 }
 
                                 VStack(alignment: .leading, spacing: 6) {
@@ -58,7 +59,7 @@ struct CustomExerciseEditorView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
-                                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
+                                    .background(palette.surface2Color, in: .rect(cornerRadius: 12))
                                 }
                             }
                             .padding(16)
@@ -72,10 +73,10 @@ struct CustomExerciseEditorView: View {
                                     .foregroundStyle(palette.textSubtleColor)
 
                                 HStack {
-                                    Text("SET").frame(width: 38, alignment: .leading)
+                                    Text("SET").frame(width: 34, alignment: .leading)
                                     Text(workoutStore.unit.rawValue.uppercased()).frame(maxWidth: .infinity)
                                     Text("REPS").frame(maxWidth: .infinity)
-                                    Color.clear.frame(width: 32)
+                                    Color.clear.frame(width: 44)
                                 }
                                 .font(TrackHitTypography.ui(size: 10, weight: .bold))
                                 .kerning(0.6)
@@ -84,13 +85,14 @@ struct CustomExerciseEditorView: View {
                                 ForEach(Array(sets.enumerated()), id: \.element.id) { si, set in
                                     let isWeightFocused = showDial && dialSetIndex == si && dialField == .weight
                                     let isRepsFocused = showDial && dialSetIndex == si && dialField == .reps
+                                    let isBodyweightSet = set.weightText.isEmpty || set.weightValue <= 0
 
                                     HStack(spacing: 8) {
                                         Text("\(si + 1)")
                                             .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                             .monospacedDigit()
                                             .foregroundStyle(palette.textMutedColor)
-                                            .frame(width: 38, alignment: .leading)
+                                            .frame(width: 34, alignment: .leading)
 
                                         Button {
                                             HapticEngine.selection()
@@ -98,19 +100,21 @@ struct CustomExerciseEditorView: View {
                                             dialField = .weight
                                             withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) { showDial = true }
                                         } label: {
-                                            Text(set.weightText.isEmpty ? "0" : set.weightText)
-                                                .font(TrackHitTypography.ui(size: 15, weight: .semibold))
+                                            Text(isBodyweightSet ? "BW" : set.weightText)
+                                                .font(TrackHitTypography.ui(size: isBodyweightSet ? 13 : 15, weight: .semibold))
                                                 .monospacedDigit()
-                                                .foregroundStyle(palette.textColor)
+                                                .foregroundStyle(isBodyweightSet ? palette.textSubtleColor : palette.textColor)
                                                 .frame(maxWidth: .infinity)
-                                                .frame(height: 38)
-                                                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.surface2Color))
-                                                .overlay(
+                                                .frame(height: 44)
+                                                .background(palette.surface2Color, in: .rect(cornerRadius: 10))
+                                                .overlay {
                                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                                                         .strokeBorder(isWeightFocused ? palette.accentColor : Color.clear, lineWidth: 1.5)
-                                                )
+                                                }
+                                                .contentShape(.rect)
                                         }
                                         .buttonStyle(.plain)
+                                        .accessibilityLabel(isBodyweightSet ? "Set \(si + 1) weight, bodyweight" : "Set \(si + 1) weight, \(set.weightText) \(workoutStore.unit.rawValue)")
 
                                         Button {
                                             HapticEngine.selection()
@@ -123,25 +127,29 @@ struct CustomExerciseEditorView: View {
                                                 .monospacedDigit()
                                                 .foregroundStyle(palette.textColor)
                                                 .frame(maxWidth: .infinity)
-                                                .frame(height: 38)
-                                                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(palette.surface2Color))
-                                                .overlay(
+                                                .frame(height: 44)
+                                                .background(palette.surface2Color, in: .rect(cornerRadius: 10))
+                                                .overlay {
                                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                                                         .strokeBorder(isRepsFocused ? palette.accentColor : Color.clear, lineWidth: 1.5)
-                                                )
+                                                }
+                                                .contentShape(.rect)
                                         }
                                         .buttonStyle(.plain)
+                                        .accessibilityLabel("Set \(si + 1) reps, \(set.repsText.isEmpty ? "0" : set.repsText)")
 
                                         Button {
                                             removeSet(at: si)
                                         } label: {
                                             Image(systemName: "minus.circle")
-                                                .font(.system(size: 15))
+                                                .font(.system(size: 16))
                                                 .foregroundStyle(sets.count > 1 ? palette.textMutedColor : palette.textSubtleColor.opacity(0.35))
-                                                .frame(width: 32, height: 32)
+                                                .frame(width: 44, height: 44)
+                                                .contentShape(.rect)
                                         }
                                         .buttonStyle(.plain)
                                         .disabled(sets.count <= 1)
+                                        .accessibilityLabel("Remove set \(si + 1)")
                                     }
                                 }
 
@@ -152,8 +160,9 @@ struct CustomExerciseEditorView: View {
                                         .font(TrackHitTypography.ui(size: 14, weight: .bold))
                                         .foregroundStyle(palette.accentColor)
                                         .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 10)
-                                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accentSoftFillColor))
+                                        .frame(height: 44)
+                                        .background(palette.accentSoftFillColor, in: .rect(cornerRadius: 12))
+                                        .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -175,7 +184,7 @@ struct CustomExerciseEditorView: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") { save() }
-                            .fontWeight(.bold)
+                            .bold()
                             .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
@@ -184,7 +193,7 @@ struct CustomExerciseEditorView: View {
             if showDial {
                 TactilePlateDialSheet(
                     isPresented: $showDial,
-                    sets: $sets,
+                    sets: sets,
                     activeSetIndex: $dialSetIndex,
                     activeField: $dialField,
                     exerciseName: name.isEmpty ? "Exercise" : name,
@@ -197,6 +206,14 @@ struct CustomExerciseEditorView: View {
                     onToggleSound: {
                         workoutStore.setPlateSoundEnabled(!workoutStore.plateSoundEnabled)
                     },
+                    onMutate: { setIdx, field, value in
+                        guard sets.indices.contains(setIdx) else { return }
+                        if field == .weight {
+                            sets[setIdx].weightText = value
+                        } else {
+                            sets[setIdx].repsText = value
+                        }
+                    },
                     onAddSet: addSet,
                     onRemoveSet: removeSet
                 )
@@ -205,7 +222,9 @@ struct CustomExerciseEditorView: View {
             }
         }
         .onAppear {
-            if let existing = existing {
+            guard !hasLoaded else { return }
+            hasLoaded = true
+            if let existing {
                 name = existing.name
                 muscleGroup = existing.muscleGroup.lowercased()
                 let converted = existing.defaultSets.map { s in
@@ -240,7 +259,7 @@ struct CustomExerciseEditorView: View {
 
     private func save() {
         let convertedSets = sets.map { $0.toWorkoutSet() }
-        if let existing = existing {
+        if let existing {
             workoutStore.updateCustomExercise(
                 id: existing.id,
                 name: name,

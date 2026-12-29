@@ -3,8 +3,6 @@ import TrackHitCore
 
 struct WelcomeSplashView: View {
     let palette: ResolvedPalette
-    let isDark: Bool
-    let isReplay: Bool
     let onFinish: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -29,69 +27,65 @@ struct WelcomeSplashView: View {
 
     init(
         palette: ResolvedPalette,
-        isDark: Bool = false,
-        isReplay: Bool = false,
         onFinish: @escaping () -> Void
     ) {
         self.palette = palette
-        self.isDark = false
-        self.isReplay = isReplay
         self.onFinish = onFinish
     }
 
     var body: some View {
-        ZStack {
-            AmbientBackdrop(palette: palette, isDark: false)
+        Button(action: finishNow) {
+            ZStack {
+                AmbientBackdrop(palette: palette, isDark: false)
 
-            VStack(spacing: 24) {
-                Spacer()
+                VStack(spacing: 24) {
+                    Spacer()
 
-                AnimatedDumbbellLogoView(
-                    isDark: false,
-                    accentColor: palette.accentColor,
-                    handleProgress: handleProgress,
-                    plateProgress: plateProgress,
-                    vernierOffset: vernierOffset,
-                    vernierOpacity: vernierOpacity,
-                    settleOffsetY: settleOffsetY,
-                    glintProgress: glintProgress
-                )
-                .frame(maxWidth: 320)
-                .aspectRatio(344.0 / 190.0, contentMode: .fit)
-                .opacity(logoContainerOpacity)
+                    AnimatedDumbbellLogoView(
+                        isDark: false,
+                        accentColor: palette.accentColor,
+                        handleProgress: handleProgress,
+                        plateProgress: plateProgress,
+                        vernierOffset: vernierOffset,
+                        vernierOpacity: vernierOpacity,
+                        settleOffsetY: settleOffsetY,
+                        glintProgress: glintProgress
+                    )
+                    .frame(maxWidth: 320)
+                    .aspectRatio(344.0 / 190.0, contentMode: .fit)
+                    .opacity(logoContainerOpacity)
 
-                VStack(spacing: 10) {
-                    Text("TRACKHIT")
-                        .font(TrackHitTypography.brand(size: 34))
-                        .kerning(6.5)
-                        .foregroundStyle(palette.textColor)
-                        .opacity(wordmarkOpacity)
-                        .offset(y: wordmarkOffsetY)
+                    VStack(spacing: 10) {
+                        Text("TRACKHIT")
+                            .font(TrackHitTypography.brand(size: 34))
+                            .kerning(6.5)
+                            .foregroundStyle(palette.textColor)
+                            .opacity(wordmarkOpacity)
+                            .offset(y: wordmarkOffsetY)
 
-                    Text(phrase)
-                        .font(TrackHitTypography.ui(size: 15, weight: .medium))
-                        .foregroundStyle(palette.textMutedColor)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .frame(minHeight: 22)
-                        .padding(.horizontal, 40)
-                        .opacity(phraseOpacity)
-                        .offset(y: phraseOffsetY)
+                        Text(phrase)
+                            .font(TrackHitTypography.ui(size: 15, weight: .medium))
+                            .foregroundStyle(palette.textMutedColor)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .frame(minHeight: 22)
+                            .padding(.horizontal, 40)
+                            .opacity(phraseOpacity)
+                            .offset(y: phraseOffsetY)
+                    }
+
+                    Spacer()
+                    Spacer()
                 }
-
-                Spacer()
-                Spacer()
+                .opacity(exiting ? 0 : 1)
+                .scaleEffect(exiting && !reduceMotion ? 1.035 : 1.0)
             }
-            .opacity(exiting ? 0 : 1)
-            .scaleEffect(exiting ? 1.035 : 1.0)
+            .contentShape(.rect)
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            finishNow()
-        }
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
         .accessibilityLabel("TrackHit. \(phrase)")
         .accessibilityHint("Tap anywhere to continue")
+        .accessibilityAddTraits(.isModal)
         .task {
             await runChoreography()
         }

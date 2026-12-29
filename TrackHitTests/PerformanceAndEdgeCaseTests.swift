@@ -355,18 +355,15 @@ final class PerformanceAndEdgeCaseTests: XCTestCase {
     }
 
     @MainActor
-    func testRemoveSetRestTimerAndGhostExerciseHandling() {
+    func testRemoveSetRestTimerAndGhostExerciseHandling() async {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("TrackHitTests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        defer {
-            PersistenceIO.queue.sync {}
-            try? FileManager.default.removeItem(at: tempDir)
-        }
 
         let persistence = PersistenceStore(baseDirectory: tempDir)
-        let theme = ThemeStore(persistence: persistence)
-        let store = WorkoutStore(themeStore: theme, persistence: persistence)
+        let persistenceActor = PersistenceActor(store: persistence)
+        let theme = ThemeStore(persistence: persistence, persistenceActor: persistenceActor)
+        let store = WorkoutStore(themeStore: theme, persistence: persistence, persistenceActor: persistenceActor)
         store.plateSoundEnabled = false
         store.hapticsEnabled = false
         PlateAudioEngine.shared.isEnabled = false
@@ -430,5 +427,8 @@ final class PerformanceAndEdgeCaseTests: XCTestCase {
         XCTAssertEqual(saved?.exercises.map(\.id), ["bench"])
         XCTAssertEqual(saved?.exercises.first?.sets.count, 1)
         XCTAssertFalse(saved?.isRestDay ?? true)
+
+        await store.flushPersistence()
+        try? FileManager.default.removeItem(at: tempDir)
     }
 }

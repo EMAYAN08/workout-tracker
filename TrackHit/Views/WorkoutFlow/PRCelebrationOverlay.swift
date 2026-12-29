@@ -2,9 +2,8 @@ import SwiftUI
 import TrackHitCore
 
 struct PRCelebrationOverlay: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let event: PersonalRecordEvent
-    let palette: ResolvedPalette
-    let isDark: Bool
     let onDismiss: () -> Void
 
     @State private var haloScale: CGFloat = 0.6
@@ -18,25 +17,30 @@ struct PRCelebrationOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.62)
-                .ignoresSafeArea()
-                .onTapGesture {
-                    onDismiss()
-                }
+            Button(action: onDismiss) {
+                Color.black.opacity(0.62)
+                    .ignoresSafeArea()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss personal record")
 
             ZStack {
                 // Expanding halo ring
-                Circle()
-                    .strokeBorder(gold.opacity(haloOpacity), lineWidth: 2.5)
-                    .frame(width: 240, height: 240)
-                    .scaleEffect(haloScale)
-                    .allowsHitTesting(false)
+                if !reduceMotion {
+                    Circle()
+                        .strokeBorder(gold.opacity(haloOpacity), lineWidth: 2.5)
+                        .frame(width: 240, height: 240)
+                        .scaleEffect(haloScale)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
 
                 VStack(spacing: 18) {
                     HStack {
                         HStack(spacing: 6) {
                             Image(systemName: "sparkles")
                                 .foregroundStyle(gold)
+                                .accessibilityHidden(true)
                             Text("NEW PERSONAL RECORD")
                                 .font(TrackHitTypography.ui(size: 11, weight: .bold))
                                 .kerning(1.2)
@@ -48,9 +52,9 @@ struct PRCelebrationOverlay: View {
                                 .font(.system(size: 13, weight: .bold))
                                 .foregroundStyle(Color.white.opacity(0.85))
                                 .frame(width: 32, height: 32)
-                                .background(Circle().fill(Color.white.opacity(0.14)))
+                                .background(Color.white.opacity(0.14), in: .circle)
                                 .frame(width: 44, height: 44)
-                                .contentShape(Circle())
+                                .contentShape(.circle)
                         }
                         .buttonStyle(.plain)
                         .padding(-8)
@@ -82,6 +86,7 @@ struct PRCelebrationOverlay: View {
                                 )
                             )
                     }
+                    .accessibilityHidden(true)
 
                     VStack(spacing: 4) {
                         Text(event.name)
@@ -177,10 +182,7 @@ struct PRCelebrationOverlay: View {
                     }
                     .padding(.vertical, 12)
                     .padding(.horizontal, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(Color.white.opacity(0.08))
-                    )
+                    .background(Color.white.opacity(0.08), in: .rect(cornerRadius: 16))
 
                     // 5-second countdown progress bar
                     GeometryReader { geo in
@@ -193,29 +195,31 @@ struct PRCelebrationOverlay: View {
                         }
                     }
                     .frame(height: 4)
+                    .accessibilityHidden(true)
                 }
                 .padding(22)
-                .background(
+                .background {
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
                         .fill(Color(hex: "#14120C").opacity(0.92))
-                        .overlay(
-                            // Geometry-driven diagonal gold sheen sweep
-                            GeometryReader { geo in
-                                Rectangle()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [.clear, gold.opacity(0.22), .clear],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
+                        .overlay {
+                            if !reduceMotion {
+                                GeometryReader { geo in
+                                    Rectangle()
+                                        .fill(
+                                            LinearGradient(
+                                                colors: [.clear, gold.opacity(0.22), .clear],
+                                                startPoint: .leading,
+                                                endPoint: .trailing
+                                            )
                                         )
-                                    )
-                                    .frame(width: max(80, geo.size.width * 0.28), height: geo.size.height * 1.6)
-                                    .rotationEffect(.degrees(24))
-                                    .offset(x: geo.size.width * sheenProgress, y: -geo.size.height * 0.3)
+                                        .frame(width: max(80, geo.size.width * 0.28), height: geo.size.height * 1.6)
+                                        .rotationEffect(.degrees(24))
+                                        .offset(x: geo.size.width * sheenProgress, y: -geo.size.height * 0.3)
+                                }
                             }
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                        .overlay(
+                        }
+                        .clipShape(.rect(cornerRadius: 28))
+                        .overlay {
                             RoundedRectangle(cornerRadius: 28, style: .continuous)
                                 .strokeBorder(
                                     LinearGradient(
@@ -225,29 +229,35 @@ struct PRCelebrationOverlay: View {
                                     ),
                                     lineWidth: 1.5
                                 )
-                        )
-                )
+                        }
+                }
                 .shadow(color: gold.opacity(0.32), radius: 28, x: 0, y: 12)
                 .padding(.horizontal, 24)
-                .scaleEffect(cardScale)
-                .onTapGesture {
-                    onDismiss()
-                }
+                .scaleEffect(reduceMotion ? 1.0 : cardScale)
+                .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape) { onDismiss() }
             }
         }
         .task {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.72)) {
+            if reduceMotion {
                 cardScale = 1.0
-            }
-            withAnimation(.easeOut(duration: 1.1)) {
-                haloScale = 1.65
                 haloOpacity = 0.0
-            }
-            withAnimation(.easeInOut(duration: 1.1).delay(0.15)) {
                 sheenProgress = 1.35
-            }
-            withAnimation(.linear(duration: 5.0)) {
                 progress = 0.0
+            } else {
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.72)) {
+                    cardScale = 1.0
+                }
+                withAnimation(.easeOut(duration: 1.1)) {
+                    haloScale = 1.65
+                    haloOpacity = 0.0
+                }
+                withAnimation(.easeInOut(duration: 1.1).delay(0.15)) {
+                    sheenProgress = 1.35
+                }
+                withAnimation(.linear(duration: 5.0)) {
+                    progress = 0.0
+                }
             }
             try? await Task.sleep(for: .seconds(5))
             if !Task.isCancelled {

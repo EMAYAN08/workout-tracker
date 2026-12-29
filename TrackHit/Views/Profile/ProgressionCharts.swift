@@ -7,6 +7,7 @@ import TrackHitCore
 struct ProgressionChartCard: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
+    @Environment(\.calendar) private var envCalendar
 
     @State private var selectedExerciseId: String = ""
     @State private var metric: ProgressionMetric = .e1rm
@@ -14,11 +15,11 @@ struct ProgressionChartCard: View {
     @State private var range: ChartRange = .m3
     @State private var selectedBucketKey: String?
     @State private var cachedExercises: [(id: String, name: String)] = []
+    @State private var cachedActiveExerciseId: String = ""
     @State private var cachedHasWeighted: Bool = true
     @State private var cachedSeries: [ChartBucket] = []
     @State private var cachedKeysToShow: [String] = []
     @State private var cachedPeakValue: Double? = nil
-    @State private var lastCacheKey: String = ""
 
     private enum ProgressionMetric: String, CaseIterable, Identifiable {
         case e1rm
@@ -42,11 +43,32 @@ struct ProgressionChartCard: View {
         }
     }
 
-    private var seriesCacheKey: String {
-        let hist = workoutStore.shownHistory
-        let headId = hist.first?.id ?? ""
-        let headTs = hist.first?.timestamp ?? ""
-        return "\(hist.count)|\(headId)|\(headTs)|\(workoutStore.useMock)|\(workoutStore.unit.rawValue)|\(range.rawValue)|\(metric.rawValue)|\(selectedExerciseId)"
+    private struct SeriesCacheKey: Equatable {
+        let historyRevision: Int
+        let unit: WeightUnit
+        let range: ChartRange
+        let metric: ProgressionMetric
+        let selectedExerciseId: String
+        let calendarIdentifier: Calendar.Identifier
+        let timeZoneIdentifier: String
+    }
+
+    private var mondayCalendar: Calendar {
+        var cal = envCalendar
+        cal.firstWeekday = 2
+        return cal
+    }
+
+    private var seriesCacheKey: SeriesCacheKey {
+        SeriesCacheKey(
+            historyRevision: workoutStore.historyRevision,
+            unit: workoutStore.unit,
+            range: range,
+            metric: metric,
+            selectedExerciseId: selectedExerciseId,
+            calendarIdentifier: envCalendar.identifier,
+            timeZoneIdentifier: envCalendar.timeZone.identifier
+        )
     }
 
     private func computeAvailableExercises() -> [(id: String, name: String)] {
@@ -131,36 +153,40 @@ struct ProgressionChartCard: View {
                 points.append(ChartPoint(date: date, value: val))
             }
         }
-        return ChartRangeUtils.seriesFromWorkouts(points: points, range: range, reduce: .max)
+        return ChartRangeUtils.seriesFromWorkouts(
+            points: points,
+            range: range,
+            reduce: .max,
+            calendar: mondayCalendar
+        )
     }
 
-    private func refreshCache(for key: String) {
+    private func refreshCache() {
         let exercises = computeAvailableExercises()
         let exId = resolveExerciseId(from: exercises)
         let hasWeighted = exerciseHasWeightedHistory(exId)
         let activeMetric = resolvedMetric(hasWeighted: hasWeighted)
         let data = computeSeries(exerciseId: exId, activeMetric: activeMetric)
         cachedExercises = exercises
+        cachedActiveExerciseId = exId
         cachedHasWeighted = hasWeighted
         cachedSeries = data
         cachedKeysToShow = chartThinnedKeys(data)
         cachedPeakValue = data.map(\.value).max()
-        lastCacheKey = key
     }
 
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let cacheKey = seriesCacheKey
-        let exercises = lastCacheKey == cacheKey ? cachedExercises : computeAvailableExercises()
-        let activeExId = resolveExerciseId(from: exercises)
+        let exercises = cachedExercises
+        let activeExId = cachedActiveExerciseId
         let activeExName = exercises.first(where: { $0.id == activeExId })?.name ?? "Exercise"
-        let hasWeighted = lastCacheKey == cacheKey ? cachedHasWeighted : exerciseHasWeightedHistory(activeExId)
+        let hasWeighted = cachedHasWeighted
         let activeMetric = resolvedMetric(hasWeighted: hasWeighted)
         let menuMetrics = availableMetrics(hasWeighted: hasWeighted)
-        let data = lastCacheKey == cacheKey ? cachedSeries : computeSeries(exerciseId: activeExId, activeMetric: activeMetric)
-        let keysToShow = lastCacheKey == cacheKey ? cachedKeysToShow : chartThinnedKeys(data)
-        let peakValue = lastCacheKey == cacheKey ? cachedPeakValue : data.map(\.value).max()
+        let data = cachedSeries
+        let keysToShow = cachedKeysToShow
+        let peakValue = cachedPeakValue
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
         let lineColor = (activeMetric == .maxWeight || activeMetric == .bestReps) ? palette.accentColor : palette.chartAccentColor
 
@@ -198,16 +224,20 @@ struct ProgressionChartCard: View {
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(palette.textMutedColor)
+                            .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 32)
-                    .background(Capsule(style: .continuous).fill(palette.surfaceColor))
-                    .overlay(
+                    .background(palette.surfaceColor, in: .capsule(style: .continuous))
+                    .overlay {
                         Capsule(style: .continuous)
                             .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
-                    )
-                    .contentShape(Capsule())
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                 }
+                .accessibilityLabel("Progression metric")
+                .accessibilityValue(activeMetric.label)
                 .accessibilityIdentifier("progression.metricMenu")
             }
 
@@ -215,7 +245,7 @@ struct ProgressionChartCard: View {
                 if !exercises.isEmpty || (peakValue ?? 0) > 0 {
                     HStack(spacing: 8) {
                         if !exercises.isEmpty {
-                            chartExerciseMenu(
+                            ChartExerciseMenu(
                                 exercises: exercises,
                                 selectedId: activeExId,
                                 selectedName: activeExName,
@@ -247,7 +277,7 @@ struct ProgressionChartCard: View {
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(Capsule(style: .continuous).fill(palette.surface2Color))
+                            .background(palette.surface2Color, in: .capsule(style: .continuous))
                         }
                     }
                 }
@@ -255,7 +285,7 @@ struct ProgressionChartCard: View {
                 RangePillsControl(selection: $range, palette: palette, isDark: isDark)
 
                 if data.isEmpty {
-                    emptyChartPlaceholder(
+                    EmptyChartPlaceholder(
                         text: exercises.isEmpty ? "Log workouts to see progression." : "No data in this range.",
                         palette: palette
                     )
@@ -285,6 +315,8 @@ struct ProgressionChartCard: View {
                             .interpolationMethod(.catmullRom)
                             .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                             .foregroundStyle(lineColor)
+                            .accessibilityLabel(bucket.fullDate)
+                            .accessibilityValue(formatMetricValue(bucket.value, metric: activeMetric))
 
                             if let sel = selectedBucket, sel.key == bucket.key {
                                 RuleMark(x: .value("Selected", sel.key))
@@ -330,7 +362,7 @@ struct ProgressionChartCard: View {
                         .frame(height: 204)
 
                         if let sel = selectedBucket {
-                            chartTooltip(
+                            ChartTooltip(
                                 title: sel.fullDate,
                                 value: formatMetricValue(sel.value, metric: activeMetric),
                                 palette: palette
@@ -342,11 +374,8 @@ struct ProgressionChartCard: View {
             .padding(16)
             .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
         }
-        .onAppear {
-            refreshCache(for: cacheKey)
-        }
-        .onChange(of: cacheKey) { _, newKey in
-            refreshCache(for: newKey)
+        .task(id: seriesCacheKey) {
+            refreshCache()
         }
     }
 }
@@ -369,69 +398,84 @@ func chartThinnedKeys(_ data: [ChartBucket], maxLabels: Int = 5) -> [String] {
     return out
 }
 
-@ViewBuilder
-private func chartExerciseMenu(
-    exercises: [(id: String, name: String)],
-    selectedId: String,
-    selectedName: String,
-    palette: ResolvedPalette,
-    onSelect: @escaping (String) -> Void
-) -> some View {
-    Menu {
-        ForEach(exercises, id: \.id) { ex in
-            Button {
-                HapticEngine.selection()
-                onSelect(ex.id)
-            } label: {
-                if ex.id == selectedId {
-                    Label(ex.name, systemImage: "checkmark")
-                } else {
-                    Text(ex.name)
+private struct ChartExerciseMenu: View {
+    let exercises: [(id: String, name: String)]
+    let selectedId: String
+    let selectedName: String
+    let palette: ResolvedPalette
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(exercises, id: \.id) { ex in
+                Button {
+                    HapticEngine.selection()
+                    onSelect(ex.id)
+                } label: {
+                    if ex.id == selectedId {
+                        Label(ex.name, systemImage: "checkmark")
+                    } else {
+                        Text(ex.name)
+                    }
                 }
             }
+        } label: {
+            HStack(spacing: 6) {
+                Text(selectedName)
+                    .font(TrackHitTypography.ui(size: 13, weight: .semibold))
+                    .foregroundStyle(palette.textColor)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(palette.textMutedColor)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 34)
+            .background(palette.surface2Color, in: .capsule(style: .continuous))
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
-    } label: {
-        HStack(spacing: 6) {
-            Text(selectedName)
-                .font(TrackHitTypography.ui(size: 13, weight: .semibold))
-                .foregroundStyle(palette.textColor)
-                .lineLimit(1)
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 10, weight: .bold))
+        .accessibilityLabel("Exercise")
+        .accessibilityValue(selectedName)
+    }
+}
+
+struct EmptyChartPlaceholder: View {
+    let text: String
+    let palette: ResolvedPalette
+
+    var body: some View {
+        Text(text)
+            .font(TrackHitTypography.ui(size: 15))
+            .foregroundStyle(palette.textSubtleColor)
+            .frame(maxWidth: .infinity)
+            .frame(height: 160)
+    }
+}
+
+struct ChartTooltip: View {
+    let title: String
+    let value: String
+    let palette: ResolvedPalette
+    var valueColor: Color? = nil
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(title)
+                .font(TrackHitTypography.ui(size: 10, weight: .medium))
                 .foregroundStyle(palette.textMutedColor)
+            Text(value)
+                .font(TrackHitTypography.ui(size: 14, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(valueColor ?? palette.textColor)
         }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 34)
-        .background(Capsule(style: .continuous).fill(palette.surface2Color))
-        .overlay(
-            Capsule(style: .continuous)
-                .strokeBorder(palette.borderColor.opacity(0.6), lineWidth: 0.5)
-        )
-        .frame(minHeight: 40)
-        .contentShape(Rectangle())
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .trackHitGlass(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
-}
-
-@ViewBuilder
-private func emptyChartPlaceholder(text: String, palette: ResolvedPalette) -> some View {
-    Text(text)
-        .font(TrackHitTypography.ui(size: 15))
-        .foregroundStyle(palette.textSubtleColor)
-        .frame(maxWidth: .infinity)
-        .frame(height: 160)
-}
-
-private func chartTooltip(title: String, value: String, palette: ResolvedPalette) -> some View {
-    VStack(alignment: .trailing, spacing: 2) {
-        Text(title)
-            .font(TrackHitTypography.ui(size: 10, weight: .medium))
-            .foregroundStyle(palette.textMutedColor)
-        Text(value)
-            .font(TrackHitTypography.ui(size: 14, weight: .bold))
-            .monospacedDigit()
-            .foregroundStyle(palette.textColor)
-    }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 6)
-    .trackHitGlass(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 }

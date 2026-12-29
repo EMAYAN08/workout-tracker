@@ -11,39 +11,50 @@ struct ExerciseSearchSheet: View {
     @State private var query = ""
     @State private var selectedGroup: String = "all"
     @State private var customMuscleGroup: String = "chest"
+    @State private var cachedResults: [ExerciseTemplate] = []
 
     private let filterGroups = ["all", "chest", "back", "legs", "shoulders", "arms", "core", "cardio", "other"]
     private let muscleOptions = ["chest", "back", "legs", "shoulders", "arms", "core", "cardio", "other"]
 
-    private var filteredResults: [ExerciseTemplate] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    private struct SearchCacheKey: Equatable {
+        let query: String
+        let selectedGroup: String
+        let customExercises: [ExerciseTemplate]
+    }
+
+    private func computeFilteredResults(key: SearchCacheKey) -> [ExerciseTemplate] {
+        let trimmed = key.query.trimmingCharacters(in: .whitespacesAndNewlines)
         let pool: [ExerciseTemplate]
         if trimmed.isEmpty {
-            // Show custom exercises first, then full 263 catalog
             var seen = Set<String>()
             var combined: [ExerciseTemplate] = []
-            for ex in workoutStore.shownExercises + ExerciseCatalog.all {
-                let key = ex.name.lowercased()
-                if !seen.contains(key) {
-                    seen.insert(key)
+            for ex in key.customExercises + ExerciseCatalog.all {
+                let nameKey = ex.name.lowercased()
+                if !seen.contains(nameKey) {
+                    seen.insert(nameKey)
                     combined.append(ex)
                 }
             }
             pool = combined
         } else {
-            pool = ExerciseCatalog.search(query: trimmed, customExercises: workoutStore.shownExercises)
+            pool = ExerciseCatalog.search(query: trimmed, customExercises: key.customExercises)
         }
 
-        if selectedGroup == "all" {
+        if key.selectedGroup == "all" {
             return pool
         }
-        return pool.filter { $0.muscleGroup.lowercased() == selectedGroup }
+        return pool.filter { $0.muscleGroup.lowercased() == key.selectedGroup }
     }
 
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cacheKey = SearchCacheKey(
+            query: query,
+            selectedGroup: selectedGroup,
+            customExercises: workoutStore.shownExercises
+        )
 
         NavigationStack {
             ZStack {
@@ -54,6 +65,7 @@ struct ExerciseSearchSheet: View {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass")
                             .foregroundStyle(palette.textSubtleColor)
+                            .accessibilityHidden(true)
                         TextField("Search 263+ exercises...", text: $query)
                             .foregroundStyle(palette.textColor)
                             .autocorrectionDisabled()
@@ -64,18 +76,23 @@ struct ExerciseSearchSheet: View {
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
                                     .foregroundStyle(palette.textSubtleColor)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(.circle)
                             }
                             .buttonStyle(.plain)
+                            .padding(.vertical, -10)
+                            .padding(.trailing, -10)
+                            .accessibilityLabel("Clear search")
                         }
                     }
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
+                    .frame(minHeight: 44)
                     .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 14)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
 
                     // Horizontal Muscle Filter Chips
-                    ScrollView(.horizontal, showsIndicators: false) {
+                    ScrollView(.horizontal) {
                         HStack(spacing: 8) {
                             ForEach(filterGroups, id: \.self) { group in
                                 let isSelected = selectedGroup == group
@@ -89,19 +106,22 @@ struct ExerciseSearchSheet: View {
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 7)
                                         .background(
-                                            Capsule(style: .continuous)
-                                                .fill(isSelected ? palette.accentColor : palette.surfaceColor)
+                                            isSelected ? palette.accentColor : palette.surfaceColor,
+                                            in: .capsule
                                         )
-                                        .overlay(
+                                        .overlay {
                                             Capsule(style: .continuous)
                                                 .strokeBorder(palette.borderColor.opacity(isSelected ? 0 : 0.7), lineWidth: 0.6)
-                                        )
+                                        }
+                                        .frame(minHeight: 44)
+                                        .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
                             }
                         }
                         .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, 4)
                     }
                     .scrollIndicators(.hidden)
 
@@ -113,6 +133,7 @@ struct ExerciseSearchSheet: View {
                                     HStack {
                                         Image(systemName: "plus.square.fill")
                                             .foregroundStyle(palette.accentColor)
+                                            .accessibilityHidden(true)
                                         Text("Create \"\(trimmedQuery)\"")
                                             .font(TrackHitTypography.ui(size: 15, weight: .semibold))
                                             .foregroundStyle(palette.textColor)
@@ -150,7 +171,7 @@ struct ExerciseSearchSheet: View {
                         }
 
                         Section {
-                            ForEach(filteredResults) { exercise in
+                            ForEach(cachedResults) { exercise in
                                 Button {
                                     HapticEngine.light()
                                     onSelect(exercise)
@@ -167,9 +188,10 @@ struct ExerciseSearchSheet: View {
                                         Image(systemName: "plus.circle")
                                             .font(.system(size: 19))
                                             .foregroundStyle(palette.accentColor)
+                                            .accessibilityHidden(true)
                                     }
                                     .padding(.vertical, 4)
-                                    .contentShape(Rectangle())
+                                    .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityIdentifier("exerciseSearch.row.\(exercise.id)")
@@ -181,6 +203,9 @@ struct ExerciseSearchSheet: View {
                     .scrollContentBackground(.hidden)
                     .scrollIndicators(.hidden)
                 }
+            }
+            .task(id: cacheKey) {
+                cachedResults = computeFilteredResults(key: cacheKey)
             }
             .navigationTitle("Add Exercise")
             .navigationBarTitleDisplayMode(.inline)

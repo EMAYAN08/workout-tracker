@@ -4,109 +4,162 @@ import TrackHitCore
 struct CalendarView: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
+    @Environment(\.calendar) private var envCalendar
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var monthOffset = 0
     @State private var spotlightKey: String?
+    @State private var cachedState = CalendarSnapshot.empty
 
     private let weekdays = ["M", "T", "W", "T", "F", "S", "S"]
 
-    private var calendar: Calendar {
-        var cal = Calendar.current
+    private struct CalendarCacheKey: Equatable {
+        let historyRevision: Int
+        let monthOffset: Int
+        let routineSignature: String
+        let restColorHex: String
+        let calendarIdentifier: Calendar.Identifier
+        let timeZoneIdentifier: String
+    }
+
+    private struct CalendarCellItem: Identifiable {
+        let id: String
+        let date: Date?
+    }
+
+    private struct CalendarSnapshot {
+        let monthTitle: String
+        let today: Date
+        let cells: [CalendarCellItem]
+        let workoutsByDay: [String: [WorkoutSession]]
+        let legend: [RoutineLegendEntry]
+        let resolver: RoutineColorResolver
+
+        static let empty = CalendarSnapshot(
+            monthTitle: "",
+            today: .now,
+            cells: [],
+            workoutsByDay: [:],
+            legend: [],
+            resolver: RoutineColorResolver(routines: [], restColor: "#808080")
+        )
+    }
+
+    private var mondayCalendar: Calendar {
+        var cal = envCalendar
         cal.firstWeekday = 2 // Monday-first
         return cal
     }
 
-    private var currentMonthStart: Date {
-        let cal = calendar
-        let today = cal.startOfDay(for: Date())
+    private var cacheKey: CalendarCacheKey {
+        let routineSig = workoutStore.shownRoutines
+            .map { "\($0.id)|\($0.name)" }
+            .joined(separator: ",")
+        return CalendarCacheKey(
+            historyRevision: workoutStore.historyRevision,
+            monthOffset: monthOffset,
+            routineSignature: routineSig,
+            restColorHex: themeStore.palette.heatmapRest,
+            calendarIdentifier: envCalendar.identifier,
+            timeZoneIdentifier: envCalendar.timeZone.identifier
+        )
+    }
+
+    private func buildSnapshot(cal: Calendar, restColor: String) -> CalendarSnapshot {
+        let today = cal.startOfDay(for: .now)
         let ym = cal.dateComponents([.year, .month], from: today)
         let thisMonth = cal.date(from: ym) ?? today
-        return cal.date(byAdding: .month, value: -monthOffset, to: thisMonth) ?? thisMonth
-    }
+        let monthStart = cal.date(byAdding: .month, value: -monthOffset, to: thisMonth) ?? thisMonth
+        let targetYM = cal.dateComponents([.year, .month], from: monthStart)
+        let title = monthStart.formatted(.dateTime.month(.wide).year())
 
-    private static let monthTitleFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "MMMM yyyy"
-        return f
-    }()
-
-    private var monthTitle: String {
-        Self.monthTitleFormatter.string(from: currentMonthStart)
-    }
-
-    private var workoutsByDay: [String: [WorkoutSession]] {
-        let cal = calendar
-        var dict: [String: [WorkoutSession]] = [:]
+        var byDay: [String: [WorkoutSession]] = [:]
+        var monthWorkouts: [WorkoutSession] = []
         for wk in workoutStore.shownHistory {
             guard let date = wk.resolvedDate else { continue }
             let key = WidgetSnapshotBuilder.dayKey(for: date, calendar: cal)
-            dict[key, default: []].append(wk)
+            byDay[key, default: []].append(wk)
+            let c = cal.dateComponents([.year, .month], from: date)
+            if c.year == targetYM.year && c.month == targetYM.month {
+                monthWorkouts.append(wk)
+            }
         }
-        return dict
-    }
 
-    private var monthWorkouts: [WorkoutSession] {
-        let cal = calendar
-        let targetYM = cal.dateComponents([.year, .month], from: currentMonthStart)
-        return workoutStore.shownHistory.filter { wk in
-            guard let d = wk.resolvedDate else { return false }
-            let c = cal.dateComponents([.year, .month], from: d)
-            return c.year == targetYM.year && c.month == targetYM.month
-        }
-    }
-
-    private var monthGridCells: [Date?] {
-        let cal = calendar
-        let monthStart = currentMonthStart
         let daysInMonth = cal.range(of: .day, in: .month, for: monthStart)?.count ?? 30
         let weekday = cal.component(.weekday, from: monthStart) // Sun=1 ... Sat=7
         let leadingBlanks = (weekday + 5) % 7 // Mon=0 ... Sun=6
 
-        var cells: [Date?] = Array(repeating: nil, count: leadingBlanks)
+        var cells: [CalendarCellItem] = (0..<leadingBlanks).map {
+            CalendarCellItem(id: "lead-\($0)", date: nil)
+        }
         for day in 0..<daysInMonth {
-            cells.append(cal.date(byAdding: .day, value: day, to: monthStart))
+            if let date = cal.date(byAdding: .day, value: day, to: monthStart) {
+                let key = WidgetSnapshotBuilder.dayKey(for: date, calendar: cal)
+                cells.append(CalendarCellItem(id: key, date: date))
+            }
         }
+        var trailIdx = 0
         while cells.count % 7 != 0 {
-            cells.append(nil)
+            cells.append(CalendarCellItem(id: "trail-\(trailIdx)", date: nil))
+            trailIdx += 1
         }
-        return cells
+
+        let resolver = RoutineColorResolver(
+            routines: workoutStore.shownRoutines,
+            restColor: restColor
+        )
+        let legend = RoutineColors.legendEntries(for: monthWorkouts, resolver: resolver)
+
+        return CalendarSnapshot(
+            monthTitle: title,
+            today: today,
+            cells: cells,
+            workoutsByDay: byDay,
+            legend: legend,
+            resolver: resolver
+        )
+    }
+
+    private func shiftMonth(by delta: Int) {
+        let next = max(0, monthOffset + delta)
+        guard next != monthOffset else { return }
+        HapticEngine.selection()
+        let anim: Animation = reduceMotion
+            ? .easeInOut(duration: 0.15)
+            : .spring(response: 0.3, dampingFraction: 0.85)
+        withAnimation(anim) {
+            monthOffset = next
+            spotlightKey = nil
+        }
     }
 
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let cal = calendar
-        let today = cal.startOfDay(for: Date())
-        let resolver = RoutineColorResolver(
-            routines: workoutStore.shownRoutines,
-            restColor: palette.heatmapRest
-        )
-        let byDay = workoutsByDay
-        let legend = RoutineColors.legendEntries(for: monthWorkouts, resolver: resolver)
-        let cells = monthGridCells
+        let cal = mondayCalendar
+        let snapshot = cachedState.cells.isEmpty
+            ? buildSnapshot(cal: cal, restColor: palette.heatmapRest)
+            : cachedState
 
         ZStack {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
-            ScrollView(showsIndicators: false) {
+            ScrollView {
                 VStack(spacing: 16) {
                     // Calendar Card with inline month navigation
                     VStack(spacing: 12) {
                         HStack {
                             Button {
-                                HapticEngine.selection()
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                    monthOffset += 1
-                                    spotlightKey = nil
-                                }
+                                shiftMonth(by: 1)
                             } label: {
                                 Image(systemName: "chevron.left")
                                     .font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(palette.textColor)
                                     .frame(width: 34, height: 34)
-                                    .background(Circle().fill(palette.surface2Color))
+                                    .background(palette.surface2Color, in: .circle)
                                     .frame(width: 44, height: 44)
-                                    .contentShape(Circle())
+                                    .contentShape(.circle)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("calendar.prevMonth")
@@ -114,7 +167,7 @@ struct CalendarView: View {
 
                             Spacer()
 
-                            Text(monthTitle)
+                            Text(snapshot.monthTitle)
                                 .font(TrackHitTypography.cardTitle(size: 20))
                                 .kerning(-0.2)
                                 .foregroundStyle(palette.textColor)
@@ -122,19 +175,15 @@ struct CalendarView: View {
                             Spacer()
 
                             Button {
-                                HapticEngine.selection()
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                    monthOffset = max(0, monthOffset - 1)
-                                    spotlightKey = nil
-                                }
+                                shiftMonth(by: -1)
                             } label: {
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(monthOffset > 0 ? palette.textColor : palette.textSubtleColor.opacity(0.4))
                                     .frame(width: 34, height: 34)
-                                    .background(Circle().fill(palette.surface2Color))
+                                    .background(palette.surface2Color, in: .circle)
                                     .frame(width: 44, height: 44)
-                                    .contentShape(Circle())
+                                    .contentShape(.circle)
                             }
                             .buttonStyle(.plain)
                             .disabled(monthOffset == 0)
@@ -145,8 +194,8 @@ struct CalendarView: View {
                         .padding(.vertical, -4)
 
                         HStack(spacing: 6) {
-                            ForEach(weekdays, id: \.self) { label in
-                                Text(label)
+                            ForEach(0..<weekdays.count, id: \.self) { idx in
+                                Text(weekdays[idx])
                                     .font(TrackHitTypography.ui(size: 11, weight: .bold))
                                     .foregroundStyle(palette.textSubtleColor)
                                     .frame(maxWidth: .infinity)
@@ -157,15 +206,19 @@ struct CalendarView: View {
                             columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7),
                             spacing: 6
                         ) {
-                            ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
-                                if let date = date {
-                                    dayCell(
+                            ForEach(snapshot.cells) { cell in
+                                if let date = cell.date {
+                                    CalendarDayCell(
                                         date: date,
-                                        today: today,
-                                        dayWorkouts: byDay[WidgetSnapshotBuilder.dayKey(for: date, calendar: cal)] ?? [],
-                                        resolver: resolver,
+                                        today: snapshot.today,
+                                        dayKey: cell.id,
+                                        dayWorkouts: snapshot.workoutsByDay[cell.id] ?? [],
+                                        resolver: snapshot.resolver,
+                                        spotlightKey: spotlightKey,
+                                        calendar: cal,
                                         palette: palette,
-                                        isDark: isDark
+                                        isDark: isDark,
+                                        differentiateWithoutColor: differentiateWithoutColor
                                     )
                                 } else {
                                     Color.clear.frame(height: 46)
@@ -179,23 +232,15 @@ struct CalendarView: View {
                         DragGesture(minimumDistance: 24)
                             .onEnded { value in
                                 if value.translation.width > 50 {
-                                    HapticEngine.selection()
-                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                        monthOffset += 1
-                                        spotlightKey = nil
-                                    }
+                                    shiftMonth(by: 1)
                                 } else if value.translation.width < -50 && monthOffset > 0 {
-                                    HapticEngine.selection()
-                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                                        monthOffset -= 1
-                                        spotlightKey = nil
-                                    }
+                                    shiftMonth(by: -1)
                                 }
                             }
                     )
 
                     // Interactive Routine Legend
-                    if !legend.isEmpty {
+                    if !snapshot.legend.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 Text("THIS MONTH")
@@ -204,20 +249,33 @@ struct CalendarView: View {
                                     .foregroundStyle(palette.textSubtleColor)
                                 Spacer()
                                 if spotlightKey != nil {
-                                    Button("Clear filter") {
-                                        spotlightKey = nil
+                                    Button {
+                                        let anim: Animation = reduceMotion
+                                            ? .easeInOut(duration: 0.15)
+                                            : .easeInOut(duration: 0.2)
+                                        withAnimation(anim) {
+                                            spotlightKey = nil
+                                        }
+                                    } label: {
+                                        Text("Clear filter")
+                                            .font(TrackHitTypography.ui(size: 12, weight: .semibold))
+                                            .foregroundStyle(palette.accentColor)
+                                            .frame(minHeight: 44)
+                                            .contentShape(.rect)
                                     }
-                                    .font(TrackHitTypography.ui(size: 12, weight: .semibold))
-                                    .foregroundStyle(palette.accentColor)
+                                    .buttonStyle(.plain)
                                 }
                             }
 
                             VStack(spacing: 8) {
-                                ForEach(legend) { entry in
+                                ForEach(snapshot.legend) { entry in
                                     let isSpotlight = spotlightKey == entry.key
                                     Button {
                                         HapticEngine.selection()
-                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                        let anim: Animation = reduceMotion
+                                            ? .easeInOut(duration: 0.15)
+                                            : .easeInOut(duration: 0.2)
+                                        withAnimation(anim) {
                                             spotlightKey = isSpotlight ? nil : entry.key
                                         }
                                     } label: {
@@ -225,34 +283,45 @@ struct CalendarView: View {
                                             RoundedRectangle(cornerRadius: 4, style: .continuous)
                                                 .fill(Color(hex: entry.color))
                                                 .frame(width: 14, height: 14)
+                                                .overlay {
+                                                    if differentiateWithoutColor && isSpotlight {
+                                                        Image(systemName: "checkmark")
+                                                            .font(.system(size: 8, weight: .bold))
+                                                            .foregroundStyle(ThemeTokens.hexLuminance(entry.color) > 0.62 ? Color(hex: "#141414") : .white)
+                                                    }
+                                                }
+                                                .accessibilityHidden(true)
                                             Text(entry.label)
                                                 .font(TrackHitTypography.ui(size: 14, weight: .semibold))
                                                 .foregroundStyle(palette.textColor)
                                             Spacer()
-                                            Text("\(entry.count) \(entry.count == 1 ? "day" : "days")")
+                                            Text("^[\(entry.count) day](inflect: true)")
                                                 .font(TrackHitTypography.ui(size: 12, weight: .bold))
                                                 .monospacedDigit()
                                                 .foregroundStyle(palette.textMutedColor)
                                         }
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 9)
+                                        .frame(minHeight: 44)
                                         .background(
-                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                                .fill(isSpotlight ? palette.accentSoftFillColor : palette.surface2Color)
+                                            isSpotlight ? palette.accentSoftFillColor : palette.surface2Color,
+                                            in: .rect(cornerRadius: 12, style: .continuous)
                                         )
-                                        .overlay(
+                                        .overlay {
                                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                                 .strokeBorder(isSpotlight ? Color(hex: entry.color) : Color.clear, lineWidth: 1.2)
-                                        )
+                                        }
+                                        .contentShape(.rect)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityAddTraits(isSpotlight ? .isSelected : [])
                                 }
                             }
                         }
                         .padding(16)
                         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
                     } else {
-                        Text("No sessions logged in \(monthTitle).")
+                        Text("No sessions logged in \(snapshot.monthTitle).")
                             .font(TrackHitTypography.ui(size: 15))
                             .foregroundStyle(palette.textSubtleColor)
                             .padding(.top, 12)
@@ -270,31 +339,36 @@ struct CalendarView: View {
         }
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar(.hidden, for: .tabBar)
+        .toolbarVisibility(.visible, for: .navigationBar)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .tabBar)
+        .task(id: cacheKey) {
+            cachedState = buildSnapshot(cal: mondayCalendar, restColor: themeStore.palette.heatmapRest)
+        }
     }
+}
 
-    @ViewBuilder
-    private func dayCell(
-        date: Date,
-        today: Date,
-        dayWorkouts: [WorkoutSession],
-        resolver: RoutineColorResolver,
-        palette: ResolvedPalette,
-        isDark: Bool
-    ) -> some View {
-        let cal = calendar
-        let key = WidgetSnapshotBuilder.dayKey(for: date, calendar: cal)
-        let dayNum = cal.component(.day, from: date)
-        let isToday = cal.isDate(date, inSameDayAs: today)
+private struct CalendarDayCell: View {
+    let date: Date
+    let today: Date
+    let dayKey: String
+    let dayWorkouts: [WorkoutSession]
+    let resolver: RoutineColorResolver
+    let spotlightKey: String?
+    let calendar: Calendar
+    let palette: ResolvedPalette
+    let isDark: Bool
+    let differentiateWithoutColor: Bool
+
+    var body: some View {
+        let dayNum = calendar.component(.day, from: date)
+        let isToday = calendar.isDate(date, inSameDayAs: today)
         let entries = RoutineColors.dayRoutineEntries(for: dayWorkouts, resolver: resolver, max: 3)
         let hasWorkouts = !entries.isEmpty
         let matchesSpotlight: Bool = {
             guard let spot = spotlightKey else { return true }
             return entries.contains(where: { $0.key == spot })
         }()
-
         let isFuture = date > today
         let isSplit = entries.count > 1
         let digitColor: Color = {
@@ -305,6 +379,7 @@ struct CalendarView: View {
             let lum = ThemeTokens.hexLuminance(entries[0].color)
             return lum > 0.62 ? Color(hex: "#141414") : Color.white
         }()
+        let spokenDate = date.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
 
         let tileContent = ZStack {
             if hasWorkouts {
@@ -314,11 +389,14 @@ struct CalendarView: View {
                         Color(hex: entry.color).opacity(isDark ? 0.86 : 0.90)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(
+                .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                .overlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.white.opacity(isDark ? 0.14 : 0.25), lineWidth: 0.6)
-                )
+                        .strokeBorder(
+                            Color.white.opacity(isDark ? 0.14 : 0.25),
+                            lineWidth: differentiateWithoutColor ? 1.2 : 0.6
+                        )
+                }
                 .opacity(matchesSpotlight ? 1.0 : 0.20)
             } else {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -331,38 +409,48 @@ struct CalendarView: View {
                     )
             }
 
-            Text("\(dayNum)")
-                .font(TrackHitTypography.ui(size: 14, weight: hasWorkouts ? .bold : .medium))
-                .monospacedDigit()
-                .foregroundStyle(digitColor)
-                .padding(.horizontal, isSplit ? 5 : 0)
-                .padding(.vertical, isSplit ? 2 : 0)
-                .background {
-                    if isSplit {
-                        Capsule()
-                            .fill(Color.black.opacity(0.28))
+            VStack(spacing: 2) {
+                Text("\(dayNum)")
+                    .font(TrackHitTypography.ui(size: 14, weight: hasWorkouts ? .bold : .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(digitColor)
+                    .padding(.horizontal, isSplit ? 5 : 0)
+                    .padding(.vertical, isSplit ? 2 : 0)
+                    .background {
+                        if isSplit {
+                            Capsule()
+                                .fill(Color.black.opacity(0.28))
+                        }
                     }
+
+                if differentiateWithoutColor && hasWorkouts {
+                    Circle()
+                        .fill(digitColor.opacity(0.85))
+                        .frame(width: 4, height: 4)
+                        .accessibilityHidden(true)
                 }
-                .opacity(matchesSpotlight ? 1.0 : 0.45)
+            }
+            .opacity(matchesSpotlight ? 1.0 : 0.45)
         }
         .frame(height: 46)
-        .overlay(
+        .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(isToday ? palette.textColor : Color.clear, lineWidth: isToday ? 2 : 0)
-        )
+        }
 
         if hasWorkouts {
-            let labelSummary = entries.map(\.label).joined(separator: ", ")
-            NavigationLink(value: ProfileDestination.dayDetail(key)) {
+            let labelSummary = entries.map(\.label).formatted(.list(type: .and))
+            NavigationLink(value: ProfileDestination.dayDetail(dayKey)) {
                 tileContent
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("calendar.day.\(key)")
-            .accessibilityLabel("\(key), \(labelSummary). Open workout details")
+            .accessibilityIdentifier("calendar.day.\(dayKey)")
+            .accessibilityLabel("\(spokenDate), \(labelSummary)")
+            .accessibilityHint("Opens workout details")
         } else {
             tileContent
-                .accessibilityIdentifier("calendar.day.\(key)")
-                .accessibilityLabel(key)
+                .accessibilityIdentifier("calendar.day.\(dayKey)")
+                .accessibilityLabel(spokenDate)
         }
     }
 }

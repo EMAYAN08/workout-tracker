@@ -4,10 +4,14 @@ import TrackHitCore
 struct StrengthRadarCard: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
+    @Environment(\.calendar) private var envCalendar
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var metric: RadarMetric = .volume
     @State private var range: ChartRange = .m3
     @State private var selectedSectorId: String?
+    @State private var cachedSectors: [ComputedSector] = []
 
     private enum RadarMetric: String, CaseIterable, Identifiable {
         case frequency
@@ -24,6 +28,15 @@ struct StrengthRadarCard: View {
         }
     }
 
+    private struct RadarCacheKey: Equatable {
+        let historyRevision: Int
+        let metric: RadarMetric
+        let range: ChartRange
+        let unit: WeightUnit
+        let calendarIdentifier: Calendar.Identifier
+        let timeZoneIdentifier: String
+    }
+
     private struct SectorMeta: Identifiable {
         let id: String
         let label: String
@@ -37,6 +50,23 @@ struct StrengthRadarCard: View {
         SectorMeta(id: "core", label: "Core"),
         SectorMeta(id: "arms", label: "Arms"),
     ]
+
+    private var mondayCalendar: Calendar {
+        var cal = envCalendar
+        cal.firstWeekday = 2
+        return cal
+    }
+
+    private var cacheKey: RadarCacheKey {
+        RadarCacheKey(
+            historyRevision: workoutStore.historyRevision,
+            metric: metric,
+            range: range,
+            unit: workoutStore.unit,
+            calendarIdentifier: envCalendar.identifier,
+            timeZoneIdentifier: envCalendar.timeZone.identifier
+        )
+    }
 
     private func mapMuscleGroup(_ raw: String) -> String? {
         let g = raw.lowercased()
@@ -57,8 +87,8 @@ struct StrengthRadarCard: View {
         let level: Int // 0...5
     }
 
-    private var computedSectors: [ComputedSector] {
-        let cutoff = ChartRangeUtils.rangeCutoff(range)
+    private func computeSectors() -> [ComputedSector] {
+        let cutoff = ChartRangeUtils.rangeCutoff(range, calendar: mondayCalendar)
         let filtered = workoutStore.shownHistory.filter { wk in
             guard let d = wk.resolvedDate else { return false }
             return d >= cutoff
@@ -100,9 +130,12 @@ struct StrengthRadarCard: View {
             case .volume:
                 raw = volumeMap[s.id] ?? 0
                 let converted = Calculations.convertWeight(raw, from: .lbs, to: workoutStore.unit)
-                formatted = converted > 1000
-                    ? String(format: "%.1fK", converted / 1000.0)
-                    : "\(Int(converted.rounded()))"
+                if converted > 1000 {
+                    let compact = (converted / 1000.0).formatted(.number.precision(.fractionLength(1)))
+                    formatted = "\(compact)K"
+                } else {
+                    formatted = "\(Int(converted.rounded()))"
+                }
             case .frequency:
                 let count = freqMap[s.id]?.count ?? 0
                 raw = Double(count)
@@ -132,10 +165,20 @@ struct StrengthRadarCard: View {
         return "Top focus: \(top.label) · Room to grow: \(low.label)"
     }
 
+    private var unitHint: String {
+        switch metric {
+        case .frequency: return "sessions"
+        case .volume: return workoutStore.unit.rawValue
+        case .load: return "share of volume"
+        }
+    }
+
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let data = computedSectors
+        let data = cachedSectors.isEmpty ? sectors.map {
+            ComputedSector(id: $0.id, label: $0.label, rawValue: 0, formattedValue: metric == .load ? "0%" : "0", level: 0)
+        } : cachedSectors
         let ringColors = palette.chartRingColors
 
         VStack(alignment: .leading, spacing: 14) {
@@ -168,16 +211,20 @@ struct StrengthRadarCard: View {
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(palette.textMutedColor)
+                            .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 32)
-                    .background(Capsule(style: .continuous).fill(palette.surfaceColor))
-                    .overlay(
+                    .background(palette.surfaceColor, in: .capsule(style: .continuous))
+                    .overlay {
                         Capsule(style: .continuous)
                             .strokeBorder(palette.borderColor.opacity(0.65), lineWidth: 0.6)
-                    )
-                    .contentShape(Capsule())
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                 }
+                .accessibilityLabel("Strength metric")
+                .accessibilityValue(metric.label)
             }
 
             VStack(spacing: 12) {
@@ -217,31 +264,41 @@ struct StrengthRadarCard: View {
                                     ctx.fill(path, with: .color(fillColor))
                                     if isSelected {
                                         ctx.stroke(path, with: .color(palette.textColor.opacity(0.65)), lineWidth: 1.0)
+                                    } else if differentiateWithoutColor && filled {
+                                        ctx.stroke(path, with: .color(palette.textColor.opacity(0.45)), lineWidth: 0.9)
                                     }
                                 }
                             }
                         }
+                        .accessibilityHidden(true)
 
                         // Positioned interactive sector labels
                         ForEach(Array(data.enumerated()), id: \.element.id) { idx, sector in
+                            let isSelected = selectedSectorId == sector.id
                             Button {
                                 HapticEngine.selection()
-                                withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
-                                    selectedSectorId = selectedSectorId == sector.id ? nil : sector.id
+                                let animation: Animation = reduceMotion
+                                    ? .easeInOut(duration: 0.15)
+                                    : .spring(response: 0.25, dampingFraction: 0.8)
+                                withAnimation(animation) {
+                                    selectedSectorId = isSelected ? nil : sector.id
                                 }
                             } label: {
                                 VStack(spacing: 1) {
                                     Text(sector.label)
-                                        .font(TrackHitTypography.ui(size: 11, weight: selectedSectorId == sector.id ? .bold : .semibold))
-                                        .foregroundStyle(selectedSectorId == sector.id ? palette.textColor : palette.textMutedColor)
+                                        .font(TrackHitTypography.ui(size: 11, weight: isSelected ? .bold : .semibold))
+                                        .foregroundStyle(isSelected ? palette.textColor : palette.textMutedColor)
                                     Text(sector.formattedValue)
                                         .font(TrackHitTypography.ui(size: 13, weight: .bold))
                                         .monospacedDigit()
                                         .foregroundStyle(sector.level > 0 ? palette.chartAccentColor : palette.textSubtleColor)
                                 }
-                                .frame(width: 82)
+                                .frame(minWidth: 82, minHeight: 44)
+                                .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("\(sector.label), \(sector.formattedValue) \(unitHint), level \(sector.level) of 5")
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
                             .position(labelPosition(index: idx, width: w, height: h))
                         }
                     }
@@ -249,7 +306,6 @@ struct StrengthRadarCard: View {
                 .frame(height: 282)
 
                 if let sid = selectedSectorId, let match = data.first(where: { $0.id == sid }) {
-                    let unitHint = metric == .frequency ? "sessions" : (metric == .volume ? workoutStore.unit.rawValue : "share of volume")
                     HStack {
                         Text(match.label)
                             .font(TrackHitTypography.cardTitle(size: 15))
@@ -262,12 +318,13 @@ struct StrengthRadarCard: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color))
+                    .background(palette.surface2Color, in: .rect(cornerRadius: 12, style: .continuous))
                 } else if let insight = balanceInsight(from: data) {
                     HStack(spacing: 7) {
                         Image(systemName: "chart.pie.fill")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(palette.chartAccentColor)
+                            .accessibilityHidden(true)
                         Text(insight)
                             .font(TrackHitTypography.ui(size: 12, weight: .medium))
                             .foregroundStyle(palette.textMutedColor)
@@ -277,11 +334,14 @@ struct StrengthRadarCard: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surface2Color.opacity(0.8)))
+                    .background(palette.surface2Color.opacity(0.8), in: .rect(cornerRadius: 12, style: .continuous))
                 }
             }
             .padding(16)
             .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
+        }
+        .task(id: cacheKey) {
+            cachedSectors = computeSectors()
         }
     }
 

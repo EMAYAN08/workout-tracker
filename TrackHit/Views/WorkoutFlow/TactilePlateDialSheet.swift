@@ -10,8 +10,10 @@ enum DialField: String, Equatable {
 /// Combines a 120Hz native inertial horizontal ruler, 4 generous sweaty-hand gym-plate delta chips,
 /// a 1-tap `Last` recall pill, an inline tap-to-type escape hatch, and synced CoreHaptics + cast-iron audio.
 struct TactilePlateDialSheet: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @Binding var isPresented: Bool
-    @Binding var sets: [ActiveSet]
+    let sets: [ActiveSet]
     @Binding var activeSetIndex: Int
     @Binding var activeField: DialField
 
@@ -26,21 +28,19 @@ struct TactilePlateDialSheet: View {
     var canDeleteSet: Bool = true
 
     var onToggleSound: (() -> Void)? = nil
-    var onMutate: ((Int, DialField, String) -> Void)? = nil
+    var onMutate: (Int, DialField, String) -> Void
     var onLogSet: ((Int) -> Void)? = nil
     var onAddSet: (() -> Void)? = nil
     var onRemoveSet: ((Int) -> Void)? = nil
 
-    @State private var scrolledTick: Int? = nil
-    @State private var suppressScrollCallback = true
-    @State private var syncGeneration: Int = 0
+    @State private var syncRequestToken: Int = 0
+    @State private var syncAnimated: Bool = false
     @State private var dragOffset: CGFloat = 0
     @State private var isEditingText = false
     @State private var manualText = ""
+    @State private var focusTask: Task<Void, Never>?
     @FocusState private var textFieldFocused: Bool
     @Namespace private var fieldNamespace
-
-    private let tickSpacing: CGFloat = 14
 
     private var safeSetIndex: Int {
         guard !sets.isEmpty else { return 0 }
@@ -58,7 +58,10 @@ struct TactilePlateDialSheet: View {
     }
 
     private var currentNumericValue: Double {
-        max(0, Double(currentText) ?? 0)
+        let trimmed = currentText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return 0 }
+        let parsed = Double(trimmed) ?? (try? Double(trimmed, format: .number)) ?? Double(trimmed.replacing(",", with: ".")) ?? 0
+        return max(0, parsed)
     }
 
     private var stepSize: Double {
@@ -122,18 +125,19 @@ struct TactilePlateDialSheet: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             // Subtle progressive scrim so active workout cards stay grounded & readable above
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(isDark ? 0.14 : 0.05),
-                    Color.black.opacity(isDark ? 0.42 : 0.18),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            .onTapGesture {
-                dismissDial()
+            Button(action: dismissDial) {
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(isDark ? 0.14 : 0.05),
+                        Color.black.opacity(isDark ? 0.42 : 0.18),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss dial")
 
             VStack(spacing: 12) {
                 // Drag Handle
@@ -141,6 +145,7 @@ struct TactilePlateDialSheet: View {
                     .fill(palette.borderStrongColor.opacity(0.85))
                     .frame(width: 38, height: 4)
                     .padding(.top, 8)
+                    .accessibilityHidden(true)
 
                 // Compact Header: Exercise title + Mute + Done
                 HStack(spacing: 8) {
@@ -156,7 +161,7 @@ struct TactilePlateDialSheet: View {
 
                     Spacer(minLength: 4)
 
-                    if let onToggleSound = onToggleSound {
+                    if let onToggleSound {
                         Button {
                             HapticEngine.selection()
                             onToggleSound()
@@ -165,9 +170,9 @@ struct TactilePlateDialSheet: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(isSoundEnabled ? palette.accentColor : palette.textSubtleColor)
                                 .frame(width: 36, height: 36)
-                                .background(Circle().fill(palette.surface2Color.opacity(0.9)))
+                                .background(palette.surface2Color.opacity(0.9), in: .circle)
                                 .frame(width: 44, height: 44)
-                                .contentShape(Circle())
+                                .contentShape(.circle)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("dial.mute")
@@ -182,9 +187,9 @@ struct TactilePlateDialSheet: View {
                             .foregroundStyle(palette.textColor)
                             .padding(.horizontal, 14)
                             .frame(height: 34)
-                            .background(Capsule(style: .continuous).fill(palette.surface2Color.opacity(0.95)))
+                            .background(palette.surface2Color.opacity(0.95), in: .capsule)
                             .frame(minHeight: 44)
-                            .contentShape(Capsule())
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("dial.done")
@@ -192,7 +197,7 @@ struct TactilePlateDialSheet: View {
 
                 // Compact Set Switcher Strip (if multiple sets)
                 if sets.count > 1 || onAddSet != nil {
-                    ScrollView(.horizontal, showsIndicators: false) {
+                    ScrollView(.horizontal) {
                         HStack(spacing: 6) {
                             ForEach(Array(sets.enumerated()), id: \.element.id) { idx, set in
                                 let isSelected = idx == safeSetIndex
@@ -214,15 +219,17 @@ struct TactilePlateDialSheet: View {
                                     .padding(.horizontal, 11)
                                     .frame(height: 30)
                                     .background(
-                                        Capsule(style: .continuous)
-                                            .fill(isSelected ? palette.accentColor : palette.surface2Color.opacity(0.85))
+                                        isSelected ? palette.accentColor : palette.surface2Color.opacity(0.85),
+                                        in: .capsule
                                     )
-                                    .contentShape(Capsule())
+                                    .frame(minHeight: 44)
+                                    .contentShape(.rect)
                                 }
                                 .buttonStyle(PressScaleButtonStyle())
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
                             }
 
-                            if let onAddSet = onAddSet {
+                            if let onAddSet {
                                 Button {
                                     HapticEngine.light()
                                     onAddSet()
@@ -232,7 +239,9 @@ struct TactilePlateDialSheet: View {
                                         .font(.system(size: 12, weight: .bold))
                                         .foregroundStyle(palette.accentColor)
                                         .frame(width: 30, height: 30)
-                                        .background(Circle().fill(palette.accentSoftFillColor))
+                                        .background(palette.accentSoftFillColor, in: .circle)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(.circle)
                                 }
                                 .buttonStyle(PressScaleButtonStyle())
                                 .accessibilityIdentifier("dial.addSet")
@@ -253,7 +262,9 @@ struct TactilePlateDialSheet: View {
                                         .font(.system(size: 12, weight: .bold))
                                         .foregroundStyle(palette.dangerColor)
                                         .frame(width: 30, height: 30)
-                                        .background(Circle().fill(palette.dangerColor.opacity(0.14)))
+                                        .background(palette.dangerColor.opacity(0.14), in: .circle)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(.circle)
                                 }
                                 .buttonStyle(PressScaleButtonStyle())
                                 .accessibilityIdentifier("dial.deleteSet")
@@ -264,7 +275,7 @@ struct TactilePlateDialSheet: View {
                     .scrollIndicators(.hidden)
                 }
 
-                // Field Switcher + Hero VioletSans Readout + Optional Last Recall Pill
+                // Field Switcher + Optional Last Recall Pill
                 HStack(alignment: .center, spacing: 10) {
                     // WEIGHT | REPS Segmented Control
                     HStack(spacing: 3) {
@@ -273,13 +284,13 @@ struct TactilePlateDialSheet: View {
                     }
                     .padding(3)
                     .background(
-                        Capsule(style: .continuous)
-                            .fill(isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.08))
+                        isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.08),
+                        in: .capsule
                     )
-                    .overlay(
+                    .overlay {
                         Capsule(style: .continuous)
                             .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.85), lineWidth: isDark ? 0.6 : 0.8)
-                    )
+                    }
 
                     Spacer(minLength: 4)
 
@@ -303,9 +314,9 @@ struct TactilePlateDialSheet: View {
                             }
                             .padding(.horizontal, 10)
                             .frame(height: 30)
-                            .background(Capsule(style: .continuous).fill(palette.accentSoftFillColor))
-                            .frame(minHeight: 40)
-                            .contentShape(Capsule())
+                            .background(palette.accentSoftFillColor, in: .capsule)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
                         }
                         .buttonStyle(PressScaleButtonStyle())
                         .accessibilityIdentifier("dial.lastRecall")
@@ -331,14 +342,12 @@ struct TactilePlateDialSheet: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 44)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(
-                                            opt.delta > 0
-                                                ? palette.accentColor.opacity(isDark ? 0.16 : 0.15)
-                                                : (isDark ? Color.white.opacity(0.08) : palette.surface2Color)
-                                        )
+                                    opt.delta > 0
+                                        ? palette.accentColor.opacity(isDark ? 0.16 : 0.15)
+                                        : (isDark ? Color.white.opacity(0.08) : palette.surface2Color),
+                                    in: .rect(cornerRadius: 14)
                                 )
-                                .overlay(
+                                .overlay {
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                                         .strokeBorder(
                                             opt.delta > 0
@@ -346,17 +355,32 @@ struct TactilePlateDialSheet: View {
                                                 : palette.borderColor.opacity(isDark ? 0.55 : 0.85),
                                             lineWidth: isDark ? 0.75 : 0.9
                                         )
-                                )
-                                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                }
+                                .contentShape(.rect(cornerRadius: 14))
                         }
                         .buttonStyle(PressScaleButtonStyle(scale: 0.94))
                         .accessibilityIdentifier("dial.delta.\(opt.idSuffix)")
                     }
                 }
 
-                // 120Hz Native Inertial Precision Vernier Ruler
-                vernierRuler
-                    .frame(height: 76)
+                // Isolated 120Hz Native Inertial Precision Vernier Ruler
+                VernierRulerView(
+                    activeField: activeField,
+                    unit: unit,
+                    currentValue: currentNumericValue,
+                    stepSize: stepSize,
+                    maxTickIndex: maxTickIndex,
+                    majorIntervalTicks: majorIntervalTicks,
+                    plateMilestoneTicks: plateMilestoneTicks,
+                    palette: palette,
+                    isDark: isDark,
+                    syncRequestToken: syncRequestToken,
+                    syncAnimated: syncAnimated,
+                    onValueChanged: { val in
+                        writeFormattedValue(val)
+                    }
+                )
+                .frame(height: 76)
 
                 // Primary Thumb-Zone CTA
                 primaryCTAButton
@@ -364,35 +388,20 @@ struct TactilePlateDialSheet: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
-            .background(
+            .background {
+                let sheetShape = UnevenRoundedRectangle(
+                    topLeadingRadius: 28,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0,
+                    topTrailingRadius: 28,
+                    style: .continuous
+                )
                 ZStack {
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: 28,
-                        bottomLeadingRadius: 0,
-                        bottomTrailingRadius: 0,
-                        topTrailingRadius: 28,
-                        style: .continuous
-                    )
-                    .fill(.ultraThinMaterial)
-
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: 28,
-                        bottomLeadingRadius: 0,
-                        bottomTrailingRadius: 0,
-                        topTrailingRadius: 28,
-                        style: .continuous
-                    )
-                    .fill(palette.surfaceColor.opacity(isDark ? 0.94 : 0.98))
+                    sheetShape.fill(.ultraThinMaterial)
+                    sheetShape.fill(palette.surfaceColor.opacity(isDark ? 0.94 : 0.98))
                 }
-                .overlay(
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: 28,
-                        bottomLeadingRadius: 0,
-                        bottomTrailingRadius: 0,
-                        topTrailingRadius: 28,
-                        style: .continuous
-                    )
-                    .stroke(
+                .overlay {
+                    sheetShape.stroke(
                         LinearGradient(
                             colors: [
                                 isDark ? Color.white.opacity(0.22) : palette.borderStrongColor.opacity(0.65),
@@ -404,15 +413,14 @@ struct TactilePlateDialSheet: View {
                         ),
                         lineWidth: isDark ? 0.75 : 0.9
                     )
-                )
+                }
                 .shadow(color: Color.black.opacity(isDark ? 0.56 : 0.22), radius: 28, x: 0, y: -6)
                 .ignoresSafeArea(.container, edges: .bottom)
-            )
+            }
             .offset(y: max(0, dragOffset))
             .gesture(
                 DragGesture(minimumDistance: 16)
                     .onChanged { value in
-                        // Only capture downward swipe gestures so horizontal ruler drags never conflict
                         if value.translation.height > abs(value.translation.width) && value.translation.height > 0 {
                             dragOffset = value.translation.height
                         }
@@ -421,7 +429,7 @@ struct TactilePlateDialSheet: View {
                         if dragOffset > 80 || value.predictedEndTranslation.height > 180 {
                             dismissDial()
                         } else {
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.82)) {
                                 dragOffset = 0
                             }
                         }
@@ -432,20 +440,23 @@ struct TactilePlateDialSheet: View {
         .accessibilityIdentifier("dial.sheet")
         .onAppear {
             PlateAudioEngine.shared.warmUpIfNeeded()
-            syncRulerToCurrentValue(animated: false)
+            requestRulerSync(animated: false)
+        }
+        .onDisappear {
+            focusTask?.cancel()
         }
         .onChange(of: activeField) { _, _ in
             commitManualTextIfNeeded()
-            syncRulerToCurrentValue(animated: false)
+            requestRulerSync(animated: false)
         }
         .onChange(of: activeSetIndex) { _, _ in
             commitManualTextIfNeeded()
-            syncRulerToCurrentValue(animated: false)
+            requestRulerSync(animated: false)
         }
         .onChange(of: currentSet?.id) { _, _ in
             isEditingText = false
             textFieldFocused = false
-            syncRulerToCurrentValue(animated: false)
+            requestRulerSync(animated: false)
         }
     }
 
@@ -455,28 +466,22 @@ struct TactilePlateDialSheet: View {
     private var heroReadoutArea: some View {
         if isEditingText {
             HStack(spacing: 10) {
-                TextField(
-                    activeField == .weight ? "0" : "0",
-                    text: $manualText
-                )
-                .font(TrackHitTypography.dialValue(size: 36))
-                .foregroundStyle(palette.accentColor)
-                .multilineTextAlignment(.center)
-                .keyboardType(activeField == .weight ? .decimalPad : .numberPad)
-                .focused($textFieldFocused)
-                .onSubmit {
-                    commitManualTextIfNeeded()
-                }
-                .padding(.vertical, 6)
-                .padding(.horizontal, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(palette.surface2Color)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(palette.accentColor, lineWidth: 1.2)
-                )
+                TextField("0", text: $manualText)
+                    .font(TrackHitTypography.dialValue(size: 36))
+                    .foregroundStyle(palette.accentColor)
+                    .multilineTextAlignment(.center)
+                    .keyboardType(activeField == .weight ? .decimalPad : .numberPad)
+                    .focused($textFieldFocused)
+                    .onSubmit {
+                        commitManualTextIfNeeded()
+                    }
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 12)
+                    .background(palette.surface2Color, in: .rect(cornerRadius: 14))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(palette.accentColor, lineWidth: 1.2)
+                    }
 
                 Button {
                     commitManualTextIfNeeded()
@@ -486,7 +491,7 @@ struct TactilePlateDialSheet: View {
                         .foregroundStyle(palette.accentFgColor)
                         .padding(.horizontal, 16)
                         .frame(height: 44)
-                        .background(Capsule(style: .continuous).fill(palette.accentColor))
+                        .background(palette.accentColor, in: .capsule)
                 }
                 .buttonStyle(PressScaleButtonStyle())
             }
@@ -496,7 +501,10 @@ struct TactilePlateDialSheet: View {
                 HapticEngine.selection()
                 manualText = currentText
                 isEditingText = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                focusTask?.cancel()
+                focusTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(50))
+                    guard !Task.isCancelled, isEditingText else { return }
                     textFieldFocused = true
                 }
             } label: {
@@ -506,8 +514,8 @@ struct TactilePlateDialSheet: View {
                         .font(TrackHitTypography.dialValue(size: 44))
                         .kerning(-1.0)
                         .foregroundStyle(palette.textColor)
-                        .contentTransition(.numericText())
-                        .animation(.snappy(duration: 0.16), value: displayStr)
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                        .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: displayStr)
 
                     Text(activeField == .weight ? unit.rawValue : "reps")
                         .font(TrackHitTypography.ui(size: 15, weight: .semibold))
@@ -520,7 +528,7 @@ struct TactilePlateDialSheet: View {
                             .foregroundStyle(palette.accentColor)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(palette.accentSoftFillColor))
+                            .background(palette.accentSoftFillColor, in: .capsule)
                             .offset(y: -4)
                     }
 
@@ -529,129 +537,16 @@ struct TactilePlateDialSheet: View {
                         .foregroundStyle(palette.textSubtleColor.opacity(0.75))
                         .padding(.leading, 4)
                         .offset(y: -4)
+                        .accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .contentShape(Rectangle())
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("dial.value")
             .accessibilityLabel("Current \(activeField == .weight ? "weight" : "reps") \(currentText.isEmpty ? "0" : currentText). Tap to type.")
         }
-    }
-
-    // MARK: - 120Hz Native Inertial Vernier Ruler
-
-    private var vernierRuler: some View {
-        GeometryReader { geo in
-            let sideInset = max(0, (geo.size.width - tickSpacing) / 2.0)
-
-            ZStack {
-                // Recessed metallic track well
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(isDark ? Color.black.opacity(0.32) : palette.surface2Color.opacity(0.95))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.45 : 0.85), lineWidth: isDark ? 0.6 : 0.9)
-                    )
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .bottom, spacing: 0) {
-                        ForEach(0...maxTickIndex, id: \.self) { tick in
-                            tickColumn(for: tick)
-                                .frame(width: tickSpacing, height: 64, alignment: .bottom)
-                                .id(tick)
-                        }
-                    }
-                    .scrollTargetLayout()
-                }
-                .contentMargins(.horizontal, sideInset, for: .scrollContent)
-                .scrollTargetBehavior(.viewAligned)
-                .scrollPosition(id: $scrolledTick, anchor: .center)
-                .scrollIndicators(.hidden)
-                .id("\(activeField.rawValue)-\(unit.rawValue)")
-                .accessibilityIdentifier("dial.ruler")
-                .onChange(of: scrolledTick) { oldTick, newTick in
-                    guard !suppressScrollCallback,
-                          let tick = newTick,
-                          tick != oldTick else { return }
-                    let val = Double(tick) * stepSize
-                    let milestone = isPlateMilestone(tick)
-                    let isMajor = (tick % majorIntervalTicks == 0) || milestone
-                    writeFormattedValue(val)
-                    if activeField == .reps {
-                        HapticEngine.repTick(major: isMajor)
-                        PlateAudioEngine.shared.playRepTick(major: isMajor)
-                    } else {
-                        HapticEngine.vernierTick(major: isMajor)
-                        PlateAudioEngine.shared.playWeightTick(major: isMajor, isPlateMilestone: milestone)
-                    }
-                }
-                // Progressive left/right fade mask so scale melts seamlessly into the glass edges
-                .mask(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0.0),
-                            .init(color: .black, location: 0.14),
-                            .init(color: .black, location: 0.86),
-                            .init(color: .clear, location: 1.0),
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-
-                // Center Laser Precision Indicator Needle
-                VStack(spacing: 0) {
-                    Image(systemName: "arrowtriangle.down.fill")
-                        .font(.system(size: 7))
-                        .foregroundStyle(palette.accentColor)
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(palette.accentColor)
-                        .frame(width: 2.5, height: 44)
-                        .shadow(color: palette.accentColor.opacity(0.55), radius: 5, x: 0, y: 0)
-                }
-                .allowsHitTesting(false)
-                .offset(y: -4)
-            }
-        }
-    }
-
-    private func isPlateMilestone(_ tick: Int) -> Bool {
-        guard tick > 0, let milestone = plateMilestoneTicks else { return false }
-        return tick % milestone == 0
-    }
-
-    private func tickColumn(for tick: Int) -> some View {
-        let isMilestone = isPlateMilestone(tick)
-        let isMajor = tick % majorIntervalTicks == 0
-        let tickHeight: CGFloat = isMilestone ? 30 : (isMajor ? 22 : 13)
-        let tickWidth: CGFloat = isMilestone ? 2.5 : (isMajor ? 2.0 : 1.25)
-        let tickColor: Color = isMilestone
-            ? palette.accentColor
-            : (isMajor ? palette.textMutedColor : palette.textSubtleColor.opacity(isDark ? 0.55 : 0.72))
-        let centerTick = scrolledTick ?? tickIndex(for: currentNumericValue)
-        let nearCenter = abs(tick - centerTick) <= 1
-
-        return VStack(spacing: 4) {
-            if isMajor || isMilestone {
-                let val = Double(tick) * stepSize
-                Text(val.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(val))" : String(format: "%.1f", val))
-                    .font(TrackHitTypography.ui(size: 9, weight: isMilestone ? .bold : .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(isMilestone ? palette.accentColor : palette.textSubtleColor)
-                    .fixedSize()
-                    .opacity(nearCenter ? 0 : 1)
-                    .animation(.easeOut(duration: 0.12), value: nearCenter)
-            } else {
-                Color.clear.frame(height: 11)
-            }
-
-            Capsule(style: .continuous)
-                .fill(tickColor)
-                .frame(width: tickWidth, height: tickHeight)
-        }
-        .padding(.bottom, 8)
     }
 
     // MARK: - Field Switcher & Primary CTA
@@ -661,7 +556,7 @@ struct TactilePlateDialSheet: View {
         return Button {
             guard activeField != field else { return }
             HapticEngine.selection()
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.84)) {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.84)) {
                 activeField = field
             }
         } label: {
@@ -677,9 +572,11 @@ struct TactilePlateDialSheet: View {
                             .matchedGeometryEffect(id: "dialFieldPill", in: fieldNamespace)
                     }
                 }
-                .contentShape(Capsule())
+                .frame(minHeight: 44)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(id)
     }
 
@@ -696,16 +593,17 @@ struct TactilePlateDialSheet: View {
             if showLogSetCTA { return "checkmark" }
             return safeSetIndex + 1 < sets.count ? "arrow.right" : "checkmark"
         }()
+        let bgColor = canLogDirectly ? Color(red: 0.13, green: 0.72, blue: 0.42) : palette.accentColor
 
         return Button {
             commitManualTextIfNeeded()
             if isWeightStep {
                 HapticEngine.selection()
-                withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.84)) {
                     activeField = .reps
                 }
             } else if showLogSetCTA {
-                if let onLogSet = onLogSet, currentSet?.isCompleted != true {
+                if let onLogSet, currentSet?.isCompleted != true {
                     onLogSet(safeSetIndex)
                 } else {
                     HapticEngine.light()
@@ -724,21 +622,14 @@ struct TactilePlateDialSheet: View {
                     .font(TrackHitTypography.ui(size: 16, weight: .bold))
                 Image(systemName: iconName)
                     .font(.system(size: 14, weight: .bold))
+                    .accessibilityHidden(true)
             }
             .foregroundStyle(canLogDirectly ? Color.white : palette.accentFgColor)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(canLogDirectly ? Color(red: 0.13, green: 0.72, blue: 0.42) : palette.accentColor)
-            )
-            .shadow(
-                color: (canLogDirectly ? Color(red: 0.13, green: 0.72, blue: 0.42) : palette.accentColor).opacity(isDark ? 0.34 : 0.22),
-                radius: 12,
-                x: 0,
-                y: 4
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(bgColor, in: .rect(cornerRadius: 16))
+            .shadow(color: bgColor.opacity(isDark ? 0.34 : 0.22), radius: 12, x: 0, y: 4)
+            .contentShape(.rect(cornerRadius: 16))
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.97))
         .accessibilityIdentifier("dial.primaryAction")
@@ -751,28 +642,9 @@ struct TactilePlateDialSheet: View {
         return min(maxVal, max(0, value))
     }
 
-    private func tickIndex(for value: Double) -> Int {
-        let raw = Int((value / stepSize).rounded())
-        return min(maxTickIndex, max(0, raw))
-    }
-
-    private func syncRulerToCurrentValue(animated: Bool) {
-        let targetTick = tickIndex(for: currentNumericValue)
-        syncGeneration &+= 1
-        let expectedGeneration = syncGeneration
-        suppressScrollCallback = true
-        if animated {
-            withAnimation(.spring(response: 0.26, dampingFraction: 0.86)) {
-                scrolledTick = targetTick
-            }
-        } else {
-            scrolledTick = targetTick
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.10) {
-            if syncGeneration == expectedGeneration {
-                suppressScrollCallback = false
-            }
-        }
+    private func requestRulerSync(animated: Bool) {
+        syncAnimated = animated && !reduceMotion
+        syncRequestToken &+= 1
     }
 
     private func applyNumericValue(_ value: Double, playClinkHeavy: Bool) {
@@ -785,24 +657,27 @@ struct TactilePlateDialSheet: View {
             HapticEngine.plateClink(heavy: playClinkHeavy)
             PlateAudioEngine.shared.playWeightDelta(heavy: playClinkHeavy)
         }
-        syncRulerToCurrentValue(animated: true)
+        requestRulerSync(animated: true)
     }
 
     private func commitManualTextIfNeeded() {
         guard isEditingText else { return }
+        focusTask?.cancel()
         textFieldFocused = false
         isEditingText = false
         let trimmed = manualText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             writeValue("")
-            syncRulerToCurrentValue(animated: true)
+            requestRulerSync(animated: true)
             return
         }
-        if let parsed = Double(trimmed) {
+        let parsed = (try? Double(trimmed, format: .number))
+            ?? Double(trimmed.replacing(",", with: "."))
+        if let parsed, parsed.isFinite {
             let clamped = clampValue(parsed)
             writeFormattedValue(clamped)
             HapticEngine.light()
-            syncRulerToCurrentValue(animated: true)
+            requestRulerSync(animated: true)
         }
     }
 
@@ -820,23 +695,202 @@ struct TactilePlateDialSheet: View {
 
     private func writeValue(_ value: String) {
         guard !sets.isEmpty else { return }
-        if let onMutate = onMutate {
-            onMutate(safeSetIndex, activeField, value)
-        } else {
-            if activeField == .weight {
-                sets[safeSetIndex].weightText = value
-            } else {
-                sets[safeSetIndex].repsText = value
-            }
-        }
+        onMutate(safeSetIndex, activeField, value)
     }
 
     private func dismissDial() {
         commitManualTextIfNeeded()
         HapticEngine.light()
-        withAnimation(.spring(response: 0.25, dampingFraction: 0.88)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.88)) {
             dragOffset = 0
             isPresented = false
         }
+    }
+}
+
+// MARK: - Isolated 120Hz Native Inertial Vernier Ruler
+
+private struct VernierRulerView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let activeField: DialField
+    let unit: WeightUnit
+    let currentValue: Double
+    let stepSize: Double
+    let maxTickIndex: Int
+    let majorIntervalTicks: Int
+    let plateMilestoneTicks: Int?
+    let palette: ResolvedPalette
+    let isDark: Bool
+    let syncRequestToken: Int
+    let syncAnimated: Bool
+    let onValueChanged: (Double) -> Void
+
+    @State private var scrolledTick: Int? = nil
+    @State private var suppressScrollCallback = true
+    @State private var unsuppressTask: Task<Void, Never>?
+
+    private let tickSpacing: CGFloat = 14
+
+    var body: some View {
+        GeometryReader { geo in
+            let sideInset = max(0, (geo.size.width - tickSpacing) / 2.0)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(isDark ? Color.black.opacity(0.32) : palette.surface2Color.opacity(0.95))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.45 : 0.85), lineWidth: isDark ? 0.6 : 0.9)
+                    }
+
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .bottom, spacing: 0) {
+                        ForEach(0...maxTickIndex, id: \.self) { tick in
+                            tickColumn(for: tick)
+                                .frame(width: tickSpacing, height: 64, alignment: .bottom)
+                                .id(tick)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .contentMargins(.horizontal, sideInset, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $scrolledTick, anchor: .center)
+                .scrollIndicators(.hidden)
+                .id("\(activeField.rawValue)-\(unit.rawValue)")
+                .onChange(of: scrolledTick) { oldTick, newTick in
+                    guard !suppressScrollCallback,
+                          let tick = newTick,
+                          tick != oldTick else { return }
+                    let val = Double(tick) * stepSize
+                    let milestone = isPlateMilestone(tick)
+                    let isMajor = (tick % majorIntervalTicks == 0) || milestone
+                    onValueChanged(val)
+                    if activeField == .reps {
+                        HapticEngine.repTick(major: isMajor)
+                        PlateAudioEngine.shared.playRepTick(major: isMajor)
+                    } else {
+                        HapticEngine.vernierTick(major: isMajor)
+                        PlateAudioEngine.shared.playWeightTick(major: isMajor, isPlateMilestone: milestone)
+                    }
+                }
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.0),
+                            .init(color: .black, location: 0.14),
+                            .init(color: .black, location: 0.86),
+                            .init(color: .clear, location: 1.0),
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                }
+
+                // Center Laser Precision Indicator Needle
+                VStack(spacing: 0) {
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .font(.system(size: 7))
+                        .foregroundStyle(palette.accentColor)
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(palette.accentColor)
+                        .frame(width: 2.5, height: 44)
+                        .shadow(color: palette.accentColor.opacity(0.55), radius: 5, x: 0, y: 0)
+                }
+                .allowsHitTesting(false)
+                .offset(y: -4)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityIdentifier("dial.ruler")
+            .accessibilityLabel(activeField == .weight ? "Weight dial in \(unit.rawValue)" : "Reps dial")
+            .accessibilityValue(spokenValue)
+            .accessibilityAdjustableAction { direction in
+                let delta = direction == .increment ? stepSize : -stepSize
+                let maxVal = Double(maxTickIndex) * stepSize
+                let nextVal = min(maxVal, max(0, currentValue + delta))
+                onValueChanged(nextVal)
+                syncTo(value: nextVal, animated: !reduceMotion)
+            }
+        }
+        .onAppear {
+            syncTo(value: currentValue, animated: false)
+        }
+        .onDisappear {
+            unsuppressTask?.cancel()
+        }
+        .onChange(of: syncRequestToken) { _, _ in
+            syncTo(value: currentValue, animated: syncAnimated)
+        }
+    }
+
+    private var spokenValue: String {
+        if activeField == .reps {
+            return "\(Int(currentValue.rounded())) reps"
+        }
+        if currentValue <= 0 {
+            return "Bodyweight"
+        }
+        return "\(currentValue.formatted(.number.precision(.fractionLength(0...2)))) \(unit.rawValue)"
+    }
+
+    private func tickIndex(for value: Double) -> Int {
+        let raw = Int((value / stepSize).rounded())
+        return min(maxTickIndex, max(0, raw))
+    }
+
+    private func isPlateMilestone(_ tick: Int) -> Bool {
+        guard tick > 0, let milestone = plateMilestoneTicks else { return false }
+        return tick % milestone == 0
+    }
+
+    private func syncTo(value: Double, animated: Bool) {
+        let targetTick = tickIndex(for: value)
+        suppressScrollCallback = true
+        if animated && !reduceMotion {
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.86)) {
+                scrolledTick = targetTick
+            }
+        } else {
+            scrolledTick = targetTick
+        }
+        unsuppressTask?.cancel()
+        unsuppressTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled else { return }
+            suppressScrollCallback = false
+        }
+    }
+
+    private func tickColumn(for tick: Int) -> some View {
+        let isMilestone = isPlateMilestone(tick)
+        let isMajor = tick % majorIntervalTicks == 0
+        let tickHeight: CGFloat = isMilestone ? 30 : (isMajor ? 22 : 13)
+        let tickWidth: CGFloat = isMilestone ? 2.5 : (isMajor ? 2.0 : 1.25)
+        let tickColor: Color = isMilestone
+            ? palette.accentColor
+            : (isMajor ? palette.textMutedColor : palette.textSubtleColor.opacity(isDark ? 0.55 : 0.72))
+        let centerTick = scrolledTick ?? tickIndex(for: currentValue)
+        let nearCenter = abs(tick - centerTick) <= 1
+
+        return VStack(spacing: 4) {
+            if isMajor || isMilestone {
+                let val = Double(tick) * stepSize
+                Text(val.formatted(.number.precision(.fractionLength(0...1))))
+                    .font(TrackHitTypography.ui(size: 9, weight: isMilestone ? .bold : .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(isMilestone ? palette.accentColor : palette.textSubtleColor)
+                    .fixedSize()
+                    .opacity(nearCenter ? 0 : 1)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: nearCenter)
+            } else {
+                Color.clear.frame(height: 11)
+            }
+
+            Capsule(style: .continuous)
+                .fill(tickColor)
+                .frame(width: tickWidth, height: tickHeight)
+        }
+        .padding(.bottom, 8)
     }
 }

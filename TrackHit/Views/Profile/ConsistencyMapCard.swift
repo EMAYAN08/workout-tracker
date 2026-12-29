@@ -4,41 +4,67 @@ import TrackHitCore
 struct ConsistencyMapCard: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
+    @Environment(\.calendar) private var envCalendar
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     @State private var monthOffset = 0
     @State private var shareItem: ShareItem?
+    @State private var shareError = false
+    @State private var cachedSnapshot = MapSnapshot.empty
 
     private let weekdayLabels = ["M", "T", "W", "T", "F", "S", "S"]
     private let maxMonthsBack = 23
 
-    private static let shortMonthFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "MMM"
-        return f
-    }()
+    private struct MapCacheKey: Equatable {
+        let historyRevision: Int
+        let monthOffset: Int
+        let calendarIdentifier: Calendar.Identifier
+        let timeZoneIdentifier: String
+    }
 
-    private static let monthYearFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "MMM yyyy"
-        return f
-    }()
+    private struct MapSnapshot {
+        let buckets: [String: DayBucket]
+        let start: Date
+        let end: Date
+        let today: Date
+        let yearLabel: String
+        let monthColumns: [[Date]]
+        let score: Int
+        let activeDays: Int
 
-    private var calendar: Calendar {
-        var cal = Calendar.current
+        static let empty = MapSnapshot(
+            buckets: [:],
+            start: .now,
+            end: .now,
+            today: .now,
+            yearLabel: "",
+            monthColumns: [],
+            score: 0,
+            activeDays: 0
+        )
+    }
+
+    private var mondayCalendar: Calendar {
+        var cal = envCalendar
         cal.firstWeekday = 2 // Monday-first
         return cal
     }
 
-    private var buckets: [String: DayBucket] {
-        WidgetSnapshotBuilder.bucketDays(from: workoutStore.shownHistory, calendar: calendar)
+    private var cacheKey: MapCacheKey {
+        MapCacheKey(
+            historyRevision: workoutStore.historyRevision,
+            monthOffset: monthOffset,
+            calendarIdentifier: envCalendar.identifier,
+            timeZoneIdentifier: envCalendar.timeZone.identifier
+        )
     }
 
-    private var windowDates: (start: Date, end: Date, yearLabel: String, monthColumns: [[Date]]) {
-        let cal = calendar
-        let today = cal.startOfDay(for: Date())
+    private func buildSnapshot(monthOffset offset: Int, calendar cal: Calendar) -> MapSnapshot {
+        let map = WidgetSnapshotBuilder.bucketDays(from: workoutStore.shownHistory, calendar: cal)
+        let today = cal.startOfDay(for: .now)
         let comps = cal.dateComponents([.year, .month], from: today)
         let currentMonthStart = cal.date(from: comps) ?? today
-        let endMonthStart = cal.date(byAdding: .month, value: -monthOffset, to: currentMonthStart) ?? currentMonthStart
+        let endMonthStart = cal.date(byAdding: .month, value: -offset, to: currentMonthStart) ?? currentMonthStart
         // 4-month sleek micro-grid window (~17-18 Monday-first weeks)
         let startMonthStart = cal.date(byAdding: .month, value: -3, to: endMonthStart) ?? endMonthStart
 
@@ -49,9 +75,13 @@ struct ConsistencyMapCard: View {
         let endYear = cal.component(.year, from: endMonthStart)
         let rangeText: String
         if startYear == endYear {
-            rangeText = "\(Self.shortMonthFormatter.string(from: startMonthStart)) – \(Self.monthYearFormatter.string(from: endMonthStart))"
+            let startLabel = startMonthStart.formatted(.dateTime.month(.abbreviated))
+            let endLabel = endMonthStart.formatted(.dateTime.month(.abbreviated).year())
+            rangeText = "\(startLabel) – \(endLabel)"
         } else {
-            rangeText = "\(Self.monthYearFormatter.string(from: startMonthStart)) – \(Self.monthYearFormatter.string(from: endMonthStart))"
+            let startLabel = startMonthStart.formatted(.dateTime.month(.abbreviated).year())
+            let endLabel = endMonthStart.formatted(.dateTime.month(.abbreviated).year())
+            rangeText = "\(startLabel) – \(endLabel)"
         }
 
         // Build Monday-first weekly columns covering startMonthStart through endMonthLast
@@ -64,18 +94,12 @@ struct ConsistencyMapCard: View {
             guard let next = cal.date(byAdding: .day, value: 7, to: cursor) else { break }
             cursor = next
         }
-        return (startMonthStart, min(endMonthLast, today), rangeText, cols)
-    }
 
-    private func computeStats(
-        buckets map: [String: DayBucket],
-        window w: (start: Date, end: Date, yearLabel: String, monthColumns: [[Date]])
-    ) -> (score: Int, activeDays: Int) {
-        let cal = calendar
+        let end = min(endMonthLast, today)
         var active = 0
         var valid = 0
-        var d = w.start
-        while d <= w.end {
+        var d = startMonthStart
+        while d <= end {
             let entry = map[WidgetSnapshotBuilder.dayKey(for: d, calendar: cal)]
             let isRest = (entry?.rest == true && entry?.work != true)
             let isWork = (entry?.work == true)
@@ -85,15 +109,23 @@ struct ConsistencyMapCard: View {
             d = next
         }
         let score = min(Int((Double(active) / Double(max(valid, 1)) * 100.0).rounded()), 100)
-        return (score, active)
+
+        return MapSnapshot(
+            buckets: map,
+            start: startMonthStart,
+            end: end,
+            today: today,
+            yearLabel: rangeText,
+            monthColumns: cols,
+            score: score,
+            activeDays: active
+        )
     }
 
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let map = buckets
-        let w = windowDates
-        let s = computeStats(buckets: map, window: w)
+        let snapshot = cachedSnapshot.monthColumns.isEmpty ? buildSnapshot(monthOffset: monthOffset, calendar: mondayCalendar) : cachedSnapshot
 
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
@@ -110,9 +142,9 @@ struct ConsistencyMapCard: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(palette.textColor)
                         .frame(width: 34, height: 34)
-                        .background(Circle().fill(palette.surface2Color))
+                        .background(palette.surface2Color, in: .circle)
                         .frame(width: 44, height: 44)
-                        .contentShape(Circle())
+                        .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("dashboard.shareConsistency")
@@ -122,37 +154,43 @@ struct ConsistencyMapCard: View {
                     HStack(spacing: 4) {
                         Image(systemName: "calendar")
                             .font(.system(size: 12, weight: .semibold))
+                            .accessibilityHidden(true)
                         Text("History")
                             .font(TrackHitTypography.ui(size: 12, weight: .bold))
                     }
                     .foregroundStyle(palette.accentFgColor)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 34)
-                    .background(Capsule().fill(palette.accentColor))
+                    .background(palette.accentColor, in: .capsule)
                     .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("dashboard.historyButton")
             }
 
-            heatmapCardBody(map: map, w: w, s: s, palette: palette, isDark: isDark)
+            heatmapCardBody(snapshot: snapshot, palette: palette, isDark: isDark)
+        }
+        .task(id: cacheKey) {
+            cachedSnapshot = buildSnapshot(monthOffset: monthOffset, calendar: mondayCalendar)
         }
         .sheet(item: $shareItem) { item in
             ShareSheet(items: item.items)
         }
+        .alert("Couldn't Create Image", isPresented: $shareError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Please try sharing your consistency map again.")
+        }
     }
 
     private func heatmapCardBody(
-        map: [String: DayBucket],
-        w: (start: Date, end: Date, yearLabel: String, monthColumns: [[Date]]),
-        s: (score: Int, activeDays: Int),
+        snapshot: MapSnapshot,
         palette: ResolvedPalette,
         isDark: Bool
     ) -> some View {
-        let cal = calendar
-        let today = cal.startOfDay(for: Date())
-        let weekCount = max(w.monthColumns.count, 1)
+        let cal = mondayCalendar
+        let weekCount = max(snapshot.monthColumns.count, 1)
         let gap: CGFloat = 3.5
         let labelW: CGFloat = 11
         let labelGap: CGFloat = 5
@@ -165,21 +203,21 @@ struct ConsistencyMapCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 14) {
                         HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            AnimatedStatNumber(text: "\(s.score)%", font: TrackHitTypography.kpi(size: 24), color: palette.textColor, monospaced: false)
+                            AnimatedStatNumber(text: "\(snapshot.score)%", font: TrackHitTypography.kpi(size: 24), color: palette.textColor, monospaced: false)
                             Text("SCORE")
                                 .font(TrackHitTypography.ui(size: 9, weight: .bold))
                                 .kerning(0.7)
                                 .foregroundStyle(palette.textSubtleColor)
                         }
                         HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            AnimatedStatNumber(text: "\(s.activeDays)", font: TrackHitTypography.kpi(size: 24), color: palette.textColor, monospaced: false)
+                            AnimatedStatNumber(text: "\(snapshot.activeDays)", font: TrackHitTypography.kpi(size: 24), color: palette.textColor, monospaced: false)
                             Text("DAYS")
                                 .font(TrackHitTypography.ui(size: 9, weight: .bold))
                                 .kerning(0.7)
                                 .foregroundStyle(palette.textSubtleColor)
                         }
                     }
-                    Text(w.yearLabel)
+                    Text(snapshot.yearLabel)
                         .font(TrackHitTypography.ui(size: 11.5, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                 }
@@ -194,9 +232,9 @@ struct ConsistencyMapCard: View {
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(monthOffset < maxMonthsBack ? palette.textColor : palette.textSubtleColor.opacity(0.4))
                             .frame(width: 30, height: 30)
-                            .background(Circle().fill(palette.surface2Color))
-                            .frame(width: 40, height: 40)
-                            .contentShape(Circle())
+                            .background(palette.surface2Color, in: .circle)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
                     .disabled(monthOffset >= maxMonthsBack)
@@ -210,9 +248,9 @@ struct ConsistencyMapCard: View {
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(monthOffset > 0 ? palette.textColor : palette.textSubtleColor.opacity(0.4))
                             .frame(width: 30, height: 30)
-                            .background(Circle().fill(palette.surface2Color))
-                            .frame(width: 40, height: 40)
-                            .contentShape(Circle())
+                            .background(palette.surface2Color, in: .circle)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
                     .disabled(monthOffset == 0)
@@ -231,8 +269,8 @@ struct ConsistencyMapCard: View {
                     // Month header row
                     HStack(spacing: gap) {
                         Color.clear.frame(width: max(0, labelW + labelGap - gap), height: monthHeaderH)
-                        ForEach(0..<w.monthColumns.count, id: \.self) { ci in
-                            Text(monthLabel(for: w.monthColumns, index: ci, windowStart: w.start, windowEnd: w.end))
+                        ForEach(0..<snapshot.monthColumns.count, id: \.self) { ci in
+                            Text(monthLabel(for: snapshot.monthColumns, index: ci, windowStart: snapshot.start, windowEnd: snapshot.end, calendar: cal))
                                 .font(TrackHitTypography.ui(size: 8.5, weight: .semibold))
                                 .foregroundStyle(palette.textMutedColor)
                                 .fixedSize()
@@ -252,25 +290,40 @@ struct ConsistencyMapCard: View {
                         }
                         .padding(.trailing, max(0, labelGap - gap))
 
-                        ForEach(0..<w.monthColumns.count, id: \.self) { ci in
-                            let week = w.monthColumns[ci]
+                        ForEach(0..<snapshot.monthColumns.count, id: \.self) { ci in
+                            let week = snapshot.monthColumns[ci]
                             VStack(spacing: gap) {
                                 ForEach(week, id: \.self) { day in
                                     let key = WidgetSnapshotBuilder.dayKey(for: day, calendar: cal)
-                                    let isFuture = day > today
-                                    let inWindow = day >= w.start && day <= w.end
-                                    let bucket = map[key]
+                                    let isFuture = day > snapshot.today
+                                    let inWindow = day >= snapshot.start && day <= snapshot.end
+                                    let bucket = snapshot.buckets[key]
+                                    let isWork = !isFuture && bucket?.work == true
+                                    let isRest = !isFuture && !isWork && bucket?.rest == true
                                     let cellColor: Color = {
                                         if isFuture { return palette.heatmapFutureColor }
-                                        if bucket?.work == true { return palette.heatmapWorkColor }
-                                        if bucket?.rest == true { return palette.heatmapRestColor }
+                                        if isWork { return palette.heatmapWorkColor }
+                                        if isRest { return palette.heatmapRestColor }
                                         return palette.heatmapEmptyColor
                                     }()
-                                    let isToday = cal.isDate(day, inSameDayAs: today)
+                                    let isToday = cal.isDate(day, inSameDayAs: snapshot.today)
 
                                     RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                                         .fill(cellColor.opacity(inWindow ? 1.0 : 0.32))
-                                        .overlay(
+                                        .overlay {
+                                            if differentiateWithoutColor && inWindow && !isFuture {
+                                                if isWork {
+                                                    Circle()
+                                                        .fill(palette.accentFgColor.opacity(0.85))
+                                                        .frame(width: max(3, cellSize * 0.3), height: max(3, cellSize * 0.3))
+                                                } else if isRest {
+                                                    Capsule()
+                                                        .fill(palette.textColor.opacity(0.7))
+                                                        .frame(width: max(4, cellSize * 0.5), height: 1.5)
+                                                }
+                                            }
+                                        }
+                                        .overlay {
                                             RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                                                 .strokeBorder(
                                                     isToday
@@ -278,7 +331,7 @@ struct ConsistencyMapCard: View {
                                                         : ((isFuture && isDark) ? palette.borderColor.opacity(0.45) : Color.clear),
                                                     lineWidth: isToday ? 1.25 : 0.5
                                                 )
-                                        )
+                                        }
                                         .frame(width: cellSize, height: cellSize)
                                 }
                             }
@@ -289,12 +342,14 @@ struct ConsistencyMapCard: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             .frame(height: monthHeaderH + monthSpacing + 13.5 * 7 + gap * 6)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Consistency grid, \(snapshot.yearLabel), \(snapshot.activeDays) active days, \(snapshot.score) percent score")
 
             // Compact Legend
             HStack(spacing: 14) {
-                legendDot(palette.heatmapWorkColor, label: "Workout", palette: palette)
-                legendDot(palette.heatmapRestColor, label: "Rest", palette: palette)
-                legendDot(palette.heatmapEmptyColor, label: "Missed", palette: palette)
+                legendDot(palette.heatmapWorkColor, label: "Workout", marker: .dot, palette: palette)
+                legendDot(palette.heatmapRestColor, label: "Rest", marker: .bar, palette: palette)
+                legendDot(palette.heatmapEmptyColor, label: "Missed", marker: .none, palette: palette)
                 Spacer()
             }
         }
@@ -302,11 +357,20 @@ struct ConsistencyMapCard: View {
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 
+    private enum LegendMarker {
+        case dot, bar, none
+    }
+
     /// Draw a month label only on the column containing the 1st of a month
     /// within the displayed 4-month window (suppresses leading partial and trailing future months).
-    private func monthLabel(for cols: [[Date]], index: Int, windowStart: Date, windowEnd: Date) -> String {
+    private func monthLabel(
+        for cols: [[Date]],
+        index: Int,
+        windowStart: Date,
+        windowEnd: Date,
+        calendar cal: Calendar
+    ) -> String {
         guard index < cols.count else { return "" }
-        let cal = calendar
         guard let firstOfMonth = cols[index].first(where: { cal.component(.day, from: $0) == 1 }) else {
             return ""
         }
@@ -318,14 +382,31 @@ struct ConsistencyMapCard: View {
                 return ""
             }
         }
-        return Self.shortMonthFormatter.string(from: firstOfMonth)
+        return firstOfMonth.formatted(.dateTime.month(.abbreviated))
     }
 
-    private func legendDot(_ color: Color, label: String, palette: ResolvedPalette) -> some View {
+    private func legendDot(_ color: Color, label: String, marker: LegendMarker, palette: ResolvedPalette) -> some View {
         HStack(spacing: 5) {
             RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                 .fill(color)
                 .frame(width: 9, height: 9)
+                .overlay {
+                    if differentiateWithoutColor {
+                        switch marker {
+                        case .dot:
+                            Circle()
+                                .fill(palette.accentFgColor.opacity(0.85))
+                                .frame(width: 3, height: 3)
+                        case .bar:
+                            Capsule()
+                                .fill(palette.textColor.opacity(0.7))
+                                .frame(width: 5, height: 1.5)
+                        case .none:
+                            EmptyView()
+                        }
+                    }
+                }
+                .accessibilityHidden(true)
             Text(label)
                 .font(TrackHitTypography.ui(size: 11, weight: .medium))
                 .foregroundStyle(palette.textMutedColor)
@@ -336,9 +417,7 @@ struct ConsistencyMapCard: View {
         HapticEngine.light()
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let map = buckets
-        let w = windowDates
-        let s = computeStats(buckets: map, window: w)
+        let snapshot = cachedSnapshot.monthColumns.isEmpty ? buildSnapshot(monthOffset: monthOffset, calendar: mondayCalendar) : cachedSnapshot
         let exportView = VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("TRACKHIT")
@@ -351,7 +430,7 @@ struct ConsistencyMapCard: View {
                     .kerning(1)
                     .foregroundStyle(palette.textMutedColor)
             }
-            heatmapCardBody(map: map, w: w, s: s, palette: palette, isDark: isDark)
+            heatmapCardBody(snapshot: snapshot, palette: palette, isDark: isDark)
         }
         .padding(20)
         .frame(width: 390)
@@ -359,6 +438,8 @@ struct ConsistencyMapCard: View {
 
         if let url = ShareRenderer.renderPNG(view: exportView, scale: 3.0, fileName: "TrackHit-Consistency.png") {
             shareItem = ShareItem(items: [url])
+        } else {
+            shareError = true
         }
     }
 }

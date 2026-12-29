@@ -7,26 +7,16 @@ struct DashboardView: View {
     let scrollToTopToken: Int
     var onOpenSettings: (() -> Void)? = nil
 
-    private var summary: (workouts: Int, volume: Double, streaks: StreakStats) {
-        let history = workoutStore.shownHistory
-        let nonRest = history.filter { !$0.isRestDay }
-        let totalVol = nonRest.reduce(0.0) { acc, wk in
-            let wkVol = wk.exercises.reduce(0.0) { $0 + Calculations.calculateVolume(sets: $1.sets) }
-            return acc + Calculations.convertWeight(wkVol, from: wk.unitSaved, to: workoutStore.unit)
-        }
-        return (nonRest.count, totalVol, workoutStore.getStreaks())
-    }
-
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let stats = summary
+        let stats = workoutStore.dashboardSummary
 
         ZStack {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     LazyVStack(alignment: .leading, spacing: 18) {
                         Color.clear.frame(height: 1).id("dashboard.top")
 
@@ -38,18 +28,25 @@ struct DashboardView: View {
                                     Image(systemName: "sparkles")
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(palette.accentColor)
+                                        .accessibilityHidden(true)
                                     Text("Demo data — toggle off in Settings.")
                                         .font(TrackHitTypography.ui(size: 12, weight: .medium))
                                         .foregroundStyle(palette.textMutedColor)
                                     Image(systemName: "chevron.right")
                                         .font(.system(size: 10, weight: .bold))
                                         .foregroundStyle(palette.textSubtleColor)
+                                        .accessibilityHidden(true)
                                 }
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
                                 .frame(minHeight: 36)
-                                .background(Capsule().fill(palette.surfaceColor))
-                                .overlay(Capsule().strokeBorder(palette.borderColor, lineWidth: 0.6))
+                                .background(palette.surfaceColor, in: .capsule)
+                                .overlay {
+                                    Capsule()
+                                        .strokeBorder(palette.borderColor, lineWidth: 0.6)
+                                }
+                                .frame(minHeight: 44)
+                                .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                         }
@@ -136,13 +133,14 @@ struct DashboardView: View {
 
     private func formatCompactVolume(_ value: Double) -> String {
         if value >= 1_000_000 {
-            return String(format: "%.1fM", value / 1_000_000.0)
+            let formatted = (value / 1_000_000.0).formatted(.number.precision(.fractionLength(1)))
+            return "\(formatted)M"
         }
         if value >= 10_000 {
-            return String(format: "%.1fK", value / 1000.0)
+            let formatted = (value / 1000.0).formatted(.number.precision(.fractionLength(1)))
+            return "\(formatted)K"
         }
-        let rounded = Int(value.rounded())
-        return NumberFormatter.localizedString(from: NSNumber(value: rounded), number: .decimal)
+        return Int(value.rounded()).formatted(.number)
     }
 }
 
@@ -221,7 +219,7 @@ private struct FlippableKPICard: View {
                         .accessibilityHidden(!isFlipped)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(.rect(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.96))
         .accessibilityLabel(isFlipped ? "\(title). \(description)" : "\(title), \(value) \(subtitle ?? "")")
@@ -235,7 +233,8 @@ private struct FlippableKPICard: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(palette.accentColor)
                     .frame(width: 24, height: 24)
-                    .background(Circle().fill(palette.accentSoftFillColor))
+                    .background(palette.accentSoftFillColor, in: .circle)
+                    .accessibilityHidden(true)
 
                 Text(title)
                     .font(TrackHitTypography.ui(size: 10, weight: .bold))
@@ -254,7 +253,7 @@ private struct FlippableKPICard: View {
                     color: palette.textColor,
                     monospaced: false
                 )
-                if let subtitle = subtitle {
+                if let subtitle {
                     Text(subtitle)
                         .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                         .foregroundStyle(palette.textMutedColor)
@@ -262,7 +261,7 @@ private struct FlippableKPICard: View {
             }
         }
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .leading)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }
 
@@ -273,7 +272,8 @@ private struct FlippableKPICard: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(palette.accentColor)
                     .frame(width: 20, height: 20)
-                    .background(Circle().fill(palette.accentSoftFillColor))
+                    .background(palette.accentSoftFillColor, in: .circle)
+                    .accessibilityHidden(true)
 
                 Text(title)
                     .font(TrackHitTypography.ui(size: 9.5, weight: .bold))
@@ -287,6 +287,7 @@ private struct FlippableKPICard: View {
                 Image(systemName: "arrow.uturn.backward")
                     .font(.system(size: 9.5, weight: .semibold))
                     .foregroundStyle(palette.textSubtleColor)
+                    .accessibilityHidden(true)
             }
 
             Text(description)
@@ -298,10 +299,10 @@ private struct FlippableKPICard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .topLeading)
         .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(palette.accentColor.opacity(isDark ? 0.08 : 0.05))
+            palette.accentColor.opacity(isDark ? 0.08 : 0.05),
+            in: .rect(cornerRadius: 20, style: .continuous)
         )
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
     }

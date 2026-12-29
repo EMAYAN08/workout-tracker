@@ -9,8 +9,11 @@ struct RoutinesListView: View {
 
     @State private var builderContext: RoutineBuilderContext?
     @State private var pendingStartAction: PendingStartAction?
+    @State private var showReplaceAlert = false
     @State private var routineToDelete: Routine?
+    @State private var showDeleteAlert = false
     @State private var showRestDayConfirm = false
+    @State private var cachedMetaById: [String: RoutineCardMeta] = [:]
 
     private enum PendingStartAction: Identifiable {
         case empty
@@ -29,17 +32,22 @@ struct RoutinesListView: View {
         let routine: Routine?
     }
 
+    private struct MetaCacheKey: Equatable {
+        let historyRevision: Int
+        let routines: [Routine]
+    }
+
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
         let routines = workoutStore.shownRoutines
-        let resolver = RoutineColorResolver(routines: routines)
+        let cacheKey = MetaCacheKey(historyRevision: workoutStore.historyRevision, routines: routines)
 
         ZStack {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     LazyVStack(alignment: .leading, spacing: 16) {
                         Color.clear.frame(height: 1).id("routines.top")
 
@@ -61,6 +69,7 @@ struct RoutinesListView: View {
                                     Image(systemName: "moon.zzz.fill")
                                         .font(.system(size: 13, weight: .semibold))
                                         .foregroundStyle(palette.accentColor)
+                                        .accessibilityHidden(true)
                                     Text("Log Rest Day")
                                         .font(TrackHitTypography.ui(size: 13.5, weight: .semibold))
                                         .foregroundStyle(palette.textColor)
@@ -71,11 +80,12 @@ struct RoutinesListView: View {
                                     Image(systemName: "chevron.right")
                                         .font(.system(size: 10, weight: .bold))
                                         .foregroundStyle(palette.textSubtleColor)
+                                        .accessibilityHidden(true)
                                 }
                                 .padding(.horizontal, 16)
                                 .frame(height: 44)
                                 .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 16)
-                                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .contentShape(.rect(cornerRadius: 16))
                             }
                             .buttonStyle(PressScaleButtonStyle(scale: 0.98))
                             .accessibilityIdentifier("routines.logRestDay")
@@ -85,11 +95,30 @@ struct RoutinesListView: View {
                             emptyState(palette: palette, isDark: isDark)
                         } else {
                             ForEach(routines) { routine in
-                                routineCard(
-                                    routine,
-                                    colorHex: resolver.color(forKey: "id:\(routine.id)"),
+                                let meta = cachedMetaById[routine.id] ?? RoutineCardMeta.build(
+                                    for: routine,
+                                    colorHex: RoutineColors.palette[0],
+                                    history: workoutStore.shownHistory
+                                )
+                                RoutineCardView(
+                                    routine: routine,
+                                    meta: meta,
                                     palette: palette,
-                                    isDark: isDark
+                                    isDark: isDark,
+                                    onStart: { triggerStart(.routine(routine)) },
+                                    onEdit: {
+                                        HapticEngine.light()
+                                        builderContext = RoutineBuilderContext(routine: routine)
+                                    },
+                                    onDuplicate: {
+                                        HapticEngine.light()
+                                        workoutStore.createRoutine(name: "\(routine.name) Copy", exercises: routine.exercises)
+                                    },
+                                    onDelete: {
+                                        HapticEngine.light()
+                                        routineToDelete = routine
+                                        showDeleteAlert = true
+                                    }
                                 )
                                 .scrollTransition(.interactive, axis: .vertical) { content, phase in
                                     content
@@ -116,6 +145,9 @@ struct RoutinesListView: View {
 
             SoftBottomBlur(tint: palette.backgroundColor)
         }
+        .task(id: cacheKey) {
+            rebuildCardMetadata(routines: cacheKey.routines)
+        }
         .trackHitPinnedHeading("Routines", palette: palette) {
             Button {
                 HapticEngine.light()
@@ -124,8 +156,8 @@ struct RoutinesListView: View {
                 Image(systemName: "plus")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(palette.textColor)
-                    .frame(width: 40, height: 40)
-                    .contentShape(Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
             }
             .trackHitGlass(in: Circle(), interactive: true)
             .buttonStyle(.plain)
@@ -151,37 +183,29 @@ struct RoutinesListView: View {
         }
         .alert(
             "Replace Active Workout?",
-            isPresented: Binding(
-                get: { pendingStartAction != nil },
-                set: { if !$0 { pendingStartAction = nil } }
-            )
-        ) {
-            if let action = pendingStartAction {
-                Button("Start New Workout", role: .destructive) {
-                    executeStart(action)
-                    pendingStartAction = nil
-                }
-                Button("Resume Current", role: .cancel) {
-                    workoutStore.workoutDocked = false
-                    pendingStartAction = nil
-                }
+            isPresented: $showReplaceAlert,
+            presenting: pendingStartAction
+        ) { action in
+            Button("Start New Workout", role: .destructive) {
+                executeStart(action)
+                pendingStartAction = nil
             }
-        } message: {
+            Button("Resume Current", role: .cancel) {
+                workoutStore.workoutDocked = false
+                pendingStartAction = nil
+            }
+        } message: { _ in
             Text("You already have a workout in progress. Starting a new one will discard it.")
         }
         .alert(
             "Delete Routine?",
-            isPresented: Binding(
-                get: { routineToDelete != nil },
-                set: { if !$0 { routineToDelete = nil } }
-            )
-        ) {
-            if let routine = routineToDelete {
-                Button("Delete \"\(routine.name)\"", role: .destructive) {
-                    HapticEngine.warning()
-                    workoutStore.deleteRoutine(id: routine.id)
-                    routineToDelete = nil
-                }
+            isPresented: $showDeleteAlert,
+            presenting: routineToDelete
+        ) { routine in
+            Button("Delete \"\(routine.name)\"", role: .destructive) {
+                HapticEngine.warning()
+                workoutStore.deleteRoutine(id: routine.id)
+                routineToDelete = nil
             }
             Button("Cancel", role: .cancel) {
                 routineToDelete = nil
@@ -189,158 +213,19 @@ struct RoutinesListView: View {
         }
     }
 
-    private func routineCard(_ routine: Routine, colorHex: String, palette: ResolvedPalette, isDark: Bool) -> some View {
-        let counts = Dictionary(grouping: routine.exercises, by: { $0.muscleGroup.lowercased() }).mapValues(\.count)
-        let orderIndex: (String) -> Int = { g in
-            routine.exercises.firstIndex(where: { $0.muscleGroup.lowercased() == g }) ?? Int.max
+    private func rebuildCardMetadata(routines: [Routine]) {
+        let resolver = RoutineColorResolver(routines: routines)
+        let history = workoutStore.shownHistory
+        var map: [String: RoutineCardMeta] = [:]
+        map.reserveCapacity(routines.count)
+        for routine in routines {
+            map[routine.id] = RoutineCardMeta.build(
+                for: routine,
+                colorHex: resolver.color(forKey: "id:\(routine.id)"),
+                history: history
+            )
         }
-        let muscleGroups = counts.keys.sorted { a, b in
-            let ca = counts[a] ?? 0
-            let cb = counts[b] ?? 0
-            if ca != cb { return ca > cb }
-            return orderIndex(a) < orderIndex(b)
-        }.prefix(3)
-        let dotColor = Color(hex: colorHex)
-
-        let totalSets = routine.exercises.reduce(0) { $0 + max(1, $1.defaultSets.count) }
-        let estMins = max(15, Int((Double(totalSets) * 2.5).rounded()))
-        let lastDone = Calculations.lastDoneDate(forRoutine: routine, history: workoutStore.shownHistory)
-        let lastLabel = lastDone.map { Calculations.relativeDaysLabel(since: $0) }
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: 10, height: 10)
-                    .padding(.top, 7)
-                    .shadow(color: dotColor.opacity(0.45), radius: 4)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(routine.name)
-                        .font(TrackHitTypography.cardTitle(size: 20))
-                        .kerning(-0.2)
-                        .foregroundStyle(palette.textColor)
-                        .lineLimit(1)
-
-                    if routine.exercises.isEmpty {
-                        Text("Active Recovery · Rest Day")
-                            .font(TrackHitTypography.ui(size: 12.5, weight: .medium))
-                            .foregroundStyle(palette.textMutedColor)
-                    } else {
-                        let exPart = "\(routine.exercises.count) \(routine.exercises.count == 1 ? "exercise" : "exercises")"
-                        let metaLine: String = {
-                            if let last = lastLabel {
-                                return "\(exPart) · ~\(estMins)m · \(last)"
-                            }
-                            return "\(exPart) · ~\(estMins)m"
-                        }()
-                        Text(metaLine)
-                            .font(TrackHitTypography.ui(size: 12.5, weight: .medium))
-                            .foregroundStyle(palette.textMutedColor)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer(minLength: 6)
-
-                Button {
-                    triggerStart(.routine(routine))
-                } label: {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(palette.accentFgColor)
-                        .frame(width: 38, height: 38)
-                        .shadow(color: palette.accentColor.opacity(isDark ? 0.45 : 0.25), radius: 8, x: 0, y: 3)
-                }
-                .trackHitGlassButton(prominent: true, tint: palette.accentColor)
-                .buttonBorderShape(.circle)
-                .accessibilityIdentifier("routines.play.\(routine.id)")
-                .accessibilityLabel("Start \(routine.name)")
-            }
-
-            // Bottom row: Muscle pills + clean overflow menu (zero exposed red trash cans)
-            HStack(spacing: 6) {
-                if !muscleGroups.isEmpty {
-                    ForEach(Array(muscleGroups), id: \.self) { group in
-                        MuscleTagPill(group: group, isDark: isDark)
-                    }
-                } else {
-                    MuscleTagPill(group: "other", isDark: isDark)
-                }
-
-                Spacer(minLength: 0)
-
-                Menu {
-                    Button {
-                        triggerStart(.routine(routine))
-                    } label: {
-                        Label("Start Workout", systemImage: "play.fill")
-                    }
-                    Button {
-                        HapticEngine.light()
-                        builderContext = RoutineBuilderContext(routine: routine)
-                    } label: {
-                        Label("Edit Routine", systemImage: "pencil")
-                    }
-                    Button {
-                        HapticEngine.light()
-                        workoutStore.createRoutine(name: "\(routine.name) Copy", exercises: routine.exercises)
-                    } label: {
-                        Label("Duplicate", systemImage: "plus.square.on.square")
-                    }
-                    Divider()
-                    Button(role: .destructive) {
-                        HapticEngine.light()
-                        routineToDelete = routine
-                    } label: {
-                        Label("Delete Routine", systemImage: "trash")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(palette.textMutedColor)
-                        .frame(width: 36, height: 32)
-                        .background(Capsule().fill(palette.surface2Color.opacity(isDark ? 0.75 : 0.9)))
-                        .frame(width: 44, height: 40)
-                        .contentShape(Rectangle())
-                }
-                .padding(.vertical, -6)
-                .padding(.trailing, -6)
-                .accessibilityIdentifier("routines.menu.\(routine.id)")
-                .accessibilityLabel("More actions for \(routine.name)")
-            }
-        }
-        .padding(16)
-        .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 22)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .onTapGesture {
-            HapticEngine.light()
-            builderContext = RoutineBuilderContext(routine: routine)
-        }
-        .contextMenu {
-            Button {
-                triggerStart(.routine(routine))
-            } label: {
-                Label("Start Workout", systemImage: "play.fill")
-            }
-            Button {
-                builderContext = RoutineBuilderContext(routine: routine)
-            } label: {
-                Label("Edit Routine", systemImage: "pencil")
-            }
-            Button {
-                workoutStore.createRoutine(name: "\(routine.name) Copy", exercises: routine.exercises)
-            } label: {
-                Label("Duplicate", systemImage: "plus.square.on.square")
-            }
-            Button(role: .destructive) {
-                routineToDelete = routine
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("routines.card.\(routine.id)")
+        cachedMetaById = map
     }
 
     private func emptyState(palette: ResolvedPalette, isDark: Bool) -> some View {
@@ -348,6 +233,7 @@ struct RoutinesListView: View {
             Image(systemName: "list.bullet.clipboard")
                 .font(.system(size: 36, weight: .light))
                 .foregroundStyle(palette.textSubtleColor)
+                .accessibilityHidden(true)
             Text("No routines yet")
                 .font(TrackHitTypography.cardTitle(size: 20))
                 .foregroundStyle(palette.textColor)
@@ -376,6 +262,7 @@ struct RoutinesListView: View {
     private func triggerStart(_ action: PendingStartAction) {
         if workoutStore.activeWorkout != nil {
             pendingStartAction = action
+            showReplaceAlert = true
         } else {
             executeStart(action)
         }
@@ -389,6 +276,177 @@ struct RoutinesListView: View {
         case .routine(let routine):
             workoutStore.startWorkoutFromRoutine(routine)
         }
+    }
+}
+
+private struct RoutineCardMeta: Equatable {
+    let colorHex: String
+    let muscleGroups: [String]
+    let estMins: Int
+    let lastLabel: String?
+
+    static func build(for routine: Routine, colorHex: String, history: [WorkoutSession]) -> RoutineCardMeta {
+        let counts = Dictionary(grouping: routine.exercises, by: { $0.muscleGroup.lowercased() }).mapValues(\.count)
+        let orderIndex: (String) -> Int = { g in
+            routine.exercises.firstIndex(where: { $0.muscleGroup.lowercased() == g }) ?? Int.max
+        }
+        let muscleGroups = counts.keys.sorted { a, b in
+            let ca = counts[a] ?? 0
+            let cb = counts[b] ?? 0
+            if ca != cb { return ca > cb }
+            return orderIndex(a) < orderIndex(b)
+        }.prefix(3)
+        let totalSets = routine.exercises.reduce(0) { $0 + max(1, $1.defaultSets.count) }
+        let estMins = max(15, Int((Double(totalSets) * 2.5).rounded()))
+        let lastDone = Calculations.lastDoneDate(forRoutine: routine, history: history)
+        let lastLabel = lastDone.map { Calculations.relativeDaysLabel(since: $0) }
+        return RoutineCardMeta(
+            colorHex: colorHex,
+            muscleGroups: Array(muscleGroups),
+            estMins: estMins,
+            lastLabel: lastLabel
+        )
+    }
+}
+
+private struct RoutineCardView: View {
+    let routine: Routine
+    let meta: RoutineCardMeta
+    let palette: ResolvedPalette
+    let isDark: Bool
+    let onStart: () -> Void
+    let onEdit: () -> Void
+    let onDuplicate: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        let dotColor = Color(hex: meta.colorHex)
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                Button(action: onEdit) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Circle()
+                            .fill(dotColor)
+                            .frame(width: 10, height: 10)
+                            .padding(.top, 7)
+                            .shadow(color: dotColor.opacity(0.45), radius: 4)
+                            .accessibilityHidden(true)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(routine.name)
+                                .font(TrackHitTypography.cardTitle(size: 20))
+                                .kerning(-0.2)
+                                .foregroundStyle(palette.textColor)
+                                .lineLimit(1)
+
+                            if routine.exercises.isEmpty {
+                                Text("Active Recovery · Rest Day")
+                                    .font(TrackHitTypography.ui(size: 12.5, weight: .medium))
+                                    .foregroundStyle(palette.textMutedColor)
+                            } else {
+                                HStack(spacing: 0) {
+                                    Text("^[\(routine.exercises.count) exercise](inflect: true)")
+                                    if let last = meta.lastLabel {
+                                        Text(" · ~\(meta.estMins)m · \(last)")
+                                    } else {
+                                        Text(" · ~\(meta.estMins)m")
+                                    }
+                                }
+                                .font(TrackHitTypography.ui(size: 12.5, weight: .medium))
+                                .foregroundStyle(palette.textMutedColor)
+                                .lineLimit(1)
+                            }
+                        }
+
+                        Spacer(minLength: 6)
+                    }
+                    .frame(minHeight: 44, alignment: .topLeading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Edits routine")
+
+                Button(action: onStart) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(palette.accentFgColor)
+                        .frame(width: 38, height: 38)
+                        .shadow(color: palette.accentColor.opacity(isDark ? 0.45 : 0.25), radius: 8, x: 0, y: 3)
+                }
+                .trackHitGlassButton(prominent: true, tint: palette.accentColor)
+                .buttonBorderShape(.circle)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier("routines.play.\(routine.id)")
+                .accessibilityLabel("Start \(routine.name)")
+            }
+
+            // Bottom row: Muscle pills + clean overflow menu
+            HStack(spacing: 6) {
+                Button(action: onEdit) {
+                    HStack(spacing: 6) {
+                        if !meta.muscleGroups.isEmpty {
+                            ForEach(meta.muscleGroups, id: \.self) { group in
+                                MuscleTagPill(group: group, isDark: isDark)
+                            }
+                        } else {
+                            MuscleTagPill(group: "other", isDark: isDark)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 32)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+
+                Menu {
+                    Button(action: onStart) {
+                        Label("Start Workout", systemImage: "play.fill")
+                    }
+                    Button(action: onEdit) {
+                        Label("Edit Routine", systemImage: "pencil")
+                    }
+                    Button(action: onDuplicate) {
+                        Label("Duplicate", systemImage: "plus.square.on.square")
+                    }
+                    Divider()
+                    Button(role: .destructive, action: onDelete) {
+                        Label("Delete Routine", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.textMutedColor)
+                        .frame(width: 36, height: 32)
+                        .background(palette.surface2Color.opacity(isDark ? 0.75 : 0.9), in: .capsule)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .padding(.vertical, -8)
+                .padding(.trailing, -6)
+                .accessibilityIdentifier("routines.menu.\(routine.id)")
+                .accessibilityLabel("More actions for \(routine.name)")
+            }
+        }
+        .padding(16)
+        .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 22)
+        .contextMenu {
+            Button(action: onStart) {
+                Label("Start Workout", systemImage: "play.fill")
+            }
+            Button(action: onEdit) {
+                Label("Edit Routine", systemImage: "pencil")
+            }
+            Button(action: onDuplicate) {
+                Label("Duplicate", systemImage: "plus.square.on.square")
+            }
+            Button(role: .destructive, action: onDelete) {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("routines.card.\(routine.id)")
     }
 }
 
@@ -548,7 +606,7 @@ private struct StartEmptyWorkoutHeroCard: View {
                 }
                 .clipShape(shape)
             }
-            .overlay(
+            .overlay {
                 shape.strokeBorder(
                     LinearGradient(
                         colors: [
@@ -560,7 +618,7 @@ private struct StartEmptyWorkoutHeroCard: View {
                     ),
                     lineWidth: highContrast ? 1.25 : 0.9
                 )
-            )
+            }
             .shadow(
                 color: isDark
                     ? Color.black.opacity(0.36)

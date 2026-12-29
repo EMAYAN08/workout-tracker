@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
     let scrollToTopToken: Int
@@ -28,23 +29,23 @@ struct SettingsView: View {
     private let restOptions = [30, 45, 60, 90, 120, 150, 180, 240, 300]
     private let legalBase = "https://emayan08.github.io/workout-tracker"
 
-    // Unified alignment constants: 14pt card inset + 30pt icon badge + 12pt gap = 56pt vertical text spine
-    private let rowHorizontalPadding: CGFloat = 14
-    private let iconBadgeSize: CGFloat = 30
-    private let iconTextGap: CGFloat = 12
-    private var dividerLeadingInset: CGFloat {
-        rowHorizontalPadding + iconBadgeSize + iconTextGap
-    }
-
     var body: some View {
+        @Bindable var themeStore = themeStore
+        @Bindable var workoutStore = workoutStore
         let palette = themeStore.palette
         let isDark = themeStore.isDark
+        let unitLabel = workoutStore.unit == .lbs ? "LB" : "KG"
+        let restLabel = formatRestLabel(workoutStore.restTargetSec)
+        let appearanceLabel = isDark ? "Dark" : "Light"
+        let contrastBinding = $themeStore.highContrastSetting.animation(
+            reduceMotion ? nil : .easeInOut(duration: 0.22)
+        )
 
         ZStack {
             AmbientBackdrop(palette: palette, isDark: isDark)
 
             ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         Color.clear.frame(height: 1).id("settings.top")
 
@@ -53,10 +54,10 @@ struct SettingsView: View {
                         }
 
                         // 1. TRAINING — Units, Rest Timer, Sound & Haptics
-                        settingsGroup(title: "TRAINING", palette: palette, isDark: isDark) {
+                        SettingsGroup(title: "TRAINING", palette: palette, isDark: isDark) {
                             VStack(spacing: 0) {
                                 // Weight Units (Dropdown Menu)
-                                settingsRow(
+                                SettingsRow(
                                     icon: "scalemass",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
@@ -90,19 +91,21 @@ struct SettingsView: View {
                                         }
                                         .accessibilityIdentifier("settings.unit.kgs")
                                     } label: {
-                                        dropdownPillLabel(
-                                            workoutStore.unit == .lbs ? "LB" : "KG",
+                                        SettingsDropdownPillLabel(
+                                            value: unitLabel,
                                             palette: palette,
                                             isDark: isDark
                                         )
                                     }
+                                    .accessibilityLabel("Weight units")
+                                    .accessibilityValue(workoutStore.unit == .lbs ? "Pounds" : "Kilograms")
                                     .accessibilityIdentifier("settings.unitMenu")
                                 }
 
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
 
                                 // Default Rest Timer (Dropdown Menu)
-                                settingsRow(
+                                SettingsRow(
                                     icon: "timer",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
@@ -126,47 +129,43 @@ struct SettingsView: View {
                                             .accessibilityIdentifier("settings.rest.\(sec)")
                                         }
                                     } label: {
-                                        dropdownPillLabel(
-                                            formatRestLabel(workoutStore.restTargetSec),
+                                        SettingsDropdownPillLabel(
+                                            value: restLabel,
                                             palette: palette,
                                             isDark: isDark
                                         )
                                     }
+                                    .accessibilityLabel("Default rest timer")
+                                    .accessibilityValue(restLabel)
                                     .accessibilityIdentifier("settings.restMenu")
                                 }
 
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
 
                                 // Plate Sound Effects
-                                settingsToggleRow(
+                                SettingsToggleRow(
                                     icon: "speaker.wave.2",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
                                     title: "Plate Sound Effects",
                                     subtitle: "Cast-iron ticks & clinks — mixes with music",
-                                    isOn: Binding(
-                                        get: { workoutStore.plateSoundEnabled },
-                                        set: { workoutStore.setPlateSoundEnabled($0) }
-                                    ),
-                                    id: "settings.plateSoundToggle",
+                                    isOn: $workoutStore.plateSoundSetting,
+                                    accessibilityId: "settings.plateSoundToggle",
                                     palette: palette,
                                     isDark: isDark
                                 )
 
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
 
                                 // Haptic Feedback
-                                settingsToggleRow(
+                                SettingsToggleRow(
                                     icon: "iphone.radiowaves.left.and.right",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
                                     title: "Haptic Feedback",
                                     subtitle: "Precision clicks on vernier dial & sets",
-                                    isOn: Binding(
-                                        get: { workoutStore.hapticsEnabled },
-                                        set: { workoutStore.setHapticsEnabled($0) }
-                                    ),
-                                    id: "settings.hapticsToggle",
+                                    isOn: $workoutStore.hapticsSetting,
+                                    accessibilityId: "settings.hapticsToggle",
                                     palette: palette,
                                     isDark: isDark
                                 )
@@ -186,6 +185,7 @@ struct SettingsView: View {
                                             HStack(spacing: 6) {
                                                 Image(systemName: "scalemass")
                                                     .font(.system(size: 12.5, weight: .medium))
+                                                    .accessibilityHidden(true)
                                                 Text("Weight Plate")
                                                     .font(TrackHitTypography.ui(size: 12.5, weight: .bold))
                                                     .lineLimit(1)
@@ -193,13 +193,13 @@ struct SettingsView: View {
                                             .foregroundStyle(palette.textColor)
                                             .frame(maxWidth: .infinity)
                                             .frame(height: 36)
-                                            .background(Capsule(style: .continuous).fill(palette.surface2Color))
-                                            .overlay(
+                                            .background(palette.surface2Color, in: .capsule(style: .continuous))
+                                            .overlay {
                                                 Capsule(style: .continuous)
                                                     .strokeBorder(palette.borderColor.opacity(isDark ? 0.65 : 0.85), lineWidth: 0.75)
-                                            )
-                                            .frame(minHeight: 42)
-                                            .contentShape(Capsule())
+                                            }
+                                            .frame(minHeight: 44)
+                                            .contentShape(.rect)
                                         }
                                         .buttonStyle(PressScaleButtonStyle())
                                         .accessibilityIdentifier("settings.testPlateClink")
@@ -211,6 +211,7 @@ struct SettingsView: View {
                                             HStack(spacing: 6) {
                                                 Image(systemName: "dumbbell")
                                                     .font(.system(size: 12.5, weight: .medium))
+                                                    .accessibilityHidden(true)
                                                 Text("Bench Reps")
                                                     .font(TrackHitTypography.ui(size: 12.5, weight: .bold))
                                                     .lineLimit(1)
@@ -218,29 +219,29 @@ struct SettingsView: View {
                                             .foregroundStyle(palette.textColor)
                                             .frame(maxWidth: .infinity)
                                             .frame(height: 36)
-                                            .background(Capsule(style: .continuous).fill(palette.surface2Color))
-                                            .overlay(
+                                            .background(palette.surface2Color, in: .capsule(style: .continuous))
+                                            .overlay {
                                                 Capsule(style: .continuous)
                                                     .strokeBorder(palette.borderColor.opacity(isDark ? 0.65 : 0.85), lineWidth: 0.75)
-                                            )
-                                            .frame(minHeight: 42)
-                                            .contentShape(Capsule())
+                                            }
+                                            .frame(minHeight: 44)
+                                            .contentShape(.rect)
                                         }
                                         .buttonStyle(PressScaleButtonStyle())
                                         .accessibilityIdentifier("settings.testRepClink")
                                     }
                                 }
-                                .padding(.horizontal, rowHorizontalPadding)
+                                .padding(.horizontal, SettingsLayoutMetrics.rowHorizontalPadding)
                                 .padding(.top, 2)
                                 .padding(.bottom, 12)
                             }
                         }
 
                         // 2. APPEARANCE — Dark/Light, High Contrast, and Unified Theme Color
-                        settingsGroup(title: "APPEARANCE", palette: palette, isDark: isDark) {
+                        SettingsGroup(title: "APPEARANCE", palette: palette, isDark: isDark) {
                             VStack(spacing: 0) {
                                 // Appearance (Dark / Light Dropdown Menu)
-                                settingsRow(
+                                SettingsRow(
                                     icon: isDark ? "moon" : "sun.max",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
@@ -251,10 +252,7 @@ struct SettingsView: View {
                                 ) {
                                     Menu {
                                         Button {
-                                            HapticEngine.selection()
-                                            withAnimation(.easeInOut(duration: 0.22)) {
-                                                themeStore.setScheme(.dark)
-                                            }
+                                            setScheme(.dark)
                                         } label: {
                                             if themeStore.isDark {
                                                 Label("Dark", systemImage: "checkmark")
@@ -265,10 +263,7 @@ struct SettingsView: View {
                                         .accessibilityIdentifier("settings.theme.dark")
 
                                         Button {
-                                            HapticEngine.selection()
-                                            withAnimation(.easeInOut(duration: 0.22)) {
-                                                themeStore.setScheme(.light)
-                                            }
+                                            setScheme(.light)
                                         } label: {
                                             if !themeStore.isDark {
                                                 Label("Light", systemImage: "checkmark")
@@ -278,42 +273,36 @@ struct SettingsView: View {
                                         }
                                         .accessibilityIdentifier("settings.theme.light")
                                     } label: {
-                                        dropdownPillLabel(
-                                            themeStore.isDark ? "Dark" : "Light",
+                                        SettingsDropdownPillLabel(
+                                            value: appearanceLabel,
                                             palette: palette,
                                             isDark: isDark
                                         )
                                     }
+                                    .accessibilityLabel("Appearance")
+                                    .accessibilityValue(appearanceLabel)
                                     .accessibilityIdentifier("settings.themeMenu")
                                 }
 
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
 
                                 // High Contrast Mode
-                                settingsToggleRow(
+                                SettingsToggleRow(
                                     icon: "eye",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
                                     title: "High Contrast",
                                     subtitle: "Sharper text, borders & card clarity",
-                                    isOn: Binding(
-                                        get: { themeStore.isHighContrast },
-                                        set: { enabled in
-                                            HapticEngine.selection()
-                                            withAnimation(.easeInOut(duration: 0.22)) {
-                                                themeStore.setHighContrast(enabled)
-                                            }
-                                        }
-                                    ),
-                                    id: "settings.highContrastToggle",
+                                    isOn: contrastBinding,
+                                    accessibilityId: "settings.highContrastToggle",
                                     palette: palette,
                                     isDark: isDark
                                 )
 
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
 
                                 // Unified Theme Color (App & Graphs)
-                                colorSwatchSection(
+                                SettingsColorSwatchSection(
                                     icon: "paintpalette",
                                     title: "Theme",
                                     currentLabel: "\(themeStore.currentThemeLabel) · App & graphs",
@@ -335,32 +324,32 @@ struct SettingsView: View {
                         }
 
                         // 3. DATA & BACKUP — Export, Import, Sample Data
-                        settingsGroup(title: "DATA & BACKUP", palette: palette, isDark: isDark) {
+                        SettingsGroup(title: "DATA & BACKUP", palette: palette, isDark: isDark) {
                             VStack(spacing: 0) {
-                                settingsActionRow(
+                                SettingsActionRow(
                                     icon: "square.and.arrow.up",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
                                     title: "Export Backup",
                                     subtitle: "Save workouts & routines as JSON",
                                     trailingIcon: "chevron.right",
-                                    id: "settings.export",
+                                    accessibilityId: "settings.export",
                                     palette: palette,
                                     isDark: isDark
                                 ) {
                                     prepareExport()
                                 }
 
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
 
-                                settingsActionRow(
+                                SettingsActionRow(
                                     icon: "square.and.arrow.down",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
                                     title: "Import Backup",
                                     subtitle: "Merge or replace from a JSON file",
                                     trailingIcon: "chevron.right",
-                                    id: "settings.import",
+                                    accessibilityId: "settings.import",
                                     palette: palette,
                                     isDark: isDark
                                 ) {
@@ -368,22 +357,16 @@ struct SettingsView: View {
                                     showImporter = true
                                 }
 
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
 
-                                settingsToggleRow(
+                                SettingsToggleRow(
                                     icon: "sparkles",
                                     iconColor: palette.textColor,
                                     iconBackground: palette.surface2Color,
                                     title: "Sample Data",
                                     subtitle: "Preview charts with 130 days of demo logs",
-                                    isOn: Binding(
-                                        get: { workoutStore.useMock },
-                                        set: {
-                                            HapticEngine.selection()
-                                            workoutStore.toggleMock($0)
-                                        }
-                                    ),
-                                    id: "settings.mockToggle",
+                                    isOn: $workoutStore.useMockSetting,
+                                    accessibilityId: "settings.mockToggle",
                                     palette: palette,
                                     isDark: isDark
                                 )
@@ -391,28 +374,31 @@ struct SettingsView: View {
                         }
 
                         // 4. SUPPORT & LEGAL
-                        settingsGroup(title: "SUPPORT & LEGAL", palette: palette, isDark: isDark) {
+                        SettingsGroup(title: "SUPPORT & LEGAL", palette: palette, isDark: isDark) {
                             VStack(spacing: 0) {
                                 legalRow(
                                     title: "Privacy Policy",
                                     icon: "shield",
                                     path: "/privacy/",
+                                    accessibilityId: "settings.legal.privacy",
                                     palette: palette,
                                     isDark: isDark
                                 )
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
                                 legalRow(
                                     title: "Support",
                                     icon: "lifepreserver",
                                     path: "/support/",
+                                    accessibilityId: "settings.legal.support",
                                     palette: palette,
                                     isDark: isDark
                                 )
-                                insetDivider(palette: palette, isDark: isDark)
+                                SettingsInsetDivider(palette: palette, isDark: isDark)
                                 legalRow(
                                     title: "Send Feedback",
                                     icon: "bubble.left.and.bubble.right",
                                     path: "/feedback/",
+                                    accessibilityId: "settings.legal.feedback",
                                     palette: palette,
                                     isDark: isDark
                                 )
@@ -420,13 +406,13 @@ struct SettingsView: View {
                         }
 
                         // 5. DANGER ZONE
-                        settingsGroup(title: "DANGER ZONE", palette: palette, isDark: isDark) {
+                        SettingsGroup(title: "DANGER ZONE", palette: palette, isDark: isDark) {
                             Button(role: .destructive) {
                                 HapticEngine.warning()
                                 showWipeConfirm = true
                             } label: {
-                                HStack(spacing: iconTextGap) {
-                                    iconBadge(
+                                HStack(spacing: SettingsLayoutMetrics.iconTextGap) {
+                                    SettingsIconBadge(
                                         systemName: "trash",
                                         foreground: palette.dangerColor,
                                         background: palette.dangerColor.opacity(isDark ? 0.18 : 0.13),
@@ -442,12 +428,15 @@ struct SettingsView: View {
                                             .foregroundStyle(palette.textMutedColor)
                                     }
                                     Spacer(minLength: 8)
-                                    trailingAccessoryIcon("chevron.right", color: palette.dangerColor.opacity(0.65))
+                                    SettingsTrailingAccessoryIcon(
+                                        systemName: "chevron.right",
+                                        color: palette.dangerColor.opacity(0.65)
+                                    )
                                 }
-                                .padding(.horizontal, rowHorizontalPadding)
+                                .padding(.horizontal, SettingsLayoutMetrics.rowHorizontalPadding)
                                 .padding(.vertical, 12)
                                 .frame(minHeight: 54)
-                                .contentShape(Rectangle())
+                                .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("settings.wipe")
@@ -498,11 +487,12 @@ struct SettingsView: View {
                 guard let url = urls.first else { return }
                 let secured = url.startAccessingSecurityScopedResource()
                 defer { if secured { url.stopAccessingSecurityScopedResource() } }
-                if let data = try? Data(contentsOf: url) {
+                do {
+                    let data = try Data(contentsOf: url)
                     pendingImportData = data
                     showImportModeDialog = true
-                } else {
-                    statusMessage = "Could not read selected file."
+                } catch {
+                    statusMessage = "Could not read selected file: \(error.localizedDescription)"
                 }
             case .failure(let error):
                 statusMessage = "Import failed: \(error.localizedDescription)"
@@ -554,11 +544,20 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Unified Building Blocks (Strict 56pt Text Spine Alignment)
+    private func setScheme(_ scheme: AppColorScheme) {
+        HapticEngine.selection()
+        if reduceMotion {
+            themeStore.setScheme(scheme)
+        } else {
+            withAnimation(.easeInOut(duration: 0.22)) {
+                themeStore.setScheme(scheme)
+            }
+        }
+    }
 
     private func statusBanner(message: String, palette: ResolvedPalette, isDark: Bool) -> some View {
         HStack(spacing: 10) {
-            iconBadge(
+            SettingsIconBadge(
                 systemName: "checkmark.circle",
                 foreground: palette.textColor,
                 background: palette.surface2Color,
@@ -570,310 +569,46 @@ struct SettingsView: View {
                 .foregroundStyle(palette.textColor)
             Spacer(minLength: 8)
             Button {
-                withAnimation(.easeOut(duration: 0.2)) {
+                if reduceMotion {
                     statusMessage = nil
+                } else {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        statusMessage = nil
+                    }
                 }
             } label: {
-                Image(systemName: "xmark")
+                Label("Dismiss message", systemImage: "xmark")
+                    .labelStyle(.iconOnly)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(palette.textSubtleColor)
                     .frame(width: 28, height: 28)
-                    .background(Circle().fill(palette.surface2Color))
-                    .contentShape(Circle())
+                    .background(palette.surface2Color, in: .circle)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, rowHorizontalPadding)
-        .padding(.vertical, 10)
+        .padding(.leading, SettingsLayoutMetrics.rowHorizontalPadding)
+        .padding(.trailing, 4)
+        .padding(.vertical, 6)
         .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 16)
-    }
-
-    private func settingsGroup<Content: View>(
-        title: String,
-        palette: ResolvedPalette,
-        isDark: Bool,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(TrackHitTypography.label())
-                .kerning(1.2)
-                .foregroundStyle(palette.textSubtleColor)
-                .padding(.leading, 14)
-
-            content()
-                .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
-        }
-    }
-
-    private func iconBadge(
-        systemName: String,
-        foreground: Color,
-        background: Color,
-        palette: ResolvedPalette,
-        isDark: Bool
-    ) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8.5, style: .continuous)
-                .fill(background)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8.5, style: .continuous)
-                        .strokeBorder(
-                            palette.borderColor.opacity(isDark ? 0.55 : 0.78),
-                            lineWidth: 0.6
-                        )
-                )
-            Image(systemName: systemName)
-                .font(.system(size: 14.5, weight: .medium))
-                .foregroundStyle(foreground)
-                .imageScale(.medium)
-        }
-        .frame(width: iconBadgeSize, height: iconBadgeSize)
-        .accessibilityHidden(true)
-    }
-
-    private func insetDivider(palette: ResolvedPalette, isDark: Bool) -> some View {
-        Rectangle()
-            .fill(palette.borderColor.opacity(isDark ? 0.65 : 0.78))
-            .frame(height: 0.6)
-            .padding(.leading, dividerLeadingInset)
-            .padding(.trailing, rowHorizontalPadding)
-    }
-
-    private func trailingAccessoryIcon(_ systemName: String, color: Color) -> some View {
-        Image(systemName: systemName)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(color)
-            .frame(width: 16, alignment: .trailing)
-    }
-
-    private func settingsRow<Trailing: View>(
-        icon: String,
-        iconColor: Color,
-        iconBackground: Color,
-        title: String,
-        subtitle: String? = nil,
-        palette: ResolvedPalette,
-        isDark: Bool,
-        @ViewBuilder trailing: () -> Trailing
-    ) -> some View {
-        HStack(spacing: iconTextGap) {
-            iconBadge(systemName: icon, foreground: iconColor, background: iconBackground, palette: palette, isDark: isDark)
-
-            VStack(alignment: .leading, spacing: 1.5) {
-                Text(title)
-                    .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
-                    .foregroundStyle(palette.textColor)
-                    .lineLimit(1)
-                if let subtitle = subtitle {
-                    Text(subtitle)
-                        .font(TrackHitTypography.ui(size: 12))
-                        .foregroundStyle(palette.textMutedColor)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            Spacer(minLength: 8)
-            trailing()
-        }
-        .padding(.horizontal, rowHorizontalPadding)
-        .padding(.vertical, 11)
-        .frame(minHeight: 54)
-    }
-
-    private func settingsToggleRow(
-        icon: String,
-        iconColor: Color,
-        iconBackground: Color,
-        title: String,
-        subtitle: String,
-        isOn: Binding<Bool>,
-        id: String,
-        palette: ResolvedPalette,
-        isDark: Bool
-    ) -> some View {
-        settingsRow(
-            icon: icon,
-            iconColor: iconColor,
-            iconBackground: iconBackground,
-            title: title,
-            subtitle: subtitle,
-            palette: palette,
-            isDark: isDark
-        ) {
-            Toggle(title, isOn: isOn)
-                .labelsHidden()
-                .tint(palette.accentColor)
-                .accessibilityIdentifier(id)
-        }
-    }
-
-    private func settingsActionRow(
-        icon: String,
-        iconColor: Color,
-        iconBackground: Color,
-        title: String,
-        subtitle: String? = nil,
-        trailingIcon: String,
-        id: String? = nil,
-        palette: ResolvedPalette,
-        isDark: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            settingsRow(
-                icon: icon,
-                iconColor: iconColor,
-                iconBackground: iconBackground,
-                title: title,
-                subtitle: subtitle,
-                palette: palette,
-                isDark: isDark
-            ) {
-                trailingAccessoryIcon(trailingIcon, color: palette.textSubtleColor)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .modifier(OptionalAccessibilityId(id: id))
-    }
-
-    private func dropdownPillLabel(
-        _ value: String,
-        palette: ResolvedPalette,
-        isDark: Bool
-    ) -> some View {
-        HStack(spacing: 6) {
-            Text(value)
-                .font(TrackHitTypography.ui(size: 13, weight: .bold))
-                .monospacedDigit()
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(palette.textSubtleColor)
-        }
-        .foregroundStyle(palette.textColor)
-        .padding(.horizontal, 12)
-        .frame(height: 34)
-        .background(Capsule(style: .continuous).fill(palette.surface2Color))
-        .overlay(
-            Capsule(style: .continuous)
-                .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.75)
-        )
-        .contentShape(Capsule())
-    }
-
-    private func colorSwatchSection(
-        icon: String,
-        title: String,
-        currentLabel: String,
-        selectedId: String,
-        currentColor: Color,
-        swatches: [ColorSwatch],
-        isDark: Bool,
-        palette: ResolvedPalette,
-        onSelectSwatch: @escaping (String) -> Void,
-        onOpenPicker: @escaping () -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: iconTextGap) {
-                iconBadge(
-                    systemName: icon,
-                    foreground: palette.textColor,
-                    background: palette.surface2Color,
-                    palette: palette,
-                    isDark: isDark
-                )
-
-                VStack(alignment: .leading, spacing: 1.5) {
-                    Text(title)
-                        .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
-                        .foregroundStyle(palette.textColor)
-                    Text(currentLabel)
-                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
-                        .foregroundStyle(palette.textMutedColor)
-                }
-
-                Spacer(minLength: 8)
-
-                Button(action: onOpenPicker) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(currentColor)
-                            .frame(width: 12, height: 12)
-                            .overlay(
-                                Circle()
-                                    .strokeBorder(palette.textColor.opacity(0.18), lineWidth: 0.6)
-                            )
-                        Text("Custom")
-                            .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(palette.textSubtleColor)
-                    }
-                    .foregroundStyle(palette.textColor)
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
-                    .background(Capsule(style: .continuous).fill(palette.surface2Color))
-                    .overlay(
-                        Capsule(style: .continuous)
-                            .strokeBorder(palette.borderColor.opacity(isDark ? 0.55 : 0.8), lineWidth: 0.75)
-                    )
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, rowHorizontalPadding)
-            .padding(.top, 11)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(swatches) { swatch in
-                        let hex = isDark ? swatch.dark : swatch.light
-                        let selected = selectedId == swatch.id
-                        Button {
-                            onSelectSwatch(swatch.id)
-                        } label: {
-                            Circle()
-                                .fill(Color(hex: hex))
-                                .frame(width: 28, height: 28)
-                                .overlay(
-                                    Circle()
-                                        .strokeBorder(
-                                            selected ? palette.textColor : palette.textColor.opacity(isDark ? 0.14 : 0.12),
-                                            lineWidth: selected ? 2.25 : 0.6
-                                        )
-                                        .padding(selected ? -4 : 0)
-                                )
-                                .frame(width: 36, height: 42)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(title) \(swatch.label)")
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-            .contentMargins(.horizontal, rowHorizontalPadding, for: .scrollContent)
-            .scrollIndicators(.hidden)
-            .padding(.bottom, 10)
-        }
     }
 
     private func legalRow(
         title: String,
         icon: String,
         path: String,
+        accessibilityId: String,
         palette: ResolvedPalette,
         isDark: Bool
     ) -> some View {
-        settingsActionRow(
+        SettingsActionRow(
             icon: icon,
             iconColor: palette.textColor,
             iconBackground: palette.surface2Color,
             title: title,
-            subtitle: nil,
             trailingIcon: "arrow.up.right",
+            accessibilityId: accessibilityId,
             palette: palette,
             isDark: isDark
         ) {
@@ -894,14 +629,14 @@ struct SettingsView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(
+                    .clipShape(.rect(cornerRadius: 13, style: .continuous))
+                    .overlay {
                         RoundedRectangle(cornerRadius: 13, style: .continuous)
                             .strokeBorder(
                                 isDark ? Color.white.opacity(0.16) : palette.borderColor.opacity(0.85),
                                 lineWidth: 0.75
                             )
-                    )
+                    }
                     .shadow(
                         color: Color.black.opacity(isDark ? 0.45 : 0.10),
                         radius: 10,
@@ -918,7 +653,7 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .contentShape(Rectangle())
+            .contentShape(.rect)
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.96))
         .accessibilityIdentifier("settings.replayIntro")
@@ -955,18 +690,6 @@ struct SettingsView: View {
         } catch {
             HapticEngine.error()
             statusMessage = "Import failed: \(error.localizedDescription)"
-        }
-    }
-}
-
-private struct OptionalAccessibilityId: ViewModifier {
-    let id: String?
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if let id = id {
-            content.accessibilityIdentifier(id)
-        } else {
-            content
         }
     }
 }

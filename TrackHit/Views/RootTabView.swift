@@ -11,6 +11,7 @@ enum AppTab: Hashable {
 struct RootTabView: View {
     @Environment(ThemeStore.self) private var themeStore
     @Environment(WorkoutStore.self) private var workoutStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selectedTab: AppTab = .routines
     @State private var routinesPath = NavigationPath()
@@ -21,28 +22,6 @@ struct RootTabView: View {
 
     private var showMiniAccessory: Bool {
         workoutStore.activeWorkout != nil && workoutStore.workoutDocked
-    }
-
-    private var showActiveWorkoutCover: Binding<Bool> {
-        Binding(
-            get: { workoutStore.activeWorkout != nil && !workoutStore.workoutDocked },
-            set: { presented in
-                if !presented && workoutStore.activeWorkout != nil {
-                    workoutStore.workoutDocked = true
-                }
-            }
-        )
-    }
-
-    private var showSummaryCover: Binding<Bool> {
-        Binding(
-            get: { workoutStore.completedWorkout != nil },
-            set: { presented in
-                if !presented {
-                    workoutStore.dismissSummary()
-                }
-            }
-        )
     }
 
     private var tabSelection: Binding<AppTab> {
@@ -60,53 +39,54 @@ struct RootTabView: View {
     }
 
     var body: some View {
+        @Bindable var workoutStore = workoutStore
+
         configuredTabView
-            .fullScreenCover(isPresented: showActiveWorkoutCover) {
+            .fullScreenCover(isPresented: $workoutStore.isActiveWorkoutPresented) {
                 ActiveWorkoutView()
                     .environment(themeStore)
                     .environment(workoutStore)
                     .preferredColorScheme(themeStore.colorScheme)
             }
-            .fullScreenCover(isPresented: showSummaryCover) {
-                if let summary = workoutStore.completedWorkout {
-                    WorkoutSummaryView(workout: summary, unit: workoutStore.unit) {
-                        workoutStore.dismissSummary()
-                    }
-                    .environment(themeStore)
-                    .preferredColorScheme(themeStore.colorScheme)
+            .fullScreenCover(item: $workoutStore.completedWorkout) { summary in
+                WorkoutSummaryView(workout: summary, unit: workoutStore.unit) {
+                    workoutStore.dismissSummary()
                 }
+                .environment(themeStore)
+                .preferredColorScheme(themeStore.colorScheme)
             }
     }
 
     @ViewBuilder
     private var configuredTabView: some View {
         let base = TabView(selection: tabSelection) {
-            NavigationStack(path: $routinesPath) {
-                RoutinesListView(scrollToTopToken: scrollToTopToken[.routines] ?? 0)
-            }
-            .tabItem {
+            Tab(value: AppTab.routines) {
+                NavigationStack(path: $routinesPath) {
+                    RoutinesListView(scrollToTopToken: scrollToTopToken[.routines] ?? 0)
+                }
+            } label: {
                 Label("Routines", systemImage: "list.bullet.rectangle.portrait")
                     .accessibilityIdentifier("tab.routines")
             }
-            .tag(AppTab.routines)
 
-            NavigationStack(path: $exercisesPath) {
-                CustomExercisesView(scrollToTopToken: scrollToTopToken[.exercises] ?? 0)
-            }
-            .tabItem {
+            Tab(value: AppTab.exercises) {
+                NavigationStack(path: $exercisesPath) {
+                    CustomExercisesView(scrollToTopToken: scrollToTopToken[.exercises] ?? 0)
+                }
+            } label: {
                 Label("Exercises", systemImage: "dumbbell.fill")
                     .accessibilityIdentifier("tab.exercises")
             }
-            .tag(AppTab.exercises)
 
-            NavigationStack(path: $profilePath) {
-                DashboardView(
-                    scrollToTopToken: scrollToTopToken[.profile] ?? 0,
-                    onOpenSettings: {
-                        HapticEngine.selection()
-                        selectedTab = .settings
-                    }
-                )
+            Tab(value: AppTab.profile) {
+                NavigationStack(path: $profilePath) {
+                    DashboardView(
+                        scrollToTopToken: scrollToTopToken[.profile] ?? 0,
+                        onOpenSettings: {
+                            HapticEngine.selection()
+                            selectedTab = .settings
+                        }
+                    )
                     .navigationDestination(for: ProfileDestination.self) { destination in
                         switch destination {
                         case .calendar:
@@ -115,22 +95,23 @@ struct RootTabView: View {
                             WorkoutDetailView(dateKey: dateKey)
                         }
                     }
-            }
-            .tabItem {
+                }
+            } label: {
                 Label("Profile", systemImage: "chart.xyaxis.line")
                     .accessibilityIdentifier("tab.profile")
             }
-            .tag(AppTab.profile)
 
-            NavigationStack(path: $settingsPath) {
-                SettingsView(scrollToTopToken: scrollToTopToken[.settings] ?? 0)
-            }
-            .tabItem {
+            Tab(value: AppTab.settings) {
+                NavigationStack(path: $settingsPath) {
+                    SettingsView(scrollToTopToken: scrollToTopToken[.settings] ?? 0)
+                }
+            } label: {
                 Label("Settings", systemImage: "slider.horizontal.3")
                     .accessibilityIdentifier("tab.settings")
             }
-            .tag(AppTab.settings)
         }
+
+        let transition: AnyTransition = reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity)
 
         if #available(iOS 26.1, *) {
             base
@@ -152,10 +133,10 @@ struct RootTabView: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.bottom, 64)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(transition)
                     }
                 }
-                .animation(.spring(response: 0.34, dampingFraction: 0.84), value: showMiniAccessory)
+                .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.84), value: showMiniAccessory)
         } else {
             base
                 .overlay(alignment: .bottom) {
@@ -166,10 +147,10 @@ struct RootTabView: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.bottom, 58)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(transition)
                     }
                 }
-                .animation(.spring(response: 0.34, dampingFraction: 0.84), value: showMiniAccessory)
+                .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.84), value: showMiniAccessory)
         }
     }
 
@@ -214,33 +195,44 @@ struct MiniWorkoutAccessoryView: View {
         } else {
             fullPill
                 .background(
-                    Capsule(style: .continuous)
-                        .fill(themeStore.palette.surfaceColor.opacity(themeStore.isDark ? 0.88 : 0.92))
+                    themeStore.palette.surfaceColor.opacity(themeStore.isDark ? 0.88 : 0.92),
+                    in: .capsule
                 )
                 .trackHitGlass(in: Capsule(), interactive: true)
                 .shadow(color: Color.black.opacity(themeStore.isDark ? 0.45 : 0.14), radius: 14, x: 0, y: 8)
         }
     }
 
-    private var fullPill: some View {
+    private var timerDisplay: (text: String, phaseName: String, color: Color) {
         let palette = themeStore.palette
         let clock = workoutStore.clock
+        let restRemaining = workoutStore.isResting ? max(0, workoutStore.activeRestTargetSec - clock.restTimer) : 0
+        let isCountingRest = workoutStore.isResting && restRemaining > 0
+        if workoutStore.playingSet != nil {
+            return (Calculations.formatDuration(clock.setTimer), "In set", Color(hex: "#FF453A"))
+        } else if isCountingRest {
+            return (LiveActivityLogic.formatRestClock(restRemaining), "Resting", Color(hex: "#389EFF"))
+        } else {
+            return (Calculations.formatDuration(clock.workoutDuration), "Workout active", palette.textColor)
+        }
+    }
+
+    private var fullPill: some View {
+        let palette = themeStore.palette
         let copy = LiveActivityLogic.miniWorkoutCopy(
             workout: workoutStore.activeWorkout,
             playingSet: workoutStore.playingSet
         )
-        let restRemaining = workoutStore.isResting ? max(0, workoutStore.activeRestTargetSec - clock.restTimer) : 0
-        let isCountingRest = workoutStore.isResting && restRemaining > 0
-        let phaseColor: Color = workoutStore.playingSet != nil
-            ? Color(hex: "#FF453A")
-            : (isCountingRest ? Color(hex: "#389EFF") : palette.accentColor)
+        let display = timerDisplay
+        let dotColor: Color = display.phaseName == "Workout active" ? palette.accentColor : display.color
 
         return Button(action: onTap) {
             HStack(spacing: 12) {
                 Circle()
-                    .fill(phaseColor)
+                    .fill(dotColor)
                     .frame(width: 9, height: 9)
-                    .shadow(color: phaseColor.opacity(0.75), radius: 4)
+                    .shadow(color: dotColor.opacity(0.75), radius: 4)
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(copy.heading)
@@ -255,30 +247,24 @@ struct MiniWorkoutAccessoryView: View {
 
                 Spacer(minLength: 8)
 
-                Group {
-                    if workoutStore.playingSet != nil {
-                        Text(Calculations.formatDuration(clock.setTimer))
-                            .foregroundStyle(phaseColor)
-                    } else if isCountingRest {
-                        Text(LiveActivityLogic.formatRestClock(restRemaining))
-                            .foregroundStyle(phaseColor)
-                    } else {
-                        Text(Calculations.formatDuration(clock.workoutDuration))
-                            .foregroundStyle(palette.textColor)
-                    }
-                }
-                .font(TrackHitTypography.ui(size: 14, weight: .bold))
-                .monospacedDigit()
+                Text(display.text)
+                    .foregroundStyle(display.color)
+                    .font(TrackHitTypography.ui(size: 14, weight: .bold))
+                    .monospacedDigit()
 
                 Image(systemName: "chevron.up.circle.fill")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.headline.weight(.semibold))
                     .foregroundStyle(palette.accentColor)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .contentShape(Capsule())
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(display.phaseName), \(copy.heading), \(copy.detail), \(display.text)")
+        .accessibilityHint("Opens active workout")
+        .accessibilityInputLabels(["Resume workout", "Active workout", copy.heading])
         .accessibilityIdentifier("miniWorkout.pill")
     }
 }
@@ -290,59 +276,58 @@ private struct AdaptiveMiniWorkoutContent: View {
     @Environment(WorkoutStore.self) private var workoutStore
     let onTap: () -> Void
 
+    private var timerDisplay: (text: String, phaseName: String, color: Color) {
+        let palette = themeStore.palette
+        let clock = workoutStore.clock
+        let restRemaining = workoutStore.isResting ? max(0, workoutStore.activeRestTargetSec - clock.restTimer) : 0
+        let isCountingRest = workoutStore.isResting && restRemaining > 0
+        if workoutStore.playingSet != nil {
+            return (Calculations.formatDuration(clock.setTimer), "In set", Color(hex: "#FF453A"))
+        } else if isCountingRest {
+            return (LiveActivityLogic.formatRestClock(restRemaining), "Resting", Color(hex: "#389EFF"))
+        } else {
+            return (Calculations.formatDuration(clock.workoutDuration), "Workout active", palette.textColor)
+        }
+    }
+
     var body: some View {
         let palette = themeStore.palette
         let isDark = themeStore.isDark
-        let clock = workoutStore.clock
         let copy = LiveActivityLogic.miniWorkoutCopy(
             workout: workoutStore.activeWorkout,
             playingSet: workoutStore.playingSet
         )
-        let restRemaining = workoutStore.isResting ? max(0, workoutStore.activeRestTargetSec - clock.restTimer) : 0
-        let isCountingRest = workoutStore.isResting && restRemaining > 0
-        let phaseColor: Color = workoutStore.playingSet != nil
-            ? Color(hex: "#FF453A")
-            : (isCountingRest ? Color(hex: "#389EFF") : palette.accentColor)
+        let display = timerDisplay
+        let dotColor: Color = display.phaseName == "Workout active" ? palette.accentColor : display.color
 
         Button(action: onTap) {
             if placement == .inline {
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(phaseColor)
+                        .fill(dotColor)
                         .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
                     Text(copy.heading)
                         .font(TrackHitTypography.ui(size: 12, weight: .semibold))
                         .foregroundStyle(palette.textColor)
                         .lineLimit(1)
                     Spacer(minLength: 4)
-                    Group {
-                        if workoutStore.playingSet != nil {
-                            Text(Calculations.formatDuration(clock.setTimer))
-                                .foregroundStyle(phaseColor)
-                        } else if isCountingRest {
-                            Text(LiveActivityLogic.formatRestClock(restRemaining))
-                                .foregroundStyle(phaseColor)
-                        } else {
-                            Text(Calculations.formatDuration(clock.workoutDuration))
-                                .foregroundStyle(palette.textColor)
-                        }
-                    }
-                    .font(TrackHitTypography.ui(size: 12, weight: .bold))
-                    .monospacedDigit()
+                    Text(display.text)
+                        .foregroundStyle(display.color)
+                        .font(TrackHitTypography.ui(size: 12, weight: .bold))
+                        .monospacedDigit()
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(palette.surfaceColor.opacity(isDark ? 0.88 : 0.92))
-                )
-                .contentShape(Capsule())
+                .background(palette.surfaceColor.opacity(isDark ? 0.88 : 0.92), in: .capsule)
+                .contentShape(.capsule)
             } else {
                 HStack(spacing: 12) {
                     Circle()
-                        .fill(phaseColor)
+                        .fill(dotColor)
                         .frame(width: 9, height: 9)
-                        .shadow(color: phaseColor.opacity(0.75), radius: 4)
+                        .shadow(color: dotColor.opacity(0.75), radius: 4)
+                        .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 1) {
                         Text(copy.heading)
@@ -357,35 +342,26 @@ private struct AdaptiveMiniWorkoutContent: View {
 
                     Spacer(minLength: 8)
 
-                    Group {
-                        if workoutStore.playingSet != nil {
-                            Text(Calculations.formatDuration(clock.setTimer))
-                                .foregroundStyle(phaseColor)
-                        } else if isCountingRest {
-                            Text(LiveActivityLogic.formatRestClock(restRemaining))
-                                .foregroundStyle(phaseColor)
-                        } else {
-                            Text(Calculations.formatDuration(clock.workoutDuration))
-                                .foregroundStyle(palette.textColor)
-                        }
-                    }
-                    .font(TrackHitTypography.ui(size: 14, weight: .bold))
-                    .monospacedDigit()
+                    Text(display.text)
+                        .foregroundStyle(display.color)
+                        .font(TrackHitTypography.ui(size: 14, weight: .bold))
+                        .monospacedDigit()
 
                     Image(systemName: "chevron.up.circle.fill")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.headline.weight(.semibold))
                         .foregroundStyle(palette.accentColor)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(palette.surfaceColor.opacity(isDark ? 0.88 : 0.92))
-                )
-                .contentShape(Capsule())
+                .background(palette.surfaceColor.opacity(isDark ? 0.88 : 0.92), in: .capsule)
+                .contentShape(.capsule)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(display.phaseName), \(copy.heading), \(copy.detail), \(display.text)")
+        .accessibilityHint("Opens active workout")
+        .accessibilityInputLabels(["Resume workout", "Active workout", copy.heading])
         .accessibilityIdentifier("miniWorkout.pill")
     }
 }
