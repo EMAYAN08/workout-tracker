@@ -657,7 +657,7 @@ extension View {
         tint: Color? = nil
     ) -> some View {
         if #available(iOS 26.0, *) {
-            let shape = ConcentricRectangle(corners: .concentric(minimum: fallbackRadius), isUniform: true)
+            let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(fallbackRadius)), isUniform: true)
             self
                 .clipShape(shape)
                 .trackHitGlass(in: shape, interactive: interactive, tint: tint)
@@ -679,7 +679,7 @@ extension View {
         fallbackRadius: CGFloat = 18
     ) -> some View {
         if #available(iOS 26.0, *) {
-            let shape = ConcentricRectangle(corners: .concentric(minimum: fallbackRadius), isUniform: true)
+            let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(fallbackRadius)), isUniform: true)
             self
                 .background(color, in: shape)
                 .contentShape(shape)
