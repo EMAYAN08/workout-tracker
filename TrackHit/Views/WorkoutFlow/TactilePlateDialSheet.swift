@@ -324,7 +324,7 @@ struct TactilePlateDialSheet: View {
                     .padding(3)
                     .background(
                         isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.08),
-                        in: .capsule
+                        in: .capsule(style: .continuous)
                     )
                     .overlay {
                         Capsule(style: .continuous)
@@ -569,7 +569,7 @@ struct TactilePlateDialSheet: View {
                 .font(TrackHitTypography.ui(size: 12, weight: .bold))
                 .foregroundStyle(selected ? palette.accentFgColor : palette.textMutedColor)
                 .padding(.horizontal, 16)
-                .frame(height: 32)
+                .frame(minWidth: 66, height: 36)
                 .background {
                     if selected {
                         Capsule(style: .continuous)
@@ -577,8 +577,7 @@ struct TactilePlateDialSheet: View {
                             .matchedGeometryEffect(id: "dialFieldPill", in: fieldNamespace)
                     }
                 }
-                .frame(minHeight: 44)
-                .contentShape(.rect)
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
