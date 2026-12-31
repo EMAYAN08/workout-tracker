@@ -115,6 +115,7 @@ struct TrackHitApp: App {
                     .zIndex(100)
                 }
             }
+            .environment(\.font, TrackHitTypography.ui(size: 15))
             .preferredColorScheme(showSplash ? .light : themeStore.colorScheme)
             .onReceive(NotificationCenter.default.publisher(for: .trackHitReplaySplash)) { _ in
                 if !isUITesting && workoutStore.plateSoundEnabled {
@@ -132,7 +133,6 @@ struct TrackHitApp: App {
 
     private static func ensureBrandFontRegistered() {
         let names = [
-            ThemeTokens.fontName,
             ThemeTokens.uiFontRegular,
             ThemeTokens.uiFontMedium,
             ThemeTokens.uiFontSemibold,
@@ -140,10 +140,9 @@ struct TrackHitApp: App {
         ]
         let files = [
             "VioletSans-Regular",
-            "PublicSans-Regular",
-            "PublicSans-Medium",
-            "PublicSans-SemiBold",
-            "PublicSans-Bold",
+            "VioletSans-Medium",
+            "VioletSans-SemiBold",
+            "VioletSans-Bold",
         ]
         for (name, file) in zip(names, files) {
             if UIFont(name: name, size: 17) != nil { continue }
@@ -162,10 +161,21 @@ struct TrackHitApp: App {
     }
 
     private static func configureNavigationBarTypography() {
-        let largeFont = UIFont(name: ThemeTokens.fontName, size: 34)
+        let largeFont = UIFont(name: ThemeTokens.uiFontBold, size: 34)
+            ?? UIFont(name: ThemeTokens.fontName, size: 34)
             ?? UIFont.systemFont(ofSize: 34, weight: .bold)
-        let inlineFont = UIFont(name: ThemeTokens.fontName, size: 18)
+        let inlineFont = UIFont(name: ThemeTokens.uiFontSemibold, size: 18)
+            ?? UIFont(name: ThemeTokens.fontName, size: 18)
             ?? UIFont.systemFont(ofSize: 18, weight: .semibold)
+        let barButtonFont = UIFont(name: ThemeTokens.uiFontMedium, size: 16)
+            ?? UIFont(name: ThemeTokens.fontName, size: 16)
+            ?? UIFont.systemFont(ofSize: 16, weight: .medium)
+        let tabFont = UIFont(name: ThemeTokens.uiFontMedium, size: 10.5)
+            ?? UIFont(name: ThemeTokens.fontName, size: 10.5)
+            ?? UIFont.systemFont(ofSize: 10.5, weight: .medium)
+        let tabSelectedFont = UIFont(name: ThemeTokens.uiFontBold, size: 10.5)
+            ?? UIFont(name: ThemeTokens.fontName, size: 10.5)
+            ?? UIFont.systemFont(ofSize: 10.5, weight: .bold)
 
         let largeAttrs: [NSAttributedString.Key: Any] = [
             .font: largeFont,
@@ -183,6 +193,8 @@ struct TrackHitApp: App {
         clear.backgroundColor = .clear
         clear.largeTitleTextAttributes = largeAttrs
         clear.titleTextAttributes = inlineAttrs
+        clear.buttonAppearance.normal.titleTextAttributes = [.font: barButtonFont]
+        clear.doneButtonAppearance.normal.titleTextAttributes = [.font: inlineFont]
 
         let navBar = UINavigationBar.appearance()
         navBar.largeTitleTextAttributes = largeAttrs
@@ -190,5 +202,12 @@ struct TrackHitApp: App {
         navBar.standardAppearance = clear
         navBar.scrollEdgeAppearance = clear
         navBar.compactAppearance = clear
+
+        UIBarButtonItem.appearance().setTitleTextAttributes([.font: barButtonFont], for: .normal)
+        UIBarButtonItem.appearance().setTitleTextAttributes([.font: barButtonFont], for: .highlighted)
+
+        let tabItem = UITabBarItem.appearance()
+        tabItem.setTitleTextAttributes([.font: tabFont], for: .normal)
+        tabItem.setTitleTextAttributes([.font: tabSelectedFont], for: .selected)
     }
 }

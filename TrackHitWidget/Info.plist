@@ -23,10 +23,9 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>VioletSans-Regular.ttf</string>
-		<string>PublicSans-Regular.ttf</string>
-		<string>PublicSans-Medium.ttf</string>
-		<string>PublicSans-SemiBold.ttf</string>
-		<string>PublicSans-Bold.ttf</string>
+		<string>VioletSans-Medium.ttf</string>
+		<string>VioletSans-SemiBold.ttf</string>
+		<string>VioletSans-Bold.ttf</string>
 	</array>
 	<key>NSExtension</key>
 	<dict>

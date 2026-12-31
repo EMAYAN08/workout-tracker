@@ -95,10 +95,10 @@ public enum ThemeTokens {
     public static let defaultChartId = "olive"
     public static let customColorId = "custom"
     public static let fontName = "VioletSans-Regular"
-    public static let uiFontRegular = "PublicSans-Regular"
-    public static let uiFontMedium = "PublicSans-Medium"
-    public static let uiFontSemibold = "PublicSans-SemiBold"
-    public static let uiFontBold = "PublicSans-Bold"
+    public static let uiFontRegular = "VioletSans-Regular"
+    public static let uiFontMedium = "VioletSans-Medium"
+    public static let uiFontSemibold = "VioletSans-SemiBold"
+    public static let uiFontBold = "VioletSans-Bold"
     public static let minHitTarget: Double = 44
 
     public enum Spacing {
@@ -316,39 +316,30 @@ public enum ThemeTokens {
         customChartHex: String? = nil,
         highContrast: Bool = false
     ) -> ResolvedPalette {
-        let baseAccent = pickSwatchHex(
-            id: accentId,
+        // The user's chosen theme color applies exclusively to graphs (Consistency Map,
+        // Strength Radar, Progression, Workout Duration, and chart widgets). All chrome
+        // and interactive controls remain neutral monochrome glass.
+        let baseChartAccent = pickSwatchHex(
+            id: chartId,
             swatches: accentSwatches,
             fallbackSwatches: chartSwatches,
             scheme: scheme,
-            customHex: customAccentHex
+            customHex: customChartHex ?? customAccentHex
         )
-        let baseChartAccent = pickSwatchHex(
-            id: chartId,
-            swatches: chartSwatches,
-            fallbackSwatches: accentSwatches,
-            scheme: scheme,
-            customHex: customChartHex
-        )
-        let accent: String = {
-            guard highContrast else { return baseAccent }
-            return scheme == .light
-                ? mixHex(baseAccent, "#000000", t: 0.16)
-                : mixHex(baseAccent, "#FFFFFF", t: 0.14)
-        }()
         let chartAccent: String = {
             guard highContrast else { return baseChartAccent }
             return scheme == .light
                 ? mixHex(baseChartAccent, "#000000", t: 0.16)
                 : mixHex(baseChartAccent, "#FFFFFF", t: 0.14)
         }()
-        let accentFg = hexLuminance(accent) > 0.62 ? "#141414" : (highContrast ? "#FFFFFF" : "#F4F4F2")
         let chartFg = hexLuminance(chartAccent) > 0.62 ? "#141414" : (highContrast ? "#FFFFFF" : "#F4F4F2")
 
         if scheme == .light {
             if highContrast {
                 let bg = "#E3E3E5"
                 let surface = "#FFFFFF"
+                let accent = "#000000"
+                let accentFg = "#FFFFFF"
                 let restMix = 0.38
                 return ResolvedPalette(
                     background: bg,
@@ -362,9 +353,9 @@ public enum ThemeTokens {
                     border: "#A0A0A4",
                     borderStrong: "#737378",
                     accent: accent,
-                    accentBorder: accent,
+                    accentBorder: "#525256",
                     accentFg: accentFg,
-                    accentSoftFill: mixHex(accent, surface, t: 0.60),
+                    accentSoftFill: "#CECED3",
                     primary: accent,
                     primaryLight: accent,
                     danger: "#9E1A16",
@@ -401,6 +392,8 @@ public enum ThemeTokens {
 
             let bg = "#EFEFEF"
             let surface = "#FFFFFF"
+            let accent = "#1C1C1E"
+            let accentFg = "#FFFFFF"
             let restMix = 0.46
             return ResolvedPalette(
                 background: bg,
@@ -414,9 +407,9 @@ public enum ThemeTokens {
                 border: "#D0D0D2",
                 borderStrong: "#ADADB0",
                 accent: accent,
-                accentBorder: accent,
+                accentBorder: "#9A9A9E",
                 accentFg: accentFg,
-                accentSoftFill: mixHex(accent, surface, t: 0.68),
+                accentSoftFill: "#E0E0E4",
                 primary: accent,
                 primaryLight: accent,
                 danger: "#C0302B",
@@ -454,6 +447,8 @@ public enum ThemeTokens {
         if highContrast {
             let bg = "#000000"
             let surface = "#141414"
+            let accent = "#FFFFFF"
+            let accentFg = "#000000"
             let restMix = 0.48
             return ResolvedPalette(
                 background: bg,
@@ -467,9 +462,9 @@ public enum ThemeTokens {
                 border: "#4A4A48",
                 borderStrong: "#6B6B68",
                 accent: accent,
-                accentBorder: accent,
+                accentBorder: "#7A7A76",
                 accentFg: accentFg,
-                accentSoftFill: mixHex(accent, surface, t: 0.68),
+                accentSoftFill: "#2E2E2E",
                 primary: accent,
                 primaryLight: accent,
                 danger: "#F06A63",
@@ -506,6 +501,8 @@ public enum ThemeTokens {
 
         let bg = "#070707"
         let surface = "#111111"
+        let accent = "#E6E6E4"
+        let accentFg = "#111111"
         let restMix = 0.58
         return ResolvedPalette(
             background: bg,
@@ -519,9 +516,9 @@ public enum ThemeTokens {
             border: "#2A2A2A",
             borderStrong: "#3D3D3D",
             accent: accent,
-            accentBorder: accent,
+            accentBorder: "#4E4E4C",
             accentFg: accentFg,
-            accentSoftFill: mixHex(accent, surface, t: 0.78),
+            accentSoftFill: "#262626",
             primary: accent,
             primaryLight: accent,
             danger: "#C45C55",

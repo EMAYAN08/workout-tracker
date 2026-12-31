@@ -35,7 +35,9 @@ enum ShareRenderer {
     }
 
     private static func displayFont(_ size: CGFloat) -> UIFont {
-        UIFont(name: ThemeTokens.fontName, size: size) ?? .systemFont(ofSize: size, weight: .bold)
+        UIFont(name: ThemeTokens.uiFontBold, size: size)
+            ?? UIFont(name: ThemeTokens.fontName, size: size)
+            ?? .systemFont(ofSize: size, weight: .bold)
     }
 
     static func renderPNG<V: View>(

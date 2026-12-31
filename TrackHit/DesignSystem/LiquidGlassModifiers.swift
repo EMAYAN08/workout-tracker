@@ -2,39 +2,38 @@ import SwiftUI
 import TrackHitCore
 import UIKit
 
-// MARK: - Editorial Typography (VioletSans display + Public Sans UI)
+// MARK: - Unified Violet Sans Typography (Regular, Medium, SemiBold, Bold)
 
 enum TrackHitTypography {
     static func brand(size: CGFloat) -> Font {
-        .custom(ThemeTokens.fontName, size: size, relativeTo: .title)
+        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .title)
     }
 
     static func display(size: CGFloat = 32) -> Font {
-        .custom(ThemeTokens.fontName, size: size, relativeTo: .largeTitle)
+        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .largeTitle)
     }
 
     static func screenTitle() -> Font {
-        .custom(ThemeTokens.fontName, size: 30, relativeTo: .largeTitle)
+        .custom(ThemeTokens.uiFontBold, size: 30, relativeTo: .largeTitle)
     }
 
     static func sectionTitle() -> Font {
-        .custom(ThemeTokens.fontName, size: 21, relativeTo: .title3)
+        .custom(ThemeTokens.uiFontSemibold, size: 21, relativeTo: .title3)
     }
 
     static func cardTitle(size: CGFloat = 19) -> Font {
-        .custom(ThemeTokens.fontName, size: size, relativeTo: .headline)
+        .custom(ThemeTokens.uiFontSemibold, size: size, relativeTo: .headline)
     }
 
     static func kpi(size: CGFloat = 28) -> Font {
-        .custom(ThemeTokens.fontName, size: size, relativeTo: .title2)
+        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .title2)
     }
 
     static func dialValue(size: CGFloat = 44) -> Font {
-        .custom(ThemeTokens.fontName, size: size, relativeTo: .largeTitle)
+        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .largeTitle)
     }
 
-    /// Public Sans — the body face from knowyourrights.thisisunsafe.org.
-    /// Used for every non-display string so the UI stops mixing SF, Rounded, and VioletSans.
+    /// Unified Violet Sans UI font with optical Medium, SemiBold, and Bold weights.
     static func ui(size: CGFloat, weight: Font.Weight = .regular) -> Font {
         let name: String
         switch weight {
@@ -50,12 +49,12 @@ enum TrackHitTypography {
         return .custom(name, size: size, relativeTo: .body)
     }
 
-    /// Tabular UI face for live clocks. Public Sans keeps the columns from jittering.
+    /// SemiBold Violet Sans for live timers and clocks.
     static func timer(size: CGFloat = 20) -> Font {
         ui(size: size, weight: .semibold)
     }
 
-    /// Uppercase eyebrow paired against VioletSans headings.
+    /// Uppercase eyebrow label in SemiBold Violet Sans.
     static func label() -> Font {
         ui(size: 11, weight: .semibold)
     }
@@ -119,11 +118,7 @@ struct TrackHitGlassButtonModifier: ViewModifier {
                     content.buttonStyle(.glassProminent)
                 }
             } else {
-                if let tint {
-                    content.buttonStyle(.glass).tint(tint)
-                } else {
-                    content.buttonStyle(.glass)
-                }
+                content.buttonStyle(.glass)
             }
         } else {
             if prominent {
@@ -133,11 +128,7 @@ struct TrackHitGlassButtonModifier: ViewModifier {
                     content.buttonStyle(.borderedProminent)
                 }
             } else {
-                if let tint {
-                    content.buttonStyle(.bordered).tint(tint)
-                } else {
-                    content.buttonStyle(.bordered)
-                }
+                content.buttonStyle(.bordered)
             }
         }
     }
@@ -739,16 +730,16 @@ struct AmbientBackdrop: View {
                 ],
                 colors: [
                     palette.backgroundColor,
-                    palette.accentColor.opacity(isDark ? 0.14 : 0.032),
+                    isDark ? Color.white.opacity(0.055) : Color.white.opacity(0.65),
                     palette.backgroundColor,
 
                     palette.backgroundColor,
                     palette.backgroundColor,
-                    palette.chartAccentColor.opacity(isDark ? 0.06 : 0.018),
+                    isDark ? Color.white.opacity(0.025) : Color.black.opacity(0.025),
 
                     palette.backgroundColor,
                     palette.backgroundColor,
-                    palette.chartAccentColor.opacity(isDark ? 0.09 : 0.024),
+                    isDark ? Color.white.opacity(0.035) : Color.white.opacity(0.45),
                 ]
             )
             .ignoresSafeArea()

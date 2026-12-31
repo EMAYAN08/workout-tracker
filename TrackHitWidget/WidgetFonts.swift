@@ -2,15 +2,14 @@ import CoreText
 import SwiftUI
 import TrackHitCore
 
-/// Same split as the app: Violet Sans for figures and titles, Public Sans for UI text.
+/// Unified Violet Sans typography across widget and Live Activity views.
 enum WidgetFonts {
     static func register() {
         let files = [
             "VioletSans-Regular",
-            "PublicSans-Regular",
-            "PublicSans-Medium",
-            "PublicSans-SemiBold",
-            "PublicSans-Bold",
+            "VioletSans-Medium",
+            "VioletSans-SemiBold",
+            "VioletSans-Bold",
         ]
         for file in files {
             guard let url = Bundle.main.url(forResource: file, withExtension: "ttf") else { continue }
@@ -19,7 +18,7 @@ enum WidgetFonts {
     }
 
     static func display(size: CGFloat) -> Font {
-        .custom(ThemeTokens.fontName, size: size)
+        .custom(ThemeTokens.uiFontBold, size: size)
     }
 
     static func ui(size: CGFloat, weight: Font.Weight = .regular) -> Font {

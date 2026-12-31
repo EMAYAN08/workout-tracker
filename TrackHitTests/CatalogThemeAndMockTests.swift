@@ -71,11 +71,13 @@ final class CatalogThemeAndMockTests: XCTestCase {
 
     func testResolvePaletteContrastFlipAndCustomHex() {
         let darkSteel = ThemeTokens.resolvePalette(scheme: .dark, accentId: "steel", chartId: "olive")
-        XCTAssertEqual(darkSteel.accentFg, "#F4F4F2")
+        XCTAssertEqual(darkSteel.accent, "#E6E6E4")
+        XCTAssertEqual(darkSteel.accentFg, "#111111")
         XCTAssertEqual(darkSteel.background, "#070707")
 
         let darkPearl = ThemeTokens.resolvePalette(scheme: .dark, accentId: "pearl", chartId: "ivory")
-        XCTAssertEqual(darkPearl.accentFg, "#141414")
+        XCTAssertEqual(darkPearl.accent, "#E6E6E4")
+        XCTAssertEqual(darkPearl.accentFg, "#111111")
         XCTAssertEqual(darkPearl.chartFg, "#141414")
 
         let customWhite = ThemeTokens.resolvePalette(
@@ -85,22 +87,24 @@ final class CatalogThemeAndMockTests: XCTestCase {
             customAccentHex: "#FFFFFF",
             customChartHex: "#112233"
         )
-        XCTAssertEqual(customWhite.accent, "#FFFFFF")
-        XCTAssertEqual(customWhite.accentFg, "#141414")
+        XCTAssertEqual(customWhite.accent, "#E6E6E4")
+        XCTAssertEqual(customWhite.accentFg, "#111111")
         XCTAssertEqual(customWhite.chartAccent, "#112233")
         XCTAssertEqual(customWhite.chartFg, "#F4F4F2")
 
         let light = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "olive")
         XCTAssertEqual(light.background, "#EFEFEF")
         XCTAssertEqual(light.surface, "#FFFFFF")
+        XCTAssertEqual(light.accent, "#1C1C1E")
+        XCTAssertEqual(light.accentFg, "#FFFFFF")
         XCTAssertEqual(light.chartRings.count, 5)
         XCTAssertLessThan(ThemeTokens.hexLuminance(light.textSubtle), 0.45)
         XCTAssertLessThan(ThemeTokens.hexLuminance(light.textMuted), 0.35)
 
-        // Unified theme color ID (e.g. "steel" applied to both accent and graph) resolves identically
-        let unified = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "steel")
-        XCTAssertEqual(unified.accent, unified.chartAccent)
-        XCTAssertEqual(unified.accent, "#2F5C7A")
+        // Theme color applies exclusively to graph/chart tokens while UI accent remains neutral
+        let graphOnly = ThemeTokens.resolvePalette(scheme: .light, accentId: "steel", chartId: "steel")
+        XCTAssertEqual(graphOnly.accent, "#1C1C1E")
+        XCTAssertEqual(graphOnly.chartAccent, "#2F5C7A")
 
         XCTAssertEqual(MuscleTagPalette.titleCase("upper_chest-day"), "Upper Chest Day")
         XCTAssertEqual(MuscleTagPalette.colors(for: "unknown", isDark: true), MuscleTagPalette.colors(for: "other", isDark: true))

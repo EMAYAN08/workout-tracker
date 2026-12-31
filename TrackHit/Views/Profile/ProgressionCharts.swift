@@ -188,7 +188,7 @@ struct ProgressionChartCard: View {
         let keysToShow = cachedKeysToShow
         let peakValue = cachedPeakValue
         let selectedBucket = selectedBucketKey.flatMap { key in data.first(where: { $0.key == key }) }
-        let lineColor = (activeMetric == .maxWeight || activeMetric == .bestReps) ? palette.accentColor : palette.chartAccentColor
+        let lineColor = palette.chartAccentColor
 
         VStack(alignment: .leading, spacing: 14) {
             let metricMenu = Menu {

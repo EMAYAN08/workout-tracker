@@ -350,7 +350,7 @@ private struct WorkoutDetailSessionCard: View {
                                     Text(w > 0 ? "\(Calculations.formatWeight(w, unit: displayUnit)) \(displayUnit.rawValue)" : "BW")
                                         .font(TrackHitTypography.ui(size: 13.5, weight: .bold))
                                         .monospacedDigit()
-                                        .foregroundStyle(w > 0 ? palette.chartAccentColor : palette.textMutedColor)
+                                        .foregroundStyle(w > 0 ? palette.textColor : palette.textMutedColor)
                                         .frame(width: 90, alignment: .trailing)
 
                                     Text(rStr)

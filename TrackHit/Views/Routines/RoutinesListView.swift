@@ -370,7 +370,7 @@ private struct RoutineCardView: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(palette.accentFgColor)
                         .frame(width: 38, height: 38)
-                        .shadow(color: palette.accentColor.opacity(isDark ? 0.45 : 0.25), radius: 8, x: 0, y: 3)
+                        .shadow(color: Color.black.opacity(isDark ? 0.34 : 0.16), radius: 8, x: 0, y: 3)
                 }
                 .trackHitGlassButton(prominent: true, tint: palette.accentColor)
                 .buttonBorderShape(.circle)
@@ -458,47 +458,18 @@ private struct StartEmptyWorkoutHeroCard: View {
     let action: () -> Void
 
     private var gradientStops: (top: Color, mid: Color, bottom: Color) {
-        let hsv = ThemeTokens.hexToHsv(palette.accent)
-        let isChromatic = hsv.s >= 0.09
-
         if isDark {
-            let sat = isChromatic ? min(0.90, max(hsv.s, hsv.s * 1.12)) : hsv.s * 0.5
-            let topHex = ThemeTokens.hsvToHex(
-                h: hsv.h,
-                s: isChromatic ? min(0.92, sat * 1.04) : sat,
-                v: isChromatic ? 0.43 : 0.27
+            return (
+                Color(hex: highContrast ? "#2A2A2D" : "#222225"),
+                Color(hex: highContrast ? "#1A1A1D" : "#161618"),
+                Color(hex: highContrast ? "#0E0E10" : "#101012")
             )
-            let midHex = ThemeTokens.hsvToHex(
-                h: hsv.h,
-                s: isChromatic ? min(0.88, sat * 0.96) : sat,
-                v: isChromatic ? 0.26 : 0.19
-            )
-            let bottomHex = ThemeTokens.hsvToHex(
-                h: hsv.h,
-                s: isChromatic ? min(0.80, sat * 0.86) : sat,
-                v: isChromatic ? 0.13 : 0.11
-            )
-            return (Color(hex: topHex), Color(hex: midHex), Color(hex: bottomHex))
         } else {
-            // Light Mode: airy satin theme-tinted wash melting into clean luminous pearl
-            let baseSat = isChromatic ? max(0.32, min(0.92, hsv.s)) : 0.03
-            let hcBoost = highContrast ? 1.22 : 1.0
-            let topHex = ThemeTokens.hsvToHex(
-                h: hsv.h,
-                s: isChromatic ? min(0.30, baseSat * 0.28 * hcBoost) : 0.03,
-                v: isChromatic ? (highContrast ? 0.91 : 0.94) : 0.91
+            return (
+                Color(hex: highContrast ? "#E7E7EB" : "#F3F3F5"),
+                Color(hex: highContrast ? "#F2F2F5" : "#F9F9FB"),
+                Color(hex: "#FFFFFF")
             )
-            let midHex = ThemeTokens.hsvToHex(
-                h: hsv.h,
-                s: isChromatic ? min(0.18, baseSat * 0.15 * hcBoost) : 0.015,
-                v: isChromatic ? (highContrast ? 0.955 : 0.975) : 0.955
-            )
-            let bottomHex = ThemeTokens.hsvToHex(
-                h: hsv.h,
-                s: isChromatic ? min(0.08, baseSat * 0.06 * hcBoost) : 0.0,
-                v: 0.995
-            )
-            return (Color(hex: topHex), Color(hex: midHex), Color(hex: bottomHex))
         }
     }
 
@@ -510,15 +481,15 @@ private struct StartEmptyWorkoutHeroCard: View {
             HStack(spacing: 13) {
                 ZStack {
                     Circle()
-                        .fill(isDark ? Color.white.opacity(0.12) : palette.accentColor.opacity(highContrast ? 0.18 : 0.13))
+                        .fill(isDark ? Color.white.opacity(0.11) : Color.black.opacity(highContrast ? 0.10 : 0.06))
                     Circle()
                         .strokeBorder(
-                            isDark ? Color.white.opacity(0.20) : palette.accentColor.opacity(highContrast ? 0.42 : 0.26),
+                            isDark ? Color.white.opacity(0.20) : Color.black.opacity(highContrast ? 0.24 : 0.12),
                             lineWidth: 0.75
                         )
                     Image(systemName: "bolt.fill")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(isDark ? Color.white : palette.accentColor)
+                        .foregroundStyle(isDark ? Color.white : palette.textColor)
                 }
                 .frame(width: 36, height: 36)
 
@@ -555,7 +526,7 @@ private struct StartEmptyWorkoutHeroCard: View {
             .padding(.vertical, 16)
             .background {
                 ZStack {
-                    // Theme-tinted vertical satin gradient (deep jewel in Dark Mode, airy tinted pearl in Light Mode)
+                    // Neutral frosted satin glass gradient (obsidian in Dark Mode, pearl-silver in Light Mode)
                     LinearGradient(
                         stops: [
                             .init(color: stops.top, location: 0.0),
@@ -566,10 +537,10 @@ private struct StartEmptyWorkoutHeroCard: View {
                         endPoint: .bottom
                     )
 
-                    // Soft top-leading atmospheric glow tinted with the chosen theme accent
+                    // Soft top-leading neutral glass specular glow
                     RadialGradient(
                         colors: [
-                            palette.accentColor.opacity(isDark ? 0.24 : (highContrast ? 0.22 : 0.16)),
+                            Color.white.opacity(isDark ? (highContrast ? 0.14 : 0.09) : 0.65),
                             Color.clear,
                         ],
                         center: UnitPoint(x: 0.18, y: 0.0),
@@ -577,18 +548,18 @@ private struct StartEmptyWorkoutHeroCard: View {
                         endRadius: 240
                     )
 
-                    // Subtle diagonal satin sheen for depth
+                    // Subtle diagonal satin sheen for glass depth
                     LinearGradient(
                         colors: isDark
                             ? [
                                 Color.white.opacity(0.08),
                                 Color.clear,
-                                Color.black.opacity(0.16),
+                                Color.black.opacity(0.18),
                             ]
                             : [
-                                Color.white.opacity(0.55),
+                                Color.white.opacity(0.60),
                                 Color.clear,
-                                palette.accentColor.opacity(0.06),
+                                Color.black.opacity(0.03),
                             ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -598,7 +569,7 @@ private struct StartEmptyWorkoutHeroCard: View {
                     if let grain = SubtleGrainTexture.tile {
                         Image(uiImage: grain)
                             .resizable(resizingMode: .tile)
-                            .opacity(isDark ? 0.055 : 0.036)
+                            .opacity(isDark ? 0.055 : 0.032)
                             .blendMode(isDark ? .overlay : .softLight)
                     }
                 }
@@ -607,10 +578,15 @@ private struct StartEmptyWorkoutHeroCard: View {
             .overlay {
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: [
-                            palette.accentColor.opacity(highContrast ? 0.72 : (isDark ? 0.56 : 0.42)),
-                            palette.accentColor.opacity(highContrast ? 0.34 : (isDark ? 0.20 : 0.18)),
-                        ],
+                        colors: isDark
+                            ? [
+                                Color.white.opacity(highContrast ? 0.42 : 0.24),
+                                Color.white.opacity(highContrast ? 0.16 : 0.08),
+                            ]
+                            : [
+                                Color.black.opacity(highContrast ? 0.28 : 0.14),
+                                Color.black.opacity(highContrast ? 0.14 : 0.06),
+                            ],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
@@ -618,9 +594,7 @@ private struct StartEmptyWorkoutHeroCard: View {
                 )
             }
             .shadow(
-                color: isDark
-                    ? Color.black.opacity(0.36)
-                    : palette.accentColor.opacity(0.12),
+                color: Color.black.opacity(isDark ? 0.36 : 0.08),
                 radius: isDark ? 12 : 10,
                 x: 0,
                 y: isDark ? 6 : 4

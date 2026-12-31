@@ -183,7 +183,7 @@ struct SettingsToggleRow: View {
         ) {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
-                .tint(palette.accentColor)
+                .tint(isDark ? Color(hex: "#636366") : Color(hex: "#1C1C1E"))
                 .accessibilityIdentifier(accessibilityId)
         }
     }

@@ -301,13 +301,13 @@ struct SettingsView: View {
 
                                 SettingsInsetDivider(palette: palette, isDark: isDark)
 
-                                // Unified Theme Color (App & Graphs)
+                                // Graph Theme Color (Graphs Only)
                                 SettingsColorSwatchSection(
                                     icon: "paintpalette",
                                     title: "Theme",
-                                    currentLabel: "\(themeStore.currentThemeLabel) · App & graphs",
+                                    currentLabel: "\(themeStore.currentThemeLabel) · Graphs only",
                                     selectedId: themeStore.settings.accentId,
-                                    currentColor: palette.accentColor,
+                                    currentColor: palette.chartAccentColor,
                                     swatches: ThemeTokens.accentSwatches,
                                     isDark: isDark,
                                     palette: palette,
@@ -528,8 +528,8 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showColorPicker) {
             ColorPickerSheet(
-                title: "Custom Theme Color",
-                initialHex: themeStore.palette.accent,
+                title: "Custom Graph Theme",
+                initialHex: themeStore.palette.chartAccent,
                 recentHexes: themeStore.recentCustomHexes,
                 palette: themeStore.palette,
                 isDark: themeStore.isDark,

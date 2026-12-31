@@ -129,7 +129,7 @@ struct WorkoutSummaryView: View {
                         .frame(height: 52)
                         .trackHitConcentricFill(palette.accentColor, fallbackRadius: 18)
                         .shadow(
-                            color: palette.accentColor.opacity(isDark ? 0.34 : 0.22),
+                            color: Color.black.opacity(isDark ? 0.36 : 0.18),
                             radius: 14,
                             x: 0,
                             y: 6
