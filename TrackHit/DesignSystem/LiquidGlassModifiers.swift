@@ -2,61 +2,120 @@ import SwiftUI
 import TrackHitCore
 import UIKit
 
-// MARK: - Unified Violet Sans Typography (Regular, Medium, SemiBold, Bold)
+// MARK: - Native iOS Typography (SF Pro + SF Pro Expanded)
 
 enum TrackHitTypography {
+    /// Expanded bold wordmark (`TRACKHIT`)
     static func brand(size: CGFloat) -> Font {
-        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .title)
+        .system(size: size, weight: .bold).width(.expanded)
     }
 
-    static func display(size: CGFloat = 32) -> Font {
-        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .largeTitle)
+    /// Expanded bold hero & screen display titles
+    static func display(size: CGFloat = 34) -> Font {
+        .system(size: size, weight: .bold).width(.expanded)
     }
 
+    /// Expanded bold screen heading
     static func screenTitle() -> Font {
-        .custom(ThemeTokens.uiFontBold, size: 30, relativeTo: .largeTitle)
+        .system(size: 32, weight: .bold).width(.expanded)
     }
 
+    /// Expanded bold section heading (Consistency, Strength, Progression, etc.)
     static func sectionTitle() -> Font {
-        .custom(ThemeTokens.uiFontSemibold, size: 21, relativeTo: .title3)
+        .system(size: 20, weight: .bold).width(.expanded)
     }
 
+    /// Standard-width semibold card/exercise titles to avoid horizontal truncation in compact rows
     static func cardTitle(size: CGFloat = 19) -> Font {
-        .custom(ThemeTokens.uiFontSemibold, size: size, relativeTo: .headline)
+        .system(size: size, weight: .semibold)
     }
 
+    /// Expanded bold KPI & metric hero figures
     static func kpi(size: CGFloat = 28) -> Font {
-        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .title2)
+        .system(size: size, weight: .bold).width(.expanded)
     }
 
+    /// Expanded bold tactile plate-dial readout
     static func dialValue(size: CGFloat = 44) -> Font {
-        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .largeTitle)
+        .system(size: size, weight: .bold).width(.expanded)
     }
 
-    /// Unified Violet Sans UI font with optical Medium, SemiBold, and Bold weights.
+    /// Standard-width SF Pro for body copy, buttons, rows, and controls
     static func ui(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        let name: String
-        switch weight {
-        case .black, .heavy, .bold:
-            name = ThemeTokens.uiFontBold
-        case .semibold:
-            name = ThemeTokens.uiFontSemibold
-        case .medium:
-            name = ThemeTokens.uiFontMedium
-        default:
-            name = ThemeTokens.uiFontRegular
-        }
-        return .custom(name, size: size, relativeTo: .body)
+        .system(size: size, weight: weight)
     }
 
-    /// SemiBold Violet Sans for live timers and clocks.
+    /// Standard-width semibold SF Pro for live clocks and timers
     static func timer(size: CGFloat = 20) -> Font {
-        ui(size: size, weight: .semibold)
+        .system(size: size, weight: .semibold)
     }
 
-    /// Uppercase eyebrow label in SemiBold Violet Sans.
+    /// Uppercase overline label (SF Pro Semibold)
     static func label() -> Font {
-        ui(size: 11, weight: .semibold)
+        .system(size: 11.5, weight: .semibold)
+    }
+
+    /// Adaptive metallic vertical gradient for SF Pro Expanded hero titles
+    static func heroMetallicGradient(isDark: Bool) -> LinearGradient {
+        if isDark {
+            return LinearGradient(
+                colors: [
+                    Color(red: 0.90, green: 0.90, blue: 0.92), // #E5E5EA
+                    Color(red: 0.35, green: 0.35, blue: 0.36), // #58585C
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        } else {
+            return LinearGradient(
+                colors: [
+                    Color(red: 0.24, green: 0.24, blue: 0.26), // #3D3D42
+                    Color(red: 0.05, green: 0.05, blue: 0.06), // #0D0D0F
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+    }
+}
+
+extension View {
+    /// Overline label (e.g., "WORKOUTS", "THIS MONTH")
+    func overlineStyle() -> some View {
+        self
+            .font(.system(size: 13, weight: .semibold))
+            .textCase(.uppercase)
+            .tracking(0.8)
+            .foregroundStyle(Color(red: 0.43, green: 0.43, blue: 0.45))
+    }
+
+    /// Hero expanded title with metallic gradient
+    func heroExpandedStyle(size: CGFloat = 46, isDark: Bool = true, highContrast: Bool = false) -> some View {
+        self
+            .font(.system(size: size, weight: .bold))
+            .fontWidth(.expanded)
+            .tracking(-0.5)
+            .foregroundStyle(
+                highContrast
+                    ? AnyShapeStyle(isDark ? Color.white : Color.black)
+                    : AnyShapeStyle(TrackHitTypography.heroMetallicGradient(isDark: isDark))
+            )
+    }
+
+    /// Muted centered body copy
+    func mutedBodyStyle() -> some View {
+        self
+            .font(.system(size: 17, weight: .regular))
+            .lineSpacing(4)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color(red: 0.49, green: 0.49, blue: 0.51))
+    }
+
+    /// Helper text beneath CTA
+    func helperCaptionStyle() -> some View {
+        self
+            .font(.system(size: 15, weight: .regular))
+            .foregroundStyle(Color(red: 0.39, green: 0.39, blue: 0.40))
     }
 }
 
@@ -403,6 +462,8 @@ private struct PinnedHeadingTitleLayout: Layout {
 
 /// Leaf view reading `scrollState.progress` so scroll updates never invalidate the whole screen modifier.
 private struct PinnedHeadingTitleView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.trackHitHighContrast) private var highContrast
     let title: String
     let palette: ResolvedPalette
     let scrollState: TrackHitScrollCollapseState
@@ -410,12 +471,17 @@ private struct PinnedHeadingTitleView: View {
     var body: some View {
         let progress = scrollState.progress
         let scale = 1.0 - (14.0 / 34.0) * progress
+        let useSolid = highContrast || progress > 0.65
 
         PinnedHeadingTitleLayout(progress: progress, leadingInset: 20) {
             Text(title)
                 .font(TrackHitTypography.display(size: 34))
-                .kerning(-0.8 + 0.35 * progress)
-                .foregroundStyle(palette.textColor)
+                .tracking(-0.5 + 0.3 * progress)
+                .foregroundStyle(
+                    useSolid
+                        ? AnyShapeStyle(palette.textColor)
+                        : AnyShapeStyle(TrackHitTypography.heroMetallicGradient(isDark: colorScheme == .dark))
+                )
                 .shadow(color: palette.backgroundColor.opacity(0.85), radius: 6, y: 1)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)

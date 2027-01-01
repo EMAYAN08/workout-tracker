@@ -94,11 +94,6 @@ public enum ThemeTokens {
     public static let defaultAccentId = "steel"
     public static let defaultChartId = "olive"
     public static let customColorId = "custom"
-    public static let fontName = "VioletSans-Regular"
-    public static let uiFontRegular = "VioletSans-Regular"
-    public static let uiFontMedium = "VioletSans-Medium"
-    public static let uiFontSemibold = "VioletSans-SemiBold"
-    public static let uiFontBold = "VioletSans-Bold"
     public static let minHitTarget: Double = 44
 
     public enum Spacing {

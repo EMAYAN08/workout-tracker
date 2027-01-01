@@ -20,13 +20,6 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>VioletSans-Regular.ttf</string>
-		<string>VioletSans-Medium.ttf</string>
-		<string>VioletSans-SemiBold.ttf</string>
-		<string>VioletSans-Bold.ttf</string>
-	</array>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>

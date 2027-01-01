@@ -1,5 +1,4 @@
 import Combine
-import CoreText
 import SwiftUI
 import TrackHitCore
 import UIKit
@@ -21,7 +20,6 @@ struct TrackHitApp: App {
     private let forcedScheme: AppColorScheme?
 
     init() {
-        Self.ensureBrandFontRegistered()
         Self.configureNavigationBarTypography()
 
         let args = ProcessInfo.processInfo.arguments
@@ -115,7 +113,6 @@ struct TrackHitApp: App {
                     .zIndex(100)
                 }
             }
-            .environment(\.font, TrackHitTypography.ui(size: 15))
             .preferredColorScheme(showSplash ? .light : themeStore.colorScheme)
             .onReceive(NotificationCenter.default.publisher(for: .trackHitReplaySplash)) { _ in
                 if !isUITesting && workoutStore.plateSoundEnabled {
@@ -129,57 +126,18 @@ struct TrackHitApp: App {
         }
     }
 
-    // MARK: - Font Registration & Navigation Bar Appearance
-
-    private static func ensureBrandFontRegistered() {
-        let names = [
-            ThemeTokens.uiFontRegular,
-            ThemeTokens.uiFontMedium,
-            ThemeTokens.uiFontSemibold,
-            ThemeTokens.uiFontBold,
-        ]
-        let files = [
-            "VioletSans-Regular",
-            "VioletSans-Medium",
-            "VioletSans-SemiBold",
-            "VioletSans-Bold",
-        ]
-        for (name, file) in zip(names, files) {
-            if UIFont(name: name, size: 17) != nil { continue }
-            let candidates: [URL?] = [
-                Bundle.main.url(forResource: file, withExtension: "ttf"),
-                Bundle.main.url(forResource: file, withExtension: "ttf", subdirectory: "Fonts"),
-                Bundle.main.url(forResource: file, withExtension: "ttf", subdirectory: "Resources/Fonts"),
-            ]
-            for candidate in candidates {
-                if let url = candidate {
-                    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-                    if UIFont(name: name, size: 17) != nil { break }
-                }
-            }
-        }
-    }
+    // MARK: - Native SF Pro + SF Pro Expanded Bar Appearance
 
     private static func configureNavigationBarTypography() {
-        let largeFont = UIFont(name: ThemeTokens.uiFontBold, size: 34)
-            ?? UIFont(name: ThemeTokens.fontName, size: 34)
-            ?? UIFont.systemFont(ofSize: 34, weight: .bold)
-        let inlineFont = UIFont(name: ThemeTokens.uiFontSemibold, size: 18)
-            ?? UIFont(name: ThemeTokens.fontName, size: 18)
-            ?? UIFont.systemFont(ofSize: 18, weight: .semibold)
-        let barButtonFont = UIFont(name: ThemeTokens.uiFontMedium, size: 16)
-            ?? UIFont(name: ThemeTokens.fontName, size: 16)
-            ?? UIFont.systemFont(ofSize: 16, weight: .medium)
-        let tabFont = UIFont(name: ThemeTokens.uiFontMedium, size: 10.5)
-            ?? UIFont(name: ThemeTokens.fontName, size: 10.5)
-            ?? UIFont.systemFont(ofSize: 10.5, weight: .medium)
-        let tabSelectedFont = UIFont(name: ThemeTokens.uiFontBold, size: 10.5)
-            ?? UIFont(name: ThemeTokens.fontName, size: 10.5)
-            ?? UIFont.systemFont(ofSize: 10.5, weight: .bold)
+        let largeFont = UIFont.systemFont(ofSize: 34, weight: .bold, width: .expanded)
+        let inlineFont = UIFont.systemFont(ofSize: 18, weight: .semibold, width: .expanded)
+        let barButtonFont = UIFont.systemFont(ofSize: 16, weight: .medium, width: .standard)
+        let tabFont = UIFont.systemFont(ofSize: 10, weight: .medium, width: .standard)
+        let tabSelectedFont = UIFont.systemFont(ofSize: 10, weight: .semibold, width: .standard)
 
         let largeAttrs: [NSAttributedString.Key: Any] = [
             .font: largeFont,
-            .kern: -0.6,
+            .kern: -0.5,
         ]
         let inlineAttrs: [NSAttributedString.Key: Any] = [
             .font: inlineFont,

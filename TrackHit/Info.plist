@@ -41,13 +41,6 @@
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
 	<true/>
-	<key>UIAppFonts</key>
-	<array>
-		<string>VioletSans-Regular.ttf</string>
-		<string>VioletSans-Medium.ttf</string>
-		<string>VioletSans-SemiBold.ttf</string>
-		<string>VioletSans-Bold.ttf</string>
-	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

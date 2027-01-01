@@ -58,8 +58,8 @@ struct WelcomeSplashView: View {
                     VStack(spacing: 10) {
                         Text("TRACKHIT")
                             .font(TrackHitTypography.brand(size: 34))
-                            .kerning(6.5)
-                            .foregroundStyle(palette.textColor)
+                            .kerning(5.5)
+                            .foregroundStyle(TrackHitTypography.heroMetallicGradient(isDark: false))
                             .opacity(wordmarkOpacity)
                             .offset(y: wordmarkOffsetY)
 
