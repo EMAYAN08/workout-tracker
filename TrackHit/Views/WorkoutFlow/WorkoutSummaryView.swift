@@ -252,8 +252,9 @@ private struct WorkoutSummaryCardView: View {
 
             VStack(spacing: 6) {
                 Text(stats.isRest ? "Rest Day Logged" : "Workout Complete")
-                    .heroExpandedStyle(size: 30, isDark: isDark, highContrast: false)
-                    .multilineTextAlignment(.center)
+                    .font(TrackHitTypography.display(size: 30))
+                    .kerning(-0.5)
+                    .foregroundStyle(palette.textColor)
                     .accessibilityAddTraits(.isHeader)
                 Text(workout.routineName ?? (stats.isRest ? "Active Recovery" : "Workout"))
                     .font(TrackHitTypography.ui(size: 16, weight: .semibold))

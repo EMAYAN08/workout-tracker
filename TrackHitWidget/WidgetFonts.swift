@@ -1,16 +1,38 @@
+import CoreText
 import SwiftUI
+import TrackHitCore
 
-/// Native Apple SF Pro + SF Pro Expanded typography across widgets and Live Activities.
+/// Unified Violet Sans typography across widget and Live Activity views.
 enum WidgetFonts {
     static func register() {
-        // Native SF Pro / SF Pro Expanded require no bundled font registration.
+        let files = [
+            "VioletSans-Regular",
+            "VioletSans-Medium",
+            "VioletSans-SemiBold",
+            "VioletSans-Bold",
+        ]
+        for file in files {
+            guard let url = Bundle.main.url(forResource: file, withExtension: "ttf") else { continue }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
     }
 
     static func display(size: CGFloat) -> Font {
-        .system(size: size, weight: .bold).width(.expanded)
+        .custom(ThemeTokens.uiFontBold, size: size)
     }
 
     static func ui(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
+        let name: String
+        switch weight {
+        case .black, .heavy, .bold:
+            name = ThemeTokens.uiFontBold
+        case .semibold:
+            name = ThemeTokens.uiFontSemibold
+        case .medium:
+            name = ThemeTokens.uiFontMedium
+        default:
+            name = ThemeTokens.uiFontRegular
+        }
+        return .custom(name, size: size)
     }
 }

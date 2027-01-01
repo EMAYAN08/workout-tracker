@@ -2,120 +2,61 @@ import SwiftUI
 import TrackHitCore
 import UIKit
 
-// MARK: - Native iOS Typography (SF Pro + SF Pro Expanded)
+// MARK: - Unified Violet Sans Typography (Regular, Medium, SemiBold, Bold)
 
 enum TrackHitTypography {
-    /// Expanded bold wordmark (`TRACKHIT`)
     static func brand(size: CGFloat) -> Font {
-        .system(size: size, weight: .bold).width(.expanded)
+        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .title)
     }
 
-    /// Expanded bold hero & screen display titles
-    static func display(size: CGFloat = 34) -> Font {
-        .system(size: size, weight: .bold).width(.expanded)
+    static func display(size: CGFloat = 32) -> Font {
+        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .largeTitle)
     }
 
-    /// Expanded bold screen heading
     static func screenTitle() -> Font {
-        .system(size: 32, weight: .bold).width(.expanded)
+        .custom(ThemeTokens.uiFontBold, size: 30, relativeTo: .largeTitle)
     }
 
-    /// Expanded bold section heading (Consistency, Strength, Progression, etc.)
     static func sectionTitle() -> Font {
-        .system(size: 20, weight: .bold).width(.expanded)
+        .custom(ThemeTokens.uiFontSemibold, size: 21, relativeTo: .title3)
     }
 
-    /// Standard-width semibold card/exercise titles to avoid horizontal truncation in compact rows
     static func cardTitle(size: CGFloat = 19) -> Font {
-        .system(size: size, weight: .semibold)
+        .custom(ThemeTokens.uiFontSemibold, size: size, relativeTo: .headline)
     }
 
-    /// Expanded bold KPI & metric hero figures
     static func kpi(size: CGFloat = 28) -> Font {
-        .system(size: size, weight: .bold).width(.expanded)
+        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .title2)
     }
 
-    /// Expanded bold tactile plate-dial readout
     static func dialValue(size: CGFloat = 44) -> Font {
-        .system(size: size, weight: .bold).width(.expanded)
+        .custom(ThemeTokens.uiFontBold, size: size, relativeTo: .largeTitle)
     }
 
-    /// Standard-width SF Pro for body copy, buttons, rows, and controls
+    /// Unified Violet Sans UI font with optical Medium, SemiBold, and Bold weights.
     static func ui(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
-    }
-
-    /// Standard-width semibold SF Pro for live clocks and timers
-    static func timer(size: CGFloat = 20) -> Font {
-        .system(size: size, weight: .semibold)
-    }
-
-    /// Uppercase overline label (SF Pro Semibold)
-    static func label() -> Font {
-        .system(size: 11.5, weight: .semibold)
-    }
-
-    /// Adaptive metallic vertical gradient for SF Pro Expanded hero titles
-    static func heroMetallicGradient(isDark: Bool) -> LinearGradient {
-        if isDark {
-            return LinearGradient(
-                colors: [
-                    Color(red: 0.90, green: 0.90, blue: 0.92), // #E5E5EA
-                    Color(red: 0.35, green: 0.35, blue: 0.36), // #58585C
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        } else {
-            return LinearGradient(
-                colors: [
-                    Color(red: 0.24, green: 0.24, blue: 0.26), // #3D3D42
-                    Color(red: 0.05, green: 0.05, blue: 0.06), // #0D0D0F
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+        let name: String
+        switch weight {
+        case .black, .heavy, .bold:
+            name = ThemeTokens.uiFontBold
+        case .semibold:
+            name = ThemeTokens.uiFontSemibold
+        case .medium:
+            name = ThemeTokens.uiFontMedium
+        default:
+            name = ThemeTokens.uiFontRegular
         }
-    }
-}
-
-extension View {
-    /// Overline label (e.g., "WORKOUTS", "THIS MONTH")
-    func overlineStyle() -> some View {
-        self
-            .font(.system(size: 13, weight: .semibold))
-            .textCase(.uppercase)
-            .tracking(0.8)
-            .foregroundStyle(Color(red: 0.43, green: 0.43, blue: 0.45))
+        return .custom(name, size: size, relativeTo: .body)
     }
 
-    /// Hero expanded title with metallic gradient
-    func heroExpandedStyle(size: CGFloat = 46, isDark: Bool = true, highContrast: Bool = false) -> some View {
-        self
-            .font(.system(size: size, weight: .bold))
-            .fontWidth(.expanded)
-            .tracking(-0.5)
-            .foregroundStyle(
-                highContrast
-                    ? AnyShapeStyle(isDark ? Color.white : Color.black)
-                    : AnyShapeStyle(TrackHitTypography.heroMetallicGradient(isDark: isDark))
-            )
+    /// SemiBold Violet Sans for live timers and clocks.
+    static func timer(size: CGFloat = 20) -> Font {
+        ui(size: size, weight: .semibold)
     }
 
-    /// Muted centered body copy
-    func mutedBodyStyle() -> some View {
-        self
-            .font(.system(size: 17, weight: .regular))
-            .lineSpacing(4)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(Color(red: 0.49, green: 0.49, blue: 0.51))
-    }
-
-    /// Helper text beneath CTA
-    func helperCaptionStyle() -> some View {
-        self
-            .font(.system(size: 15, weight: .regular))
-            .foregroundStyle(Color(red: 0.39, green: 0.39, blue: 0.40))
+    /// Uppercase eyebrow label in SemiBold Violet Sans.
+    static func label() -> Font {
+        ui(size: 11, weight: .semibold)
     }
 }
 
@@ -462,8 +403,6 @@ private struct PinnedHeadingTitleLayout: Layout {
 
 /// Leaf view reading `scrollState.progress` so scroll updates never invalidate the whole screen modifier.
 private struct PinnedHeadingTitleView: View {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.trackHitHighContrast) private var highContrast
     let title: String
     let palette: ResolvedPalette
     let scrollState: TrackHitScrollCollapseState
@@ -471,17 +410,12 @@ private struct PinnedHeadingTitleView: View {
     var body: some View {
         let progress = scrollState.progress
         let scale = 1.0 - (14.0 / 34.0) * progress
-        let useSolid = highContrast || progress > 0.65
 
         PinnedHeadingTitleLayout(progress: progress, leadingInset: 20) {
             Text(title)
                 .font(TrackHitTypography.display(size: 34))
-                .tracking(-0.5 + 0.3 * progress)
-                .foregroundStyle(
-                    useSolid
-                        ? AnyShapeStyle(palette.textColor)
-                        : AnyShapeStyle(TrackHitTypography.heroMetallicGradient(isDark: colorScheme == .dark))
-                )
+                .kerning(-0.8 + 0.35 * progress)
+                .foregroundStyle(palette.textColor)
                 .shadow(color: palette.backgroundColor.opacity(0.85), radius: 6, y: 1)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)

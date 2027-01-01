@@ -61,6 +61,10 @@ targets:
           - Info.plist
           - "*.entitlements"
       - path: Shared
+      - path: TrackHit/Resources/Fonts
+        buildPhase: resources
+        includes:
+          - "*.ttf"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.trackhit.app.widget

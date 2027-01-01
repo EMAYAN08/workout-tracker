@@ -8,15 +8,36 @@ import UniformTypeIdentifiers
 enum ShareRenderer {
 
     private static func uiFont(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
-        .systemFont(ofSize: size, weight: weight, width: .standard)
+        let name: String
+        switch weight {
+        case .bold, .heavy, .black:
+            name = ThemeTokens.uiFontBold
+        case .semibold:
+            name = ThemeTokens.uiFontSemibold
+        case .medium:
+            name = ThemeTokens.uiFontMedium
+        default:
+            name = ThemeTokens.uiFontRegular
+        }
+        return UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: weight)
     }
 
     private static func tabularUIFont(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
-        .monospacedDigitSystemFont(ofSize: size, weight: weight)
+        let base = uiFont(size, weight)
+        let featureSettings: [[UIFontDescriptor.FeatureKey: Any]] = [[
+            .type: kNumberSpacingType,
+            .selector: kMonospacedNumbersSelector,
+        ]]
+        let descriptor = base.fontDescriptor.addingAttributes([
+            .featureSettings: featureSettings,
+        ])
+        return UIFont(descriptor: descriptor, size: size)
     }
 
     private static func displayFont(_ size: CGFloat) -> UIFont {
-        .systemFont(ofSize: size, weight: .bold, width: .expanded)
+        UIFont(name: ThemeTokens.uiFontBold, size: size)
+            ?? UIFont(name: ThemeTokens.fontName, size: size)
+            ?? .systemFont(ofSize: size, weight: .bold)
     }
 
     static func renderPNG<V: View>(
