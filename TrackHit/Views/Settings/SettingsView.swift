@@ -47,7 +47,7 @@ struct SettingsView: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 24) {
                         Color.clear.frame(height: 1).id("settings.top")
 
                         if let msg = statusMessage {
@@ -167,14 +167,14 @@ struct SettingsView: View {
                                     isDark: isDark
                                 )
 
-                                // Compact Tactile Preview Strip aligned to the text spine
-                                VStack(alignment: .leading, spacing: 7) {
+                                // Compact Tactile Preview Strip
+                                VStack(alignment: .leading, spacing: 9) {
                                     Text("PREVIEW TACTILE FEEL")
                                         .font(TrackHitTypography.ui(size: 10, weight: .bold))
                                         .kerning(0.9)
                                         .foregroundStyle(palette.textSubtleColor)
 
-                                    HStack(spacing: 8) {
+                                    HStack(spacing: 10) {
                                         Button {
                                             HapticEngine.plateClink(heavy: true)
                                             PlateAudioEngine.shared.playWeightDelta(heavy: true)
@@ -229,8 +229,8 @@ struct SettingsView: View {
                                     }
                                 }
                                 .padding(.horizontal, SettingsLayoutMetrics.rowHorizontalPadding)
-                                .padding(.top, 2)
-                                .padding(.bottom, 12)
+                                .padding(.top, 6)
+                                .padding(.bottom, 14)
                             }
                         }
 
@@ -408,23 +408,26 @@ struct SettingsView: View {
                                         icon: SFName(.trash),
                                         foreground: palette.dangerColor
                                     )
-                                    VStack(alignment: .leading, spacing: 1.5) {
+                                    VStack(alignment: .leading, spacing: SettingsLayoutMetrics.titleSubtitleGap) {
                                         Text("Delete All Data")
                                             .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
                                             .foregroundStyle(palette.dangerColor)
                                         Text("Permanently erase workouts, routines & custom lifts")
-                                            .font(TrackHitTypography.ui(size: 12))
+                                            .font(TrackHitTypography.ui(size: 12.5))
                                             .foregroundStyle(palette.textMutedColor)
+                                            .lineSpacing(2)
+                                            .lineLimit(2)
+                                            .fixedSize(horizontal: false, vertical: true)
                                     }
-                                    Spacer(minLength: 8)
+                                    Spacer(minLength: SettingsLayoutMetrics.trailingGap)
                                     SettingsTrailingAccessoryIcon(
                                         systemName: "chevron.right",
                                         color: palette.dangerColor.opacity(0.65)
                                     )
                                 }
                                 .padding(.horizontal, SettingsLayoutMetrics.rowHorizontalPadding)
-                                .padding(.vertical, 12)
-                                .frame(minHeight: 54)
+                                .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
+                                .frame(minHeight: SettingsLayoutMetrics.rowMinHeight)
                                 .contentShape(.rect)
                             }
                             .buttonStyle(.plain)

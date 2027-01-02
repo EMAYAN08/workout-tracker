@@ -2,11 +2,15 @@ import SFGiant
 import SwiftUI
 import TrackHitCore
 
-/// Unified alignment constants: 14pt card inset + 24pt plain icon slot + 12pt gap = 50pt vertical text spine
+/// Unified alignment & spacing constants: 16pt card inset + 24pt plain icon slot + 14pt gap = 54pt vertical text spine
 enum SettingsLayoutMetrics {
-    static let rowHorizontalPadding: CGFloat = 14
+    static let rowHorizontalPadding: CGFloat = 16
+    static let rowVerticalPadding: CGFloat = 14
+    static let rowMinHeight: CGFloat = 60
     static let iconBadgeSize: CGFloat = 24
-    static let iconTextGap: CGFloat = 12
+    static let iconTextGap: CGFloat = 14
+    static let titleSubtitleGap: CGFloat = 4.5
+    static let trailingGap: CGFloat = 12
     static let dividerLeadingInset: CGFloat = rowHorizontalPadding + iconBadgeSize + iconTextGap
 }
 
@@ -29,12 +33,12 @@ struct SettingsGroup<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(TrackHitTypography.label())
                 .kerning(1.2)
                 .foregroundStyle(palette.textSubtleColor)
-                .padding(.leading, 14)
+                .padding(.leading, SettingsLayoutMetrics.rowHorizontalPadding)
                 .accessibilityAddTraits(.isHeader)
 
             content
@@ -118,26 +122,27 @@ struct SettingsRow<Trailing: View>: View {
                 foreground: iconColor
             )
 
-            VStack(alignment: .leading, spacing: 1.5) {
+            VStack(alignment: .leading, spacing: SettingsLayoutMetrics.titleSubtitleGap) {
                 Text(title)
                     .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
                     .foregroundStyle(palette.textColor)
                     .lineLimit(1)
                 if let subtitle {
                     Text(subtitle)
-                        .font(TrackHitTypography.ui(size: 12))
+                        .font(TrackHitTypography.ui(size: 12.5))
                         .foregroundStyle(palette.textMutedColor)
+                        .lineSpacing(2)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: SettingsLayoutMetrics.trailingGap)
             trailing
         }
         .padding(.horizontal, SettingsLayoutMetrics.rowHorizontalPadding)
-        .padding(.vertical, 11)
-        .frame(minHeight: 54)
+        .padding(.vertical, SettingsLayoutMetrics.rowVerticalPadding)
+        .frame(minHeight: SettingsLayoutMetrics.rowMinHeight)
     }
 }
 
@@ -263,23 +268,23 @@ struct SettingsColorSwatchSection: View {
     let onOpenPicker: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: SettingsLayoutMetrics.iconTextGap) {
                 SettingsIconBadge(
                     icon: icon,
                     foreground: palette.textColor
                 )
 
-                VStack(alignment: .leading, spacing: 1.5) {
+                VStack(alignment: .leading, spacing: SettingsLayoutMetrics.titleSubtitleGap) {
                     Text(title)
                         .font(TrackHitTypography.ui(size: 15.5, weight: .semibold))
                         .foregroundStyle(palette.textColor)
                     Text(currentLabel)
-                        .font(TrackHitTypography.ui(size: 12, weight: .medium))
+                        .font(TrackHitTypography.ui(size: 12.5, weight: .medium))
                         .foregroundStyle(palette.textMutedColor)
                 }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: SettingsLayoutMetrics.trailingGap)
 
                 Button(action: onOpenPicker) {
                     HStack(spacing: 6) {
@@ -312,7 +317,7 @@ struct SettingsColorSwatchSection: View {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, SettingsLayoutMetrics.rowHorizontalPadding)
-            .padding(.top, 11)
+            .padding(.top, SettingsLayoutMetrics.rowVerticalPadding)
 
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
@@ -352,7 +357,7 @@ struct SettingsColorSwatchSection: View {
             }
             .contentMargins(.horizontal, SettingsLayoutMetrics.rowHorizontalPadding, for: .scrollContent)
             .scrollIndicators(.hidden)
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
         }
     }
 }
