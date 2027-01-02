@@ -1,4 +1,3 @@
-import SFGiant
 import SwiftUI
 import TrackHitCore
 
@@ -67,13 +66,8 @@ struct RootTabView: View {
                     RoutinesListView(scrollToTopToken: scrollToTopToken[.routines] ?? 0)
                 }
             } label: {
-                Label {
-                    Text("Routines")
-                } icon: {
-                    SFName(.clipboard(container: .dumbbell)).nativeImage()
-                        ?? Image(systemName: "list.bullet.rectangle.portrait")
-                }
-                .accessibilityIdentifier("tab.routines")
+                Label("Routines", systemImage: "rectangle.stack")
+                    .accessibilityIdentifier("tab.routines")
             }
 
             Tab(value: AppTab.exercises) {
@@ -81,12 +75,8 @@ struct RootTabView: View {
                     CustomExercisesView(scrollToTopToken: scrollToTopToken[.exercises] ?? 0)
                 }
             } label: {
-                Label {
-                    Text("Exercises")
-                } icon: {
-                    Image(sfGiant: .dumbbell.fill)
-                }
-                .accessibilityIdentifier("tab.exercises")
+                Label("Exercises", systemImage: "dumbbell")
+                    .accessibilityIdentifier("tab.exercises")
             }
 
             Tab(value: AppTab.profile) {
@@ -108,12 +98,8 @@ struct RootTabView: View {
                     }
                 }
             } label: {
-                Label {
-                    Text("Profile")
-                } icon: {
-                    Image(sfGiant: .chart.bar.and.line)
-                }
-                .accessibilityIdentifier("tab.profile")
+                Label("Profile", systemImage: "person")
+                    .accessibilityIdentifier("tab.profile")
             }
 
             Tab(value: AppTab.settings) {
@@ -121,12 +107,8 @@ struct RootTabView: View {
                     SettingsView(scrollToTopToken: scrollToTopToken[.settings] ?? 0)
                 }
             } label: {
-                Label {
-                    Text("Settings")
-                } icon: {
-                    Image(sfGiant: .slider)
-                }
-                .accessibilityIdentifier("tab.settings")
+                Label("Settings", systemImage: "gearshape")
+                    .accessibilityIdentifier("tab.settings")
             }
         }
 
