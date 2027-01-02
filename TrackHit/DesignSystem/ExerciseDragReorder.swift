@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 import UIKit
@@ -417,12 +418,12 @@ private struct ExerciseDragHandleOverlay: UIViewRepresentable {
     }
 }
 
-// MARK: - Compact Reorder Mode Toggle Pill
+// MARK: - Compact Expand All / Collapse All Pill
 
-/// Optional one-tap pill in exercise section headers that collapses all cards for fast
-/// bird's-eye reordering (dragging any card handle also works directly without toggling this).
-struct ExerciseReorderTogglePill: View {
-    let isReorderMode: Bool
+/// One-tap pill in exercise section headers that expands or collapses all exercise cards
+/// to reveal or hide set and rep tables (direct drag-to-reorder stays available via card handles).
+struct ExerciseExpandCollapsePill: View {
+    let hasAnyExpanded: Bool
     let palette: ResolvedPalette
     let isDark: Bool
     let action: () -> Void
@@ -430,19 +431,20 @@ struct ExerciseReorderTogglePill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: isReorderMode ? "checkmark" : "arrow.up.arrow.down")
-                    .font(.system(size: 10.5, weight: .bold))
-                Text(isReorderMode ? "Done" : "Reorder")
+                SFGiant(hasAnyExpanded ? SFName(.rectangle.compress.vertical) : SFName(.rectangle.expand.vertical))
+                    .font(.system(size: 11, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
+                Text(hasAnyExpanded ? "Collapse All" : "Expand All")
                     .font(TrackHitTypography.ui(size: 11.5, weight: .bold))
             }
-            .foregroundStyle(isReorderMode ? palette.accentFgColor : palette.textMutedColor)
+            .foregroundStyle(palette.textMutedColor)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(isReorderMode ? palette.accentColor : palette.surface2Color, in: .capsule)
+            .background(palette.surface2Color, in: .capsule)
             .overlay {
                 Capsule(style: .continuous)
                     .strokeBorder(
-                        isReorderMode ? Color.clear : palette.borderColor.opacity(isDark ? 0.65 : 0.85),
+                        palette.borderColor.opacity(isDark ? 0.65 : 0.85),
                         lineWidth: 0.6
                     )
             }
@@ -450,6 +452,7 @@ struct ExerciseReorderTogglePill: View {
             .contentShape(.rect)
         }
         .buttonStyle(PressScaleButtonStyle(scale: 0.96))
-        .accessibilityLabel(isReorderMode ? "Done reordering exercises" : "Collapse cards to reorder exercises")
+        .accessibilityLabel(hasAnyExpanded ? "Collapse all exercise cards" : "Expand all exercise cards")
+        .accessibilityIdentifier("exercises.expandCollapseAll")
     }
 }

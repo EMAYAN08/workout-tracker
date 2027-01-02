@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 import UIKit
@@ -234,7 +235,7 @@ struct RoutinesListView: View {
 
     private func emptyState(palette: ResolvedPalette, isDark: Bool) -> some View {
         ContentUnavailableView {
-            Label("No routines yet", systemImage: "list.bullet.clipboard")
+            Label("No routines yet", sfGiant: .clipboard(container: .dumbbell))
                 .font(TrackHitTypography.cardTitle(size: 20))
                 .foregroundStyle(palette.textColor)
         } description: {
@@ -487,7 +488,7 @@ private struct StartEmptyWorkoutHeroCard: View {
                             isDark ? Color.white.opacity(0.20) : Color.black.opacity(highContrast ? 0.24 : 0.12),
                             lineWidth: 0.75
                         )
-                    Image(systemName: "bolt.fill")
+                    SFGiant(.dumbbell.badge(.bolt))
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(isDark ? Color.white : palette.textColor)
                 }

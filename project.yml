@@ -15,6 +15,11 @@ settings:
     CURRENT_PROJECT_VERSION: "8"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 
+packages:
+  SFGiant:
+    url: https://github.com/edwardsanchez/sf-giant
+    exactVersion: 1.3.0
+
 targets:
   TrackHitCore:
     type: framework
@@ -51,6 +56,11 @@ targets:
         embed: true
       - target: TrackHitWidget
         embed: true
+      - package: SFGiant
+        product: SFGiant
+    buildToolPlugins:
+      - plugin: SFGiantBaker
+        package: SFGiant
 
   TrackHitWidget:
     type: app-extension

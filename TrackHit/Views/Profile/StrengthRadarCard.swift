@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 
@@ -330,8 +331,8 @@ struct StrengthRadarCard: View {
                     .background(palette.surface2Color, in: .rect(cornerRadius: 12, style: .continuous))
                 } else if let insight = balanceInsight(from: data) {
                     HStack(spacing: 7) {
-                        Image(systemName: "chart.pie.fill")
-                            .font(.system(size: 11, weight: .semibold))
+                        SFGiant(.chart.radar.fill)
+                            .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(palette.chartAccentColor)
                             .accessibilityHidden(true)
                         Text(insight)

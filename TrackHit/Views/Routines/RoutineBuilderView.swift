@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 
@@ -18,8 +19,6 @@ struct RoutineBuilderView: View {
     @State private var dialSetIndex = 0
     @State private var dialField: DialField = .weight
     @State private var reorderState = ExerciseReorderState()
-    @State private var isReorderMode = false
-    @State private var savedExpandedBeforeReorder = Set<String>()
     @State private var hasLoaded = false
 
     private var resolvedAccentHex: String {
@@ -107,7 +106,7 @@ struct RoutineBuilderView: View {
 
                             if exercises.isEmpty {
                                 VStack(spacing: 14) {
-                                    Image(systemName: "dumbbell.fill")
+                                    SFGiant(.clipboard(container: .dumbbell))
                                         .font(.system(size: 30, weight: .semibold))
                                         .foregroundStyle(palette.accentColor)
                                         .frame(width: 60, height: 60)
@@ -130,6 +129,7 @@ struct RoutineBuilderView: View {
                                 .frame(maxWidth: .infinity)
                                 .trackHitCard(palette: palette, isDark: isDark, cornerRadius: 20)
                             } else {
+                                let hasAnyExpanded = exercises.contains { expandedIds.contains($0.id) }
                                 HStack(spacing: 8) {
                                     Text("EXERCISES (\(exercises.count))")
                                         .font(TrackHitTypography.label())
@@ -137,14 +137,12 @@ struct RoutineBuilderView: View {
                                         .foregroundStyle(palette.textSubtleColor)
                                         .accessibilityAddTraits(.isHeader)
                                     Spacer()
-                                    if exercises.count > 1 {
-                                        ExerciseReorderTogglePill(
-                                            isReorderMode: isReorderMode,
-                                            palette: palette,
-                                            isDark: isDark,
-                                            action: toggleReorderMode
-                                        )
-                                    }
+                                    ExerciseExpandCollapsePill(
+                                        hasAnyExpanded: hasAnyExpanded,
+                                        palette: palette,
+                                        isDark: isDark,
+                                        action: toggleExpandCollapseAll
+                                    )
                                 }
 
                                 ForEach(Array(exercises.enumerated()), id: \.element.id) { ei, exercise in
@@ -166,7 +164,7 @@ struct RoutineBuilderView: View {
                                 showDial = false
                                 showSearch = true
                             } label: {
-                                Label("Add Exercise", systemImage: "plus.circle.fill")
+                                Label("Add Exercise", sfGiant: .dumbbell.badge(.plus.circle))
                                     .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
@@ -257,7 +255,7 @@ struct RoutineBuilderView: View {
                 if exercises.count > 1 {
                     ExerciseDragHandle(
                         isDragging: isBeingDragged,
-                        isHighlighted: isReorderMode,
+                        isHighlighted: false,
                         palette: palette,
                         onDragBegan: {
                             if showDial {
@@ -299,9 +297,6 @@ struct RoutineBuilderView: View {
                             expandedIds.remove(exercise.id)
                         } else {
                             expandedIds.insert(exercise.id)
-                            if isReorderMode {
-                                isReorderMode = false
-                            }
                         }
                     }
                 } label: {
@@ -523,10 +518,6 @@ struct RoutineBuilderView: View {
         guard index >= 0, index < exercises.count else { return }
         let removed = exercises.remove(at: index)
         expandedIds.remove(removed.id)
-        savedExpandedBeforeReorder.remove(removed.id)
-        if exercises.count <= 1 && isReorderMode {
-            isReorderMode = false
-        }
         if dialExerciseIndex >= exercises.count {
             dialExerciseIndex = max(0, exercises.count - 1)
         }
@@ -549,21 +540,20 @@ struct RoutineBuilderView: View {
         }
     }
 
-    private func toggleReorderMode() {
+    private func toggleExpandCollapseAll() {
         HapticEngine.selection()
         if showDial {
             withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
                 showDial = false
             }
         }
+        let allIds = Set(exercises.map(\.id))
+        let hasAnyExpanded = !expandedIds.intersection(allIds).isEmpty
         withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) {
-            if isReorderMode {
-                expandedIds = savedExpandedBeforeReorder.intersection(Set(exercises.map(\.id)))
-                isReorderMode = false
-            } else {
-                savedExpandedBeforeReorder = expandedIds
+            if hasAnyExpanded {
                 expandedIds.removeAll()
-                isReorderMode = true
+            } else {
+                expandedIds = allIds
             }
         }
     }

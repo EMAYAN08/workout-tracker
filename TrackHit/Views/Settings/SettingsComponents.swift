@@ -1,10 +1,11 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 
-/// Unified alignment constants: 14pt card inset + 30pt icon badge + 12pt gap = 56pt vertical text spine
+/// Unified alignment constants: 14pt card inset + 24pt plain icon slot + 12pt gap = 50pt vertical text spine
 enum SettingsLayoutMetrics {
     static let rowHorizontalPadding: CGFloat = 14
-    static let iconBadgeSize: CGFloat = 30
+    static let iconBadgeSize: CGFloat = 24
     static let iconTextGap: CGFloat = 12
     static let dividerLeadingInset: CGFloat = rowHorizontalPadding + iconBadgeSize + iconTextGap
 }
@@ -43,31 +44,17 @@ struct SettingsGroup<Content: View>: View {
 }
 
 struct SettingsIconBadge: View {
-    let systemName: String
+    let icon: SFName
     let foreground: Color
-    let background: Color
-    let palette: ResolvedPalette
-    let isDark: Bool
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8.5, style: .continuous)
-                .fill(background)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 8.5, style: .continuous)
-                        .strokeBorder(
-                            palette.borderColor.opacity(isDark ? 0.55 : 0.78),
-                            lineWidth: 0.6
-                        )
-                }
-            Image(systemName: systemName)
-                .font(.callout.weight(.medium))
-                .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(foreground)
-                .imageScale(.medium)
-        }
-        .frame(width: SettingsLayoutMetrics.iconBadgeSize, height: SettingsLayoutMetrics.iconBadgeSize)
-        .accessibilityHidden(true)
+        SFGiant(icon)
+            .font(.system(size: 18, weight: .medium))
+            .contentTransition(.symbolEffect(.replace))
+            .foregroundStyle(foreground)
+            .imageScale(.medium)
+            .frame(width: SettingsLayoutMetrics.iconBadgeSize, height: SettingsLayoutMetrics.iconBadgeSize)
+            .accessibilityHidden(true)
     }
 }
 
@@ -98,9 +85,8 @@ struct SettingsTrailingAccessoryIcon: View {
 }
 
 struct SettingsRow<Trailing: View>: View {
-    let icon: String
+    let icon: SFName
     let iconColor: Color
-    let iconBackground: Color
     let title: String
     let subtitle: String?
     let palette: ResolvedPalette
@@ -108,9 +94,8 @@ struct SettingsRow<Trailing: View>: View {
     let trailing: Trailing
 
     init(
-        icon: String,
+        icon: SFName,
         iconColor: Color,
-        iconBackground: Color,
         title: String,
         subtitle: String? = nil,
         palette: ResolvedPalette,
@@ -119,7 +104,6 @@ struct SettingsRow<Trailing: View>: View {
     ) {
         self.icon = icon
         self.iconColor = iconColor
-        self.iconBackground = iconBackground
         self.title = title
         self.subtitle = subtitle
         self.palette = palette
@@ -130,11 +114,8 @@ struct SettingsRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: SettingsLayoutMetrics.iconTextGap) {
             SettingsIconBadge(
-                systemName: icon,
-                foreground: iconColor,
-                background: iconBackground,
-                palette: palette,
-                isDark: isDark
+                icon: icon,
+                foreground: iconColor
             )
 
             VStack(alignment: .leading, spacing: 1.5) {
@@ -161,9 +142,8 @@ struct SettingsRow<Trailing: View>: View {
 }
 
 struct SettingsToggleRow: View {
-    let icon: String
+    let icon: SFName
     let iconColor: Color
-    let iconBackground: Color
     let title: String
     let subtitle: String
     @Binding var isOn: Bool
@@ -175,7 +155,6 @@ struct SettingsToggleRow: View {
         SettingsRow(
             icon: icon,
             iconColor: iconColor,
-            iconBackground: iconBackground,
             title: title,
             subtitle: subtitle,
             palette: palette,
@@ -190,9 +169,8 @@ struct SettingsToggleRow: View {
 }
 
 struct SettingsActionRow: View {
-    let icon: String
+    let icon: SFName
     let iconColor: Color
-    let iconBackground: Color
     let title: String
     let subtitle: String?
     let trailingIcon: String
@@ -202,9 +180,8 @@ struct SettingsActionRow: View {
     let action: () -> Void
 
     init(
-        icon: String,
+        icon: SFName,
         iconColor: Color,
-        iconBackground: Color,
         title: String,
         subtitle: String? = nil,
         trailingIcon: String,
@@ -215,7 +192,6 @@ struct SettingsActionRow: View {
     ) {
         self.icon = icon
         self.iconColor = iconColor
-        self.iconBackground = iconBackground
         self.title = title
         self.subtitle = subtitle
         self.trailingIcon = trailingIcon
@@ -230,7 +206,6 @@ struct SettingsActionRow: View {
             SettingsRow(
                 icon: icon,
                 iconColor: iconColor,
-                iconBackground: iconBackground,
                 title: title,
                 subtitle: subtitle,
                 palette: palette,
@@ -276,7 +251,7 @@ struct SettingsDropdownPillLabel: View {
 struct SettingsColorSwatchSection: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
-    let icon: String
+    let icon: SFName
     let title: String
     let currentLabel: String
     let selectedId: String
@@ -291,11 +266,8 @@ struct SettingsColorSwatchSection: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: SettingsLayoutMetrics.iconTextGap) {
                 SettingsIconBadge(
-                    systemName: icon,
-                    foreground: palette.textColor,
-                    background: palette.surface2Color,
-                    palette: palette,
-                    isDark: isDark
+                    icon: icon,
+                    foreground: palette.textColor
                 )
 
                 VStack(alignment: .leading, spacing: 1.5) {

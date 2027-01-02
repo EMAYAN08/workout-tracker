@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 
@@ -154,7 +155,7 @@ struct ConsistencyMapCard: View {
 
                         NavigationLink(value: ProfileDestination.calendar) {
                             HStack(spacing: 4) {
-                                Image(systemName: "calendar")
+                                SFGiant(.calendar.weekly)
                                     .font(.caption.weight(.semibold))
                                     .accessibilityHidden(true)
                                 Text("History")

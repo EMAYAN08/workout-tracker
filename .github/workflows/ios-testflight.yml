@@ -161,6 +161,7 @@ jobs:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -archivePath build/TrackHit.xcarchive \
+            -skipPackagePluginValidation \
             CURRENT_PROJECT_VERSION="${BUILD_NUM}" \
             DEVELOPMENT_TEAM=8863T44X4L \
             CODE_SIGNING_REQUIRED=NO \

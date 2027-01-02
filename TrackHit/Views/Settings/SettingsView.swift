@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 import UniformTypeIdentifiers
@@ -58,9 +59,8 @@ struct SettingsView: View {
                             VStack(spacing: 0) {
                                 // Weight Units (Dropdown Menu)
                                 SettingsRow(
-                                    icon: "scalemass",
+                                    icon: workoutStore.unit == .lbs ? SFName(.scalemass.pounds) : SFName(.scalemass.kilograms),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "Weight Units",
                                     subtitle: "Pounds or kilograms",
                                     palette: palette,
@@ -106,9 +106,8 @@ struct SettingsView: View {
 
                                 // Default Rest Timer (Dropdown Menu)
                                 SettingsRow(
-                                    icon: "timer",
+                                    icon: SFName(.stopwatch),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "Default Rest Timer",
                                     subtitle: "Auto-starts after each logged set",
                                     palette: palette,
@@ -144,9 +143,8 @@ struct SettingsView: View {
 
                                 // Plate Sound Effects
                                 SettingsToggleRow(
-                                    icon: "speaker.wave.2",
+                                    icon: workoutStore.plateSoundSetting ? SFName(.speaker.wave._2) : SFName(.speaker.slash),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "Plate Sound Effects",
                                     subtitle: "Cast-iron ticks & clinks — mixes with music",
                                     isOn: $workoutStore.plateSoundSetting,
@@ -159,9 +157,8 @@ struct SettingsView: View {
 
                                 // Haptic Feedback
                                 SettingsToggleRow(
-                                    icon: "iphone.radiowaves.left.and.right",
+                                    icon: SFName(.iphone.motionlines),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "Haptic Feedback",
                                     subtitle: "Precision clicks on vernier dial & sets",
                                     isOn: $workoutStore.hapticsSetting,
@@ -183,7 +180,7 @@ struct SettingsView: View {
                                             PlateAudioEngine.shared.playWeightDelta(heavy: true)
                                         } label: {
                                             HStack(spacing: 6) {
-                                                Image(systemName: "scalemass")
+                                                SFGiant(workoutStore.unit == .lbs ? SFName(.scalemass.pounds) : SFName(.scalemass.kilograms))
                                                     .font(.system(size: 12.5, weight: .medium))
                                                     .accessibilityHidden(true)
                                                 Text("Weight Plate")
@@ -209,7 +206,7 @@ struct SettingsView: View {
                                             PlateAudioEngine.shared.playRepDelta(heavy: true)
                                         } label: {
                                             HStack(spacing: 6) {
-                                                Image(systemName: "dumbbell")
+                                                SFGiant(.dumbbell)
                                                     .font(.system(size: 12.5, weight: .medium))
                                                     .accessibilityHidden(true)
                                                 Text("Bench Reps")
@@ -242,9 +239,8 @@ struct SettingsView: View {
                             VStack(spacing: 0) {
                                 // Appearance (Dark / Light Dropdown Menu)
                                 SettingsRow(
-                                    icon: isDark ? "moon" : "sun.max",
+                                    icon: isDark ? SFName(.moon.eclipse) : SFName(.sun.max),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "Appearance",
                                     subtitle: isDark ? "Obsidian dark" : "Neutral light",
                                     palette: palette,
@@ -288,9 +284,8 @@ struct SettingsView: View {
 
                                 // High Contrast Mode
                                 SettingsToggleRow(
-                                    icon: "eye",
+                                    icon: SFName(.circle.righthalf.filled.inverse),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "High Contrast",
                                     subtitle: "Sharper text, borders & card clarity",
                                     isOn: contrastBinding,
@@ -303,7 +298,7 @@ struct SettingsView: View {
 
                                 // Graph Theme Color (Graphs Only)
                                 SettingsColorSwatchSection(
-                                    icon: "paintpalette",
+                                    icon: SFName(.chart.bar.and.line.badge(.paintbrush)),
                                     title: "Theme",
                                     currentLabel: "\(themeStore.currentThemeLabel) · Graphs only",
                                     selectedId: themeStore.settings.accentId,
@@ -327,9 +322,8 @@ struct SettingsView: View {
                         SettingsGroup(title: "DATA & BACKUP", palette: palette, isDark: isDark) {
                             VStack(spacing: 0) {
                                 SettingsActionRow(
-                                    icon: "square.and.arrow.up",
+                                    icon: SFName(.document.badge(.arrow.up.circle)),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "Export Backup",
                                     subtitle: "Save workouts & routines as JSON",
                                     trailingIcon: "chevron.right",
@@ -343,9 +337,8 @@ struct SettingsView: View {
                                 SettingsInsetDivider(palette: palette, isDark: isDark)
 
                                 SettingsActionRow(
-                                    icon: "square.and.arrow.down",
+                                    icon: SFName(.document.badge(.arrow.down.circle)),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "Import Backup",
                                     subtitle: "Merge or replace from a JSON file",
                                     trailingIcon: "chevron.right",
@@ -360,9 +353,8 @@ struct SettingsView: View {
                                 SettingsInsetDivider(palette: palette, isDark: isDark)
 
                                 SettingsToggleRow(
-                                    icon: "sparkles",
+                                    icon: SFName(.chart.bar.and.line.badge(.sparkles)),
                                     iconColor: palette.textColor,
-                                    iconBackground: palette.surface2Color,
                                     title: "Sample Data",
                                     subtitle: "Preview charts with 130 days of demo logs",
                                     isOn: $workoutStore.useMockSetting,
@@ -378,7 +370,7 @@ struct SettingsView: View {
                             VStack(spacing: 0) {
                                 legalRow(
                                     title: "Privacy Policy",
-                                    icon: "shield",
+                                    icon: SFName(.shield.badge(.lock)),
                                     path: "/privacy/",
                                     accessibilityId: "settings.legal.privacy",
                                     palette: palette,
@@ -387,7 +379,7 @@ struct SettingsView: View {
                                 SettingsInsetDivider(palette: palette, isDark: isDark)
                                 legalRow(
                                     title: "Support",
-                                    icon: "lifepreserver",
+                                    icon: SFName(.lifepreserver),
                                     path: "/support/",
                                     accessibilityId: "settings.legal.support",
                                     palette: palette,
@@ -396,7 +388,7 @@ struct SettingsView: View {
                                 SettingsInsetDivider(palette: palette, isDark: isDark)
                                 legalRow(
                                     title: "Send Feedback",
-                                    icon: "bubble.left.and.bubble.right",
+                                    icon: SFName(.bubble.left.and.bubble.right),
                                     path: "/feedback/",
                                     accessibilityId: "settings.legal.feedback",
                                     palette: palette,
@@ -413,11 +405,8 @@ struct SettingsView: View {
                             } label: {
                                 HStack(spacing: SettingsLayoutMetrics.iconTextGap) {
                                     SettingsIconBadge(
-                                        systemName: "trash",
-                                        foreground: palette.dangerColor,
-                                        background: palette.dangerColor.opacity(isDark ? 0.18 : 0.13),
-                                        palette: palette,
-                                        isDark: isDark
+                                        icon: SFName(.trash),
+                                        foreground: palette.dangerColor
                                     )
                                     VStack(alignment: .leading, spacing: 1.5) {
                                         Text("Delete All Data")
@@ -558,11 +547,8 @@ struct SettingsView: View {
     private func statusBanner(message: String, palette: ResolvedPalette, isDark: Bool) -> some View {
         HStack(spacing: 10) {
             SettingsIconBadge(
-                systemName: "checkmark.circle",
-                foreground: palette.textColor,
-                background: palette.surface2Color,
-                palette: palette,
-                isDark: isDark
+                icon: SFName(.checkmark.seal),
+                foreground: palette.textColor
             )
             Text(message)
                 .font(TrackHitTypography.ui(size: 13, weight: .semibold))
@@ -596,7 +582,7 @@ struct SettingsView: View {
 
     private func legalRow(
         title: String,
-        icon: String,
+        icon: SFName,
         path: String,
         accessibilityId: String,
         palette: ResolvedPalette,
@@ -605,7 +591,6 @@ struct SettingsView: View {
         SettingsActionRow(
             icon: icon,
             iconColor: palette.textColor,
-            iconBackground: palette.surface2Color,
             title: title,
             trailingIcon: "arrow.up.right",
             accessibilityId: accessibilityId,

@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 
@@ -242,7 +243,7 @@ private struct WorkoutSummaryCardView: View {
                             )
                     }
 
-                Image(systemName: stats.isRest ? "moon.zzz.fill" : "trophy.fill")
+                SFGiant(stats.isRest ? SFName(.moon.zzz.fill) : SFName(.podium.star.fill))
                     .font(.system(size: 36, weight: .bold))
                     .foregroundStyle(palette.accentColor)
                     .symbolEffect(.bounce, value: reduceMotion ? false : badgeAppeared)
@@ -278,14 +279,14 @@ private struct WorkoutSummaryCardView: View {
                     SummaryStatTile(
                         title: "TIME",
                         value: Calculations.formatDuration(workout.duration),
-                        icon: "clock.fill",
+                        icon: SFName(.stopwatch.fill),
                         palette: palette,
                         isDark: isDark
                     )
                     SummaryStatTile(
                         title: "SETS",
                         value: "\(stats.totalSets)",
-                        icon: "flame.fill",
+                        icon: SFName(.flame.fill),
                         palette: palette,
                         isDark: isDark
                     )
@@ -294,7 +295,7 @@ private struct WorkoutSummaryCardView: View {
                             title: "REPS",
                             value: formattedReps,
                             subtitle: "bodyweight",
-                            icon: "repeat",
+                            icon: SFName(.arrow.trianglehead._2.clockwise),
                             palette: palette,
                             isDark: isDark
                         )
@@ -303,7 +304,7 @@ private struct WorkoutSummaryCardView: View {
                             title: "VOLUME",
                             value: formattedVol,
                             subtitle: unit.rawValue,
-                            icon: "scalemass.fill",
+                            icon: unit == .lbs ? SFName(.scalemass.pounds.fill) : SFName(.scalemass.kilograms.fill),
                             palette: palette,
                             isDark: isDark
                         )
@@ -357,13 +358,13 @@ private struct SummaryStatTile: View {
     let title: String
     let value: String
     var subtitle: String? = nil
-    let icon: String
+    let icon: SFName
     let palette: ResolvedPalette
     let isDark: Bool
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: icon)
+            SFGiant(icon)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(palette.accentColor)
                 .accessibilityHidden(true)

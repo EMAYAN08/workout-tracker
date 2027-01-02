@@ -186,6 +186,7 @@ jobs:
             -configuration Debug \
             -destination "${DEST}" \
             -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Build unit and UI test bundles
@@ -197,6 +198,7 @@ jobs:
             -configuration Debug \
             -destination "id=${SIM_UDID}" \
             -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Run TrackHitTests and TrackHitUITests

@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 
@@ -164,7 +165,7 @@ struct TactilePlateDialSheet: View {
                                     HapticEngine.selection()
                                     onToggleSound()
                                 } label: {
-                                    Image(systemName: isSoundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                    SFGiant(isSoundEnabled ? SFName(.speaker.wave._2.fill) : SFName(.speaker.slash.fill))
                                         .font(.footnote.weight(.semibold))
                                         .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                                         .foregroundStyle(isSoundEnabled ? palette.accentColor : palette.textSubtleColor)

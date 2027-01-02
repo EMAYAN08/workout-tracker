@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 
@@ -25,7 +26,7 @@ struct DashboardView: View {
                                 onOpenSettings?()
                             } label: {
                                 HStack(spacing: 8) {
-                                    Image(systemName: "sparkles")
+                                    SFGiant(.sparkles._2.reversed)
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(palette.accentColor)
                                         .accessibilityHidden(true)
@@ -60,7 +61,7 @@ struct DashboardView: View {
                                 title: "WORKOUTS",
                                 value: "\(stats.workouts)",
                                 subtitle: nil,
-                                icon: "flame.fill",
+                                icon: SFName(.dumbbell.fill),
                                 description: "Total completed training sessions logged. Rest days are excluded.",
                                 palette: palette,
                                 isDark: isDark
@@ -69,7 +70,7 @@ struct DashboardView: View {
                                 title: "TOTAL VOLUME",
                                 value: formatCompactVolume(stats.volume),
                                 subtitle: workoutStore.unit.rawValue,
-                                icon: "scalemass.fill",
+                                icon: workoutStore.unit == .lbs ? SFName(.scalemass.pounds.fill) : SFName(.scalemass.kilograms.fill),
                                 description: "Cumulative weight × reps lifted across all completed sets in \(workoutStore.unit.rawValue).",
                                 palette: palette,
                                 isDark: isDark
@@ -78,7 +79,7 @@ struct DashboardView: View {
                                 title: "CURRENT STREAK",
                                 value: "\(stats.streaks.current)d",
                                 subtitle: nil,
-                                icon: "bolt.fill",
+                                icon: SFName(.flame.fill),
                                 description: "Consecutive active days up to today. Logged rest days protect your streak.",
                                 palette: palette,
                                 isDark: isDark
@@ -87,7 +88,7 @@ struct DashboardView: View {
                                 title: "BEST STREAK",
                                 value: "\(stats.streaks.best)d",
                                 subtitle: nil,
-                                icon: "trophy.fill",
+                                icon: SFName(.podium.star.fill),
                                 description: "Your longest unbroken chain of training and recovery days on record.",
                                 palette: palette,
                                 isDark: isDark
@@ -174,7 +175,7 @@ private struct FlippableKPICard: View {
     let title: String
     let value: String
     let subtitle: String?
-    let icon: String
+    let icon: SFName
     let description: String
     let palette: ResolvedPalette
     let isDark: Bool
@@ -229,7 +230,7 @@ private struct FlippableKPICard: View {
     private var frontFace: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Image(systemName: icon)
+                SFGiant(icon)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(palette.accentColor)
                     .frame(width: 24, height: 24)
@@ -268,7 +269,7 @@ private struct FlippableKPICard: View {
     private var backFace: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: icon)
+                SFGiant(icon)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(palette.accentColor)
                     .frame(width: 20, height: 20)

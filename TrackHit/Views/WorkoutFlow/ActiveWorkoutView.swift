@@ -1,3 +1,4 @@
+import SFGiant
 import SwiftUI
 import TrackHitCore
 
@@ -14,8 +15,6 @@ struct ActiveWorkoutView: View {
     @State private var dialField: DialField = .weight
     @State private var hasInitializedExpanded = false
     @State private var reorderState = ExerciseReorderState()
-    @State private var isReorderMode = false
-    @State private var savedExpandedBeforeReorder = Set<String>()
 
     private var activeWorkout: ActiveWorkoutState? {
         workoutStore.activeWorkout
@@ -38,23 +37,22 @@ struct ActiveWorkoutView: View {
                             if workout.exercises.isEmpty {
                                 ActiveRestDayCardView(palette: palette, isDark: isDark)
                             } else {
-                                if workout.exercises.count > 1 {
-                                    HStack(spacing: 8) {
-                                        Text("EXERCISES (\(workout.exercises.count))")
-                                            .font(TrackHitTypography.label())
-                                            .kerning(1.0)
-                                            .foregroundStyle(palette.textSubtleColor)
-                                            .accessibilityAddTraits(.isHeader)
-                                        Spacer()
-                                        ExerciseReorderTogglePill(
-                                            isReorderMode: isReorderMode,
-                                            palette: palette,
-                                            isDark: isDark,
-                                            action: toggleReorderMode
-                                        )
-                                    }
-                                    .padding(.horizontal, 2)
+                                let hasAnyExpanded = workout.exercises.contains { expandedIds.contains($0.id) }
+                                HStack(spacing: 8) {
+                                    Text("EXERCISES (\(workout.exercises.count))")
+                                        .font(TrackHitTypography.label())
+                                        .kerning(1.0)
+                                        .foregroundStyle(palette.textSubtleColor)
+                                        .accessibilityAddTraits(.isHeader)
+                                    Spacer()
+                                    ExerciseExpandCollapsePill(
+                                        hasAnyExpanded: hasAnyExpanded,
+                                        palette: palette,
+                                        isDark: isDark,
+                                        action: toggleExpandCollapseAll
+                                    )
                                 }
+                                .padding(.horizontal, 2)
 
                                 ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { ei, exercise in
                                     let playingIdx: Int? = (playingSet?.exerciseIndex == ei) ? playingSet?.setIndex : nil
@@ -68,7 +66,6 @@ struct ActiveWorkoutView: View {
                                         totalExercises: workout.exercises.count,
                                         isExpanded: expandedIds.contains(exercise.id),
                                         isDragging: reorderState.isDragging(exercise.id),
-                                        isReorderMode: isReorderMode,
                                         historySnapshot: historyIndex[exercise.id],
                                         focusedDial: focusedDial,
                                         playingSetIndex: playingIdx,
@@ -82,9 +79,6 @@ struct ActiveWorkoutView: View {
                                                     expandedIds.remove(exercise.id)
                                                 } else {
                                                     expandedIds.insert(exercise.id)
-                                                    if isReorderMode {
-                                                        isReorderMode = false
-                                                    }
                                                 }
                                             }
                                         },
@@ -124,10 +118,6 @@ struct ActiveWorkoutView: View {
                                             withAnimation {
                                                 workoutStore.removeActiveExercise(at: ei)
                                                 expandedIds.remove(exercise.id)
-                                                savedExpandedBeforeReorder.remove(exercise.id)
-                                                if (workoutStore.activeWorkout?.exercises.count ?? 0) <= 1 && isReorderMode {
-                                                    isReorderMode = false
-                                                }
                                                 if showDial {
                                                     if dialExerciseIndex == ei {
                                                         showDial = false
@@ -184,7 +174,7 @@ struct ActiveWorkoutView: View {
                                 showDial = false
                                 showSearch = true
                             } label: {
-                                Label("Add Exercise", systemImage: "plus.circle.fill")
+                                Label("Add Exercise", sfGiant: .dumbbell.badge(.plus.circle))
                                     .font(TrackHitTypography.ui(size: 16, weight: .semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 12)
@@ -448,22 +438,20 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    private func toggleReorderMode() {
+    private func toggleExpandCollapseAll() {
         HapticEngine.selection()
         if showDial {
             withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
                 showDial = false
             }
         }
-        let validIds = Set((workoutStore.activeWorkout?.exercises ?? []).map(\.id))
+        let allIds = Set((workoutStore.activeWorkout?.exercises ?? []).map(\.id))
+        let hasAnyExpanded = !expandedIds.intersection(allIds).isEmpty
         withAnimation(.spring(response: 0.30, dampingFraction: 0.84)) {
-            if isReorderMode {
-                expandedIds = savedExpandedBeforeReorder.intersection(validIds)
-                isReorderMode = false
-            } else {
-                savedExpandedBeforeReorder = expandedIds
+            if hasAnyExpanded {
                 expandedIds.removeAll()
-                isReorderMode = true
+            } else {
+                expandedIds = allIds
             }
         }
     }
@@ -477,7 +465,7 @@ private struct ActiveRestDayCardView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "moon.zzz.fill")
+            SFGiant(.moon.zzz.fill)
                 .font(.system(size: 36))
                 .foregroundStyle(palette.accentColor)
                 .accessibilityHidden(true)
@@ -853,7 +841,6 @@ private struct ActiveExerciseCardView: View {
     let totalExercises: Int
     let isExpanded: Bool
     let isDragging: Bool
-    let isReorderMode: Bool
     let historySnapshot: ExerciseHistorySnapshot?
     let focusedDial: (setIndex: Int, field: DialField)?
     let playingSetIndex: Int?
@@ -888,7 +875,7 @@ private struct ActiveExerciseCardView: View {
                 if totalExercises > 1 {
                     ExerciseDragHandle(
                         isDragging: isDragging,
-                        isHighlighted: isReorderMode,
+                        isHighlighted: false,
                         palette: palette,
                         onDragBegan: onDragBegan,
                         onDragChanged: onDragChanged,
